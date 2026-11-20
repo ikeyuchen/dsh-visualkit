@@ -526,3 +526,15 @@ test("声明文件 schema 不匹配时明说没有应用豁免", async (t) => {
 	assert.match(text, /⚠ 声明文件里有 intentional[\s\S]*本次没有应用任何豁免/);
 	assert.ok(value.aesthetic.findings.some((f) => f.rule === "emoji-icon"), "没声明成功就该照常报问题");
 });
+test("测试文件里的样本文案不参与审美（与排版工具同一口径）", async (t) => {
+	const dir = tempDir(t, "taste-skip-test");
+	writeTree(dir, {
+		"src/App.tsx": "<button>导出</button>",
+		"src/App.test.tsx": "<button>导出 🚀 🎉 ✨ 🛡️ 💾</button><span>一站式闭环</span>"
+	});
+	const value = await taste(dir);
+	assert.equal(value.filesScanned, 1, `只该扫到非测试文件（实测 ${value.filesScanned}）`);
+	const emoji = value.metrics.find((one) => one.id === "emoji-icon");
+	assert.equal(emoji?.count ?? 0, 0, "测试文件里的 emoji 是样本数据，不该计入");
+	assert.equal(value.findings.some((f) => f.rule === "ai-copy"), false, "测试文件里的文案不该触发 ai-copy");
+});

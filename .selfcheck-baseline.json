@@ -5,7 +5,7 @@
     "layout": 100,
     "rules": {
       "S2": 1,
-      "punct-straight-quote": 2,
+      "punct-straight-quote": 1,
       "structure-touch-too-small": 1,
       "S1": 2,
       "S6": 1,
@@ -16,7 +16,7 @@
     },
     "blocking": {
       "S2": 1,
-      "punct-straight-quote": 2,
+      "punct-straight-quote": 1,
       "structure-touch-too-small": 1,
       "S1": 1,
       "S6": 1,
@@ -43,7 +43,7 @@
     "layout": 100,
     "rules": {
       "S2": 1,
-      "punct-straight-quote": 8,
+      "punct-straight-quote": 7,
       "S1": 1,
       "S3": 1,
       "S13": 3,
@@ -52,7 +52,7 @@
     },
     "blocking": {
       "S2": 1,
-      "punct-straight-quote": 8,
+      "punct-straight-quote": 7,
       "S1": 1,
       "S3": 1,
       "S13": 1,
@@ -70,51 +70,58 @@
     }
   },
   "flow-pilot": {
-    "taste": 23,
-    "tasteGrade": "acceptable",
-    "layout": 27,
+    "taste": 32,
+    "tasteGrade": "ai-tinged",
+    "layout": 58,
     "rules": {
       "S2": 1,
-      "S1": 2,
-      "S9": 2
+      "structure-touch-too-small": 1,
+      "S1": 1,
+      "S4": 1,
+      "S5": 1,
+      "S9": 4,
+      "S13": 1
     },
     "blocking": {
       "S2": 1,
-      "S1": 1
+      "structure-touch-too-small": 1,
+      "S1": 1,
+      "S4": 1,
+      "S5": 1
     },
     "tasteRules": {
-      "type-flat": 80,
-      "glassmorphism": 100,
+      "dead-button": 100,
+      "hue-sprawl": 100,
       "ai-copy": 100,
-      "spacing-offgrid": 63,
-      "no-breath": 80
+      "gradient-text": 100,
+      "type-flat": 50,
+      "glassmorphism": 67,
+      "spacing-offgrid": 16
     }
   },
   "self": {
-    "taste": 26,
-    "tasteGrade": "acceptable",
-    "layout": 14,
+    "taste": 38,
+    "tasteGrade": "ai-tinged",
+    "layout": 6,
     "rules": {
-      "S2": 1,
+      "S0": 1,
       "S8": 1,
-      "contrast-wcag-aaa": 2,
       "contrast-invalid": 1
     },
-    "blocking": {
-      "S2": 1
-    },
+    "blocking": {},
     "tasteRules": {
-      "emoji-icon": 80,
+      "emoji-icon": 100,
+      "type-flat": 80,
       "hue-sprawl": 100,
       "ai-copy": 100,
       "gradient-text": 100,
       "fake-stat": 67,
-      "spacing-offgrid": 37,
-      "type-flat": 5
+      "no-breath": 80,
+      "spacing-offgrid": 25
     }
   },
   "legacy-0.5.4": {
-    "taste": 27,
+    "taste": 26,
     "tasteGrade": "acceptable",
     "layout": 31,
     "rules": {
@@ -133,8 +140,7 @@
       "divider-sprawl": 94,
       "hue-sprawl": 100,
       "type-flat": 40,
-      "spacing-offgrid": 57,
-      "ai-copy": 25
+      "spacing-offgrid": 57
     }
   }
 }

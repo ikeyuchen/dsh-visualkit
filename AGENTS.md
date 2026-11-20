@@ -83,7 +83,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 | AI 味 21 项指标、位图层判据、分数口径 | `docs/ai-look.md` |
 | 排版规则、阈值、应用外壳分档、`profile`、渲染对比度 | `docs/layout-rules.md` |
 | 渲染与截图（SVG→PNG、多尺寸与 ICO、HTML→PNG、依赖） | `docs/rendering.md` |
-| `edit` 的 CSS 动作用法与保留规则 | `README.md`；选型测量见 `docs/css-normalization.md` |
+| `tidy` 的 CSS 动作用法与保留规则 | `README.md`；选型测量见 `docs/css-normalization.md` |
 | 目录与模块职责、三条不变量、vendored 理由 | `docs/ARCHITECTURE.md` |
 | 定位、与宿主工具的分工、嵌入点、场景矩阵、原语、不做清单 | `docs/positioning.md` |
 | 五步链路案例 | `docs/workflow.md` |
@@ -102,7 +102,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 
 **提交信息**：`<type>(<scope>): <subject>`。
 
-- type ∈ feat / fix / refactor / docs / chore / test / perf；scope 用对应模块名（如 `icon` / `review` / `edit` / `style` / `render` / `layout` / `pack`），仓库级改动（文档、规范、配置、发布）省略 scope。
+- type ∈ feat / fix / refactor / docs / chore / test / perf；scope 用对应模块名（如 `icon` / `review` / `tidy` / `style` / `render` / `layout` / `pack`），仓库级改动（文档、规范、配置、发布）省略 scope。
 - subject 用中文写清做了什么，不写过程；一次提交只做一件事。
 - 提交身份固定 `ikeyuchen <ikeyuchen@users.noreply.github.com>`（已写入 `git config --local`，换机器要重设）。
 

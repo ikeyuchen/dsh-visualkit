@@ -73,7 +73,7 @@ test("参数契约：每个参数都有类型与说明，枚举非空，required
 	assert.deepEqual(defs.get("icon").parameters.required, ["action"]);
 	assert.deepEqual(defs.get("render").parameters.required, ["action"]);
 	assert.deepEqual(defs.get("review").parameters.required, ["root"]);
-	assert.deepEqual(defs.get("edit").parameters.required, ["action"], "text 分支可以只给 html，root 在运行期按 action 校验");
+	assert.deepEqual(defs.get("tidy").parameters.required, ["action"], "text 分支可以只给 html，root 在运行期按 action 校验");
 	assert.deepEqual(defs.get("style").parameters.required, ["skin"]);
 });
 
@@ -86,7 +86,7 @@ test("toolsetProfile：按档位只注册需要的工具，提示段跟着变", 
 	assert.ok(found.results.length > 0, "minimal 档位仍应能搜图标");
 
 	const standard = await toolRegistry({ config: { toolsetProfile: "standard" } });
-	assert.deepEqual([...standard.defs.keys()], ["icon", "render", "review", "edit"], "standard 加审查 + 改写");
+	assert.deepEqual([...standard.defs.keys()], ["icon", "render", "review", "tidy"], "standard 加审查 + 改写");
 
 	const all = await toolRegistry({ config: { toolsetProfile: "all" } });
 	assert.equal(all.defs.size, 5, "all 装全部（多一个 style）");
@@ -355,9 +355,9 @@ test("全动作：execute→render 无爆错，输出无损且文本无 undefine
 		["style", { skin: "industrial-editorial" }],
 		["style", { skin: "brutalist", skeleton: "dashboard", format: "json" }],
 		["style", { skin: "swiss-minimal", skeleton: "landing", format: "tailwind" }],
-		["edit", { action: "scan", root: "ui" }],
-		["edit", { action: "spacing", root: "ui" }],
-		["edit", { action: "text", root: "ui/index.html", probe: "ok" }]
+		["tidy", { action: "scan", root: "ui" }],
+		["tidy", { action: "spacing", root: "ui" }],
+		["tidy", { action: "text", root: "ui/index.html", probe: "ok" }]
 	];
 	if (CAN_RENDER) {
 		calls.push(["render", { action: "svg", svg: "icon.svg", out: "out/icon.png" }]);
@@ -395,9 +395,9 @@ test("错误路径：每个工具的缺参/未知枚举都是「人话」错误"
 		["style", { skin: "no-such-skin" }, /skin/],
 		["style", { skin: "swiss-minimal", skeleton: "no-such-skeleton" }, /skeleton/],
 		["style", { skin: "swiss-minimal", format: "scss" }, /format/],
-		["edit", { action: "bogus", root: "." }, /action/],
-		["edit", { action: "text", root: "<p>x</p>", find: "x", replace: "y", write: true }, /out|落盘/],
-		["edit", { action: "spacing" }, /root/]
+		["tidy", { action: "bogus", root: "." }, /action/],
+		["tidy", { action: "text", root: "<p>x</p>", find: "x", replace: "y", write: true }, /out|落盘/],
+		["tidy", { action: "spacing" }, /root/]
 	];
 	for (const [name, args, pattern] of cases) {
 		await rejects(() => call(name, args, { cwd: dir }), pattern, `${name} ${JSON.stringify(args)}`);
@@ -419,7 +419,7 @@ test("确定性：同输入两次结果完全一致（不靠时间/随机/遍历
 		() => call("icon", { action: "find", query: "arrow" }),
 		() => call("style", { skin: "studio-grid", skeleton: "editor" }),
 		() => call("review", { action: "source", root: dir }),
-		() => call("edit", { action: "scan", root: dir })
+		() => call("tidy", { action: "scan", root: dir })
 	];
 	for (const run of pairs) {
 		const a = await run();
@@ -437,7 +437,7 @@ test("路径：相对路径一律按会话目录解析，不按进程 cwd", asyn
 	const icon = await call("icon", { action: "emit", name: "menu", target: "raw", outPath: "gen/menu.svg" }, { cwd: dir });
 	assert.equal(icon.value.writtenTo, join(dir, "gen", "menu.svg"), "icon outPath 应落到会话目录");
 	assert.equal(readFileSync(join(dir, "gen", "menu.svg"), "utf8"), icon.value.code);
-	const edit = await call("edit", { action: "text", root: "ui/a.html", find: "ok", replace: "done", out: "gen/p.html" }, { cwd: dir });
+	const edit = await call("tidy", { action: "text", root: "ui/a.html", find: "ok", replace: "done", out: "gen/p.html" }, { cwd: dir });
 	assert.ok(existsSync(join(dir, "gen", "p.html")), "edit out 应落到会话目录");
 	assert.ok(edit.value.out.endsWith("p.html"));
 	const review = await call("review", { action: "source", root: "." }, { cwd: dir });
@@ -455,7 +455,7 @@ test("并发标记：只读 action 才声明安全（否则并行会话会踩文
 	assert.equal(safe("review", { action: "source", root: "." }), true);
 	assert.equal(safe("render", { action: "svg", svg: "<svg/>", out: "a.png" }), true, "渲染写不同路径，可并发");
 	assert.equal(safe("style", { skin: "swiss-minimal" }), true);
-	assert.equal(safe("edit", { action: "scan", root: "." }), true);
-	assert.equal(safe("edit", { action: "spacing", root: ".", write: true }), false, "写回会踩同一个文件");
-	assert.equal(safe("edit", { action: "text", root: "a.html", out: "b.html" }), false, "text 带 out 会写文件");
+	assert.equal(safe("tidy", { action: "scan", root: "." }), true);
+	assert.equal(safe("tidy", { action: "spacing", root: ".", write: true }), false, "写回会踩同一个文件");
+	assert.equal(safe("tidy", { action: "text", root: "a.html", out: "b.html" }), false, "text 带 out 会写文件");
 });

@@ -1,6 +1,6 @@
 # CSS 层：能机械到哪一步
 
-范围：`edit` 的选型测量与边界。四个 action（`spacing`、`font`、`leading`、`radius`）的用法与保留规则见 `README.md`。
+范围：`tidy` 的选型测量与边界。四个 action（`spacing`、`font`、`leading`、`radius`）的用法与保留规则见 `README.md`。
 
 ## `action=leading`：78 处选型
 

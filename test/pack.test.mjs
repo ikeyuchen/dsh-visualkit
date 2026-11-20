@@ -212,7 +212,7 @@ test("拆包后的副本能独立工作（不靠工作区里的任何东西）",
 	// 默认配置（不传 toolsetProfile）→ standard 档，只装 4 个高频工具。
 	// 这条同时验证「生产默认是精简的」——低频工具不默认占上下文。
 	mod.apply(ctx, mod.Config({}));
-	assert.deepEqual([...defs.keys()], ["icon", "render", "review", "edit"], "默认档位应是 standard（4 工具）");
+	assert.deepEqual([...defs.keys()], ["icon", "render", "review", "tidy"], "默认档位应是 standard（4 工具）");
 	assert.equal(section.text({ scope: {} }).includes("style"), false, "未注册的工具不应该出现在提示段里");
 	assert.ok(section.text({ scope: {} }).includes("review"), "已注册的工具应出现在提示段里");
 	// 全量档位能拿到全部 5 个（含低频工具 style）

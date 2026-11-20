@@ -2,6 +2,13 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.0-beta.3] — 2026-11-20
+
+### Changed
+
+- 工具 `edit` 改名为 `tidy`。宿主 DSH 自带同名 `edit`，装进同一个 profile 后插件那个被遮蔽：提示段还在宣传 `edit`，模型一调却落到宿主的文件编辑上。改名同时让语义更准——这组动作只做「数值收敛」和「上下文安全的文本清理」，不做结构改写。
+- 调用写法相应改为 `tidy action=scan|spacing|font|leading|radius|text`，参数一个没动；`review` 的 `S1` 修复模板现在给的是 `tidy action=font scale="…" write=true`。
+
 ## [0.1.0-beta.2] — 2026-11-20
 
 装机后第一次实测暴露出来的都是「看得见但不该看见」的渲染问题，判据本身没动。

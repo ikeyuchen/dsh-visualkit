@@ -92,7 +92,7 @@ export async function toolRegistry(opts = {}) {
 	return registry;
 }
 
-export const TOOL_NAMES = ["icon", "render", "review", "edit", "style"];
+export const TOOL_NAMES = ["icon", "render", "review", "tidy", "style"];
 
 /**
  * 走完整调用链：execute(args, exec) → output.render(args, value)。

@@ -10,7 +10,7 @@
 
 - **看见**：`render` 把 SVG 或 HTML 出成 PNG（多尺寸、ICO、整页截图），AI 改完能自己看一眼
 - **判**：`review` 对源码、截图或 SVG 出 findings——每条带严重度、修法与「修完这条 X→Y」的分数预期；源码同时给可读性与审美两个 0–100 分
-- **改**：`edit` 机械收敛间距 / 字号 / 行高 / 圆角，或做上下文安全的文本改写；默认干跑
+- **改**：`tidy` 机械收敛间距 / 字号 / 行高 / 圆角，或做上下文安全的文本改写；默认干跑
 - **取真资产**：`icon` 检索 8331 个图标并按项目约定出码，让模型不必编造 path
 - **定规格**：`style` 给 token、结构配方与交互原语
 
@@ -22,7 +22,7 @@
 
 | 你原本就这么做 | 继续用原来的工具 | 本包补的那一格 |
 |---|---|---|
-| 读文件、找代码、改代码 | `read` / `glob` / `grep` / `write` / `edit` | 不接管。`edit` 只在「同一批 CSS 数值要收敛到一套规范」时用，结构改写仍走 `write` / `edit` |
+| 读文件、找代码、改代码 | `read` / `glob` / `grep` / `write` / `edit` | 不接管。`tidy` 只在「同一批 CSS 数值要收敛到一套规范」时用，结构改写仍走宿主 `write` / `edit` |
 | 跑构建、测试、dev server | `pwsh` | 不接管，不改你的命令 |
 | 看已经存在的截图 | `read_image` | 不接管。`render` 补的是「现在还没有图」这一步：HTML / SVG 直接落成 PNG |
 | 造图、做文档 | 图像生成、Office 工具 | 不造图。`icon` 只取现成资产，`render` 只出像素 |
@@ -103,10 +103,10 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 | `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口、设备像素比）；两条线都必须显式给 `out` |
 | `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
-| `edit` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
+| `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
 
-`edit` 的四个收敛动作分别保留什么：
+`tidy` 的四个收敛动作分别保留什么：
 
 | action | 收敛什么 | 保留不动 |
 |---|---|---|
@@ -119,7 +119,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 `scan` 报越网格间距时直接给就近两侧目标（`10px×2→8/12`），不用自己算；组件里的 Tailwind 任意值字号（`text-[11.5px]`）单独报一行，`action=font` 会连同 CSS 的 `font-size` 一起收敛，`*.test.*` / `*.spec.*` 不动。`root` 指到只有组件的目录也能扫（不会报「没有可处理的 CSS/HTML 文件」），而 `spacing` / `leading` / `radius` 这类纯 CSS 动作会明确说明只处理 CSS/HTML。
 
-`review action=source` 的 `S1` 命中时附带可直接粘贴的修复模板（5 档 `:root` token + 一条 `edit action=font` 命令 + 需就近归并的档位），每条 finding 还给出「修完这条 24→18」的分数预期：
+`review action=source` 的 `S1` 命中时附带可直接粘贴的修复模板（5 档 `:root` token + 一条 `tidy action=font` 命令 + 需就近归并的档位），每条 finding 还给出「修完这条 24→18」的分数预期：
 
 ```css
 :root {
@@ -131,7 +131,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 }
 ```
 
-套用顺序：写 token → `edit action=font scale="10.75,12.25,13.5,17.5,20.25" write=true` → 重跑 `review action=source` 看分数变化。
+套用顺序：写 token → `tidy action=font scale="10.75,12.25,13.5,17.5,20.25" write=true` → 重跑 `review action=source` 看分数变化。
 
 批量审查：真实一轮 UI 审查拍出来的是一组截图，不是一张。截图目录按文件名排序（最多 24 张），把「逐张看」换成「先看分布与离群，再看单张」：
 
@@ -152,7 +152,7 @@ review action="image" root="shots/"
 | 档位 | 工具 | 常驻 |
 |---|---|---|
 | `minimal` | icon, render | **1835 字符 ≈ 459 token** |
-| `standard`（默认） | + review, edit | **2753 字符 ≈ 688 token** |
+| `standard`（默认） | + review, tidy | **2753 字符 ≈ 688 token** |
 | `all` | + style | 3016 字符 ≈ 754 token |
 
 非法档位值报错，不静默回落；提示段只列当前 scope 真看得到的工具。

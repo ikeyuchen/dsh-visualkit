@@ -37,7 +37,7 @@
 
 | 规则 | 判据 / 阈值 |
 |---|---|
-| `S1` 字号档位 | >6 档报 warn、最大/正文 <1.6× 报 error（外壳降 info）。两条 warn 命中时 finding 带 `patch`：5 档 `:root` 字号 token（4 档满足 1.6× 跳变）+ 一条 `edit action=font` 命令 + 「需就近归并」清单，让「诊断」直接接得上「改写」；应用外壳不给模板（外壳字号本就密，硬拉梯级会破坏密度） |
+| `S1` 字号档位 | >6 档报 warn、最大/正文 <1.6× 报 error（外壳降 info）。两条 warn 命中时 finding 带 `patch`：5 档 `:root` 字号 token（4 档满足 1.6× 跳变）+ 一条 `tidy action=font` 命令 + 「需就近归并」清单，让「诊断」直接接得上「改写」；应用外壳不给模板（外壳字号本就密，硬拉梯级会破坏密度） |
 | `S14` 负外边距 | `margin` 取负即报：用于把两块内容硬拉近会破坏间距层级 |
 | `S13` 组件状态矩阵 | 有 `hover` 没 `focus` → warn（WCAG 2.4.7 AA）；组件间状态覆盖差 ≥2 → info；`active`/`disabled` 缺失不单独判 |
 | `S12` 响应式断点 | 同方向差 ≤3px → warn；`max-width: X` 与 `min-width: X` 并存 → warn；两方向各 ≥2 档 → info；767 配 768 的标准互补对不报 |

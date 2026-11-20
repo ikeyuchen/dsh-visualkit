@@ -186,7 +186,7 @@ test("幂等：对齐过的样式再对齐一次不应再变", () => {
 test("scan 输出：每个越网格值都给出就近两侧目标", async (t) => {
 	const dir = tempDir(t, "css-scan-hint");
 	writeTree(dir, { "app.css": ".a{padding:10px;margin:10px}.b{gap:13px}" });
-	const { text } = await call("edit", { action: "scan", root: dir });
+	const { text } = await call("tidy", { action: "scan", root: dir });
 	assert.ok(text.includes("10px×2→8/12"), `应给出 10px 的就近目标 8/12，实际：${text}`);
 	assert.ok(text.includes("13px×1→12/16"), `应给出 13px 的就近目标 12/16，实际：${text}`);
 });
@@ -194,17 +194,17 @@ test("scan 输出：每个越网格值都给出就近两侧目标", async (t) =>
 test("组件目录：scan 可用（不再报错），snap 明确提示只处理 CSS", async (t) => {
 	const dir = tempDir(t, "css-components-only");
 	writeTree(dir, { "Button.tsx": 'export const B = () => <div className="text-[11.5px]" />;' });
-	const { text } = await call("edit", { action: "scan", root: dir });
+	const { text } = await call("tidy", { action: "scan", root: dir });
 	assert.ok(text.includes("组件 text-[…px]"), `组件目录也能 scan（旧行为是直接报错）：${text}`);
 	// 纯 CSS 变换（snap/leading/radius）没有组件可改——要把「为什么没得改」写清楚，
 	// 否则模型只会把同一个调用重试一遍。
-	await rejects(() => call("edit", { action: "spacing", root: dir }), /只处理 CSS\/HTML/, "snap 应说明只处理 CSS");
+	await rejects(() => call("tidy", { action: "spacing", root: dir }), /只处理 CSS\/HTML/, "snap 应说明只处理 CSS");
 });
 
 test("空目录报错：完全找不到样式时说明收哪些后缀", async (t) => {
 	const dir = tempDir(t, "css-empty-nostyle");
 	writeTree(dir, { "notes.md": "# 没有样式" });
-	await rejects(() => call("edit", { action: "scan", root: dir }), /只收 \.css \/ \.html/, "应说明支持的后缀");
+	await rejects(() => call("tidy", { action: "scan", root: dir }), /只收 \.css \/ \.html/, "应说明支持的后缀");
 });
 
 /* --------------------- Tailwind 任意值字号的收敛（闭环的关键一步） --------------------- */
@@ -235,7 +235,7 @@ test("edit scale：组件里的 text-[…px] 一并收敛，测试文件不动",
 		"src/Card.tsx": 'export const Card = () => <div className="text-[11.5px]" />;',
 		"src/Card.test.tsx": 'const fixture = <div className="text-[11.5px]" />;'
 	});
-	const { value, text } = await call("edit", { action: "font", root: dir, scale: "12,14,16", write: true });
+	const { value, text } = await call("tidy", { action: "font", root: dir, scale: "12,14,16", write: true });
 	assert.ok(value.totalChanges >= 2, `CSS 与组件都应被改，实际 ${JSON.stringify(value.perFile)}`);
 	const { readFileSync } = await import("node:fs");
 	assert.ok(readFileSync(join(dir, "src", "Card.tsx"), "utf8").includes("text-[12px]"), "组件字号应收敛");
@@ -249,7 +249,7 @@ test("edit scan：组件里的 Tailwind 字号单独报一行，解释「CSS 3 �
 		"src/app.css": "body { font-size: 13.5px; }",
 		"src/Card.tsx": 'export const Card = () => <div className="text-[11.5px] text-[12px]" />;'
 	});
-	const { value, text } = await call("edit", { action: "scan", root: dir });
+	const { value, text } = await call("tidy", { action: "scan", root: dir });
 	assert.equal(value.tailwindFontSizes.length, 2, `应统计组件字号档位，实际 ${JSON.stringify(value.tailwindFontSizes)}`);
 	assert.ok(text.includes("组件 text-[…px]"), "render 应单独报一行组件字号");
 	assert.ok(text.includes("action=font 会一并收敛"), "应指出收敛入口");

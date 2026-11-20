@@ -34,7 +34,7 @@ dsh-visualkit/
 └── .github/                      workflows/（ci.yml · release.yml）· ISSUE_TEMPLATE/ · PULL_REQUEST_TEMPLATE.md · dependabot.yml
 ```
 
-工具落到哪一层：`icon find/emit` → `icondb` → `data/lucide-icons.json` + `data/packs/` → `emit.js`（形状校验走 `svg.checkIcon()` 与 `morphcore`）；`render svg` → `render.js`，`render html` → `render-html.js`；`review source/image` → `layouts/` + `taste.js` → `detect.js`（批量走 `image-batch.js`），`review svg` → `layouts/svg.js`；`edit` 的 CSS 动作 → `css-rewrite.js`，`text` 动作 → `html-context.js`；`style` → `style.js`。
+工具落到哪一层：`icon find/emit` → `icondb` → `data/lucide-icons.json` + `data/packs/` → `emit.js`（形状校验走 `svg.checkIcon()` 与 `morphcore`）；`render svg` → `render.js`，`render html` → `render-html.js`；`review source/image` → `layouts/` + `taste.js` → `detect.js`（批量走 `image-batch.js`），`review svg` → `layouts/svg.js`；`tidy` 的 CSS 动作 → `css-rewrite.js`，`text` 动作 → `html-context.js`；`style` → `style.js`。
 
 工具的模型可见契约（名称、参数、枚举、默认值）只在 `lib/index.js` 的工具定义与 `Config` 里；AI 味规则与阈值只在 `lib/rules.js`。文档只能转述这些定义，核对方式见 `AGENTS.md` 的「事实源」。
 

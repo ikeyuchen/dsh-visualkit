@@ -4,7 +4,7 @@
 #   icon    action=find|emit                        图标检索 / 按项目约定出码
 #   render  action=html|svg                         HTML→PNG 截图 / SVG→PNG（可出多尺寸与 .ico）
 #   review  action=auto|source|image|svg            源码可读性+审美 / 截图构图+AI 味 / SVG 文字几何
-#   edit    action=scan|spacing|font|leading|radius|text  机械收敛（默认不写盘）/ 上下文安全改写
+#   tidy    action=scan|spacing|font|leading|radius|text  机械收敛（默认不写盘）/ 上下文安全改写
 #   style   format=css|json|tailwind|motion         风格 token + 结构配方 / 交互原语层
 #
 # 独立性：核心能力（SVG 渲染 / 全部审查 / 机械改写）完全自包含，

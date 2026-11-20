@@ -1,4 +1,4 @@
-// test/layout-image.test.mjs — layout_check action=image（渲染后 PNG 的构图几何体检）。
+// test/layout-image.test.mjs — review action=image（渲染后 PNG 的构图几何体检）。
 //
 // 为什么用 renderSvg 现造图：image 模式的输入就是「真渲染出来的 PNG」，手搓 PNG 会绕过 resvg 的
 // 真实透明通道/暗边行为，测不出检测器真实表现。每个用例都带 { skip: !CAN_RENDER }：
@@ -327,17 +327,17 @@ test("image: 错误路径 —— 非图片字节/缺文件/坏文件都被拒且
 	assert.throws(() => auditImage(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])), /PNG/, "JPEG 字节到解码层仍不是 PNG");
 	const dir = tempDir(t, "layout-image-errors");
 	writeTree(dir, { "broken.png": "definitely not a png", "notes.txt": "hello" });
-	// JPEG/WebP 现在能直接收（转码能力与 taste_check 共用），所以不再报“只支持 PNG”
-	await rejects(() => call("layout_check", { action: "image", input: "notes.txt" }, { cwd: dir }), /PNG\/JPEG\/WebP/, "非图片扩展名要引导到支持的格式");
-	await rejects(() => call("layout_check", { action: "image", input: "missing.png" }, { cwd: dir }), /读不到/, "缺文件要报可行动错误");
-	await rejects(() => call("layout_check", { action: "image", input: "broken.png" }, { cwd: dir }), /PNG/, "坏 PNG 不应静默通过");
+	// JPEG/WebP 现在能直接收（转码能力与审美侧共用），所以不再报“只支持 PNG”
+	await rejects(() => call("review", { action: "image", root: "notes.txt" }, { cwd: dir }), /PNG\/JPEG\/WebP/, "非图片扩展名要引导到支持的格式");
+	await rejects(() => call("review", { action: "image", root: "missing.png" }, { cwd: dir }), /读不到/, "缺文件要报可行动错误");
+	await rejects(() => call("review", { action: "image", root: "broken.png" }, { cwd: dir }), /PNG/, "坏 PNG 不应静默通过");
 });
 
 /* ------------------------------ 工具层 ------------------------------ */
 
-test("image: 工具层 —— 字段齐全、render 文本带 layout_check [image]、与直调一致", { skip }, async (t) => {
+test("image: 工具层 —— 字段齐全、render 文本带 review [image]、与直调一致", { skip }, async (t) => {
 	const { dir, file } = await renderCase(t, "good");
-	const res = await call("layout_check", { action: "image", input: "good.png" }, { cwd: dir });
+	const res = await call("review", { action: "image", root: "good.png" }, { cwd: dir });
 	const value = res.value;
 	assert.equal(value.mode, "image");
 	assert.equal(value.target, "good.png", "target 应是 basename（相对路径按会话目录解析）");
@@ -352,11 +352,13 @@ test("image: 工具层 —— 字段齐全、render 文本带 layout_check [imag
 		assert.equal(typeof f.message, "string");
 		assert.equal(typeof f.fix, "string");
 	}
-	assert.ok(res.text.includes("layout_check [image]"), `render 文本应带 mode 前缀：${res.text}`);
+	assert.ok(res.text.includes("review [image]"), `render 文本应带 mode 前缀：${res.text}`);
 	assert.ok(res.text.includes(`${value.score}/100`), "render 文本应含分数");
 	assert.ok(res.text.includes("good.png"), "render 文本应含目标名");
-	assert.deepEqual(value, auditImage(readFileSync(file), { name: "good.png" }), "工具层结果必须与直调完全一致");
-	assertLossless(value, "layout_check image 输出");
+	// review 在构图报告外附加 action/aesthetic 两个键；构图字段本身必须与直调逐字段一致。
+	const { action: _action, aesthetic: _aesthetic, ...composition } = value;
+	assert.deepEqual(composition, auditImage(readFileSync(file), { name: "good.png" }), "工具层构图字段必须与直调完全一致");
+	assertLossless(value, "review image 输出");
 });
 
 test("image: 工具层 —— 坏/透明/空白样本走通，且结论与直调一致", { skip }, async (t) => {
@@ -369,12 +371,13 @@ test("image: 工具层 —— 坏/透明/空白样本走通，且结论与直调
 	for (const [name, check] of Object.entries(expectations)) {
 		const file = join(dir, `${name}.png`);
 		await renderSvg({ svg: FS[name], png: file });
-		const res = await call("layout_check", { action: "image", input: `${name}.png` }, { cwd: dir });
+		const res = await call("review", { action: "image", root: `${name}.png` }, { cwd: dir });
 		assert.equal(res.value.mode, "image", `${name}: mode`);
 		assert.equal(res.value.target, `${name}.png`, `${name}: target`);
-		assert.ok(res.text.startsWith("layout_check [image]"), `${name}: render 文本前缀`);
+		assert.ok(res.text.startsWith("review [image]"), `${name}: render 文本前缀`);
 		assert.ok(check(res.value), `${name}: 结论不符合预期`);
-		assert.deepEqual(res.value, auditImage(readFileSync(file), { name: `${name}.png` }), `${name}: 工具层与直调应一致`);
+		const { action: _action, aesthetic: _aesthetic, ...composition } = res.value;
+		assert.deepEqual(composition, auditImage(readFileSync(file), { name: `${name}.png` }), `${name}: 工具层与直调应一致`);
 	}
 });
 
@@ -428,13 +431,13 @@ test("目录批量：一组截图 → 均分/离群/跨图背景与列栅格一�
 	}
 	await renderSvg({ svg: SVG(`${WHITE(400, 300)}${RECT(0, 0, 400, 300, "#EEEEEE")}${RECT(1, 1, 398, 298, "#DDDDDD")}`, 400, 300), png: join(shots, "wide.png"), width: 400 });
 
-	const { value, text } = await call("layout_check", { action: "image", input: shots });
+	const { value, text } = await call("review", { action: "image", root: shots });
 	assert.equal(value.mode, "image-batch");
 	assert.equal(value.count, 4);
 	assert.equal(typeof value.avg, "number");
 	assert.ok(value.min.score <= value.max.score);
 	assert.ok(value.consistency.sameOriginPct >= 0 && value.consistency.sameOriginPct <= 100);
-	assert.match(text, /^layout_check \[image\] 4 张 — 均分 \d+\/100/);
+	assert.match(text, /^review \[image\] 4 张 — 均分 \d+\/100/);
 	assert.match(text, /跨图一致性：背景 /);
 	assert.match(text, /列栅格 /);
 });
@@ -442,5 +445,5 @@ test("目录批量：一组截图 → 均分/离群/跨图背景与列栅格一�
 test("目录批量：目录里没有图时报错清晰（不是静默返回 0 分）", { skip }, async (t) => {
 	const dir = tempDir(t, "layout-batch-empty");
 	writeTree(dir, { "readme.txt": "no images here" });
-	await rejects(() => call("layout_check", { action: "image", input: dir }), /目录里没有 PNG\/JPEG\/WebP/, "空目录");
+	await rejects(() => call("review", { action: "image", root: dir }), /目录里没有 PNG\/JPEG\/WebP/, "空目录");
 });

@@ -3,7 +3,7 @@
  *
  * 本文件只测「接线对不对」：单规则模块自己有单测（layout-punct / layout-contrast /
  * metrics-structure），这里验三件事：
- *   1. 规则真的能从 layout_check 跑出来（不是模块写了但没接）
+ *   1. 规则真的能从 review 跑出来（不是模块写了但没接）
  *   2. 真实的误报已经修掉（JS 字符串不当文案 / 半透明背景不当纯色 / 页面容器不当按钮）
  *   3. 覆盖度字段（rulesRun / measured）能区分「测了且过了」与「根本没测」
  */
@@ -23,7 +23,7 @@ test("接线：ui 模式能跑出 punct-* 发现（直引号 / 半角标点 / �
 	const dir = writeTree(tempDir(t, "wire-punct"), {
 		"index.html": PAGE('<p class="a">他说"这个好",我同意...</p>', ".a{font-size:16px;line-height:1.6}")
 	});
-	const { value } = await call("layout_check", { action: "ui", root: dir });
+	const { value } = await call("review", { action: "source", root: dir });
 	const rules = new Set(value.findings.map((f) => f.rule));
 	assert.ok(rules.has("punct-straight-quote"), `应命中直引号，实际 ${[...rules].join(",")}`);
 	assert.ok(rules.has("punct-halfwidth-cjk"), "应命中半角标点");
@@ -66,7 +66,7 @@ test("接线：ui 模式对比度——低对比报、高对比不报", async (t
 			".low{font-size:14px;line-height:1.6;color:#AAAAAA;background:#FFFFFF}.ok{font-size:14px;line-height:1.6;color:#222222;background:#FFFFFF}"
 		)
 	});
-	const { value } = await call("layout_check", { action: "ui", root: dir });
+	const { value } = await call("review", { action: "source", root: dir });
 	const contrast = value.findings.filter((f) => f.rule.startsWith("contrast-"));
 	assert.ok(
 		contrast.some((f) => f.rule === "contrast-wcag-aa"),
@@ -101,7 +101,7 @@ test("接线：标题跳级从 HTML 标记取文档顺序（不是 CSS 选择器
 			"h1{font-size:40px;line-height:1.2}h2{font-size:24px;line-height:1.4}h3{font-size:18px;line-height:1.4}"
 		)
 	});
-	const { value } = await call("layout_check", { action: "ui", root: dir });
+	const { value } = await call("review", { action: "source", root: dir });
 	const skip = value.findings.find((f) => f.rule === "structure-heading-skip");
 	assert.ok(skip !== undefined, `应命中标题跳级，实际 ${value.findings.map((f) => f.rule).join(",")}`);
 	assert.match(skip.message, /h1.*h3/);
@@ -114,7 +114,7 @@ test("接线：触摸目标只判交互元素（普通容器不算按钮）", as
 			".tiny{font-size:14px;line-height:1.6;width:100px;height:20px}.card{width:100px;height:20px}"
 		)
 	});
-	const { value } = await call("layout_check", { action: "ui", root: dir });
+	const { value } = await call("review", { action: "source", root: dir });
 	const touch = value.findings.filter((f) => f.rule === "structure-touch-too-small");
 	assert.equal(touch.length, 1, `只应报 button，不报 div（实际 ${touch.length} 条）`);
 	assert.match(touch[0].message, /100×20px/);
@@ -167,7 +167,7 @@ test("接线：测试文件里的字号/文案不计入（fixture 不是产品�
 	assert.deepEqual(r.findings.filter((f) => f.rule.startsWith("punct-")).map((f) => f.rule), [], "测试文件里的引号不应报标点");
 });
 
-/* ---------------- 声明豁免（.design-intent.json，与 taste_check 同语义） ---------------- */
+/* ---------------- 声明豁免（.design-intent.json，与审美侧同语义） ---------------- */
 
 test("intent：allow 里的规则不计分、进 exempted、保留 reason", async (t) => {
 	// 实测动机（Flow-Pilot）：h5/h6 收敛到正文大小是有意取舍，写了理由就不该扣分。
@@ -226,9 +226,9 @@ test("覆盖度：区分「测了且过了」与「根本没测」", async (t) =
 });
 
 test("覆盖度：svg 模式也报 rulesRun / measured，空图不伪装成干净", async () => {
-	const { value } = await call("layout_check", {
+	const { value } = await call("review", {
 		action: "svg",
-		input: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"></svg>'
+		root: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"></svg>'
 	});
 	assert.equal(value.metrics.rulesRun, 0, "空图 rulesRun 应为 0");
 	assert.equal(value.metrics.contentEmpty, true, "应标 contentEmpty");

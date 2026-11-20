@@ -1,4 +1,4 @@
-// test/render.test.mjs — design_render 的 render / composite 链路，**校验真实像素**。
+// test/render.test.mjs — render action=svg 的像素链路（composite / diff / asset 已随精简移除）。
 //
 // 为什么不用「字节数 > 500」这种断言：渲染器坏了也会吐字节。
 // 这里解 PNG 看像素，才能证明「透明底真的透明」「说缩放到 600 就真的 600」「叠图没被拉伸」。
@@ -8,7 +8,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { CAN_RENDER, call, inkBox, opaqueRatio, pngOf, px, rejects, saveArtifact, tempDir, writeTree } from "./helpers.mjs";
-import { composite, pngSize, renderSvg, sizeOf } from "../lib/render.js";
+import { renderSvg } from "../lib/render.js";
 
 const skip = !CAN_RENDER && "本平台无 resvg 原生绑定（CI ubuntu 作业只跑非渲染用例）";
 
@@ -44,7 +44,7 @@ test("render: width 等比缩放（宽高比不变）", { skip }, async (t) => {
 	const out = await renderSvg({ svg: SOLID("#000", 300, 150), png: join(dir, "a.png"), width: 600 });
 	assert.equal(out.width, 600);
 	assert.equal(out.height, 300);
-	assert.equal(pngSize(readFileSync(out.path)).height, 300);
+	assert.equal(readFileSync(out.path).readUInt32BE(20), 300, "IHDR 高度应为 300");
 	const small = await renderSvg({ svg: SOLID("#000", 300, 150), png: join(dir, "b.png"), width: 100 });
 	assert.deepEqual([small.width, small.height], [100, 50]);
 });
@@ -88,7 +88,7 @@ test("render: 错误输入必须报错，且错误信息可行动", { skip }, as
 	await rejects(() => renderSvg({ svg: SOLID("#000", 4, 4), png: "" }), /required/, "缺输出路径");
 	// 位图不是 render 的输入
 	await renderSvg({ svg: SOLID("#000", 4, 4), png: join(dir, "base.png") });
-	await rejects(() => renderSvg({ svg: join(dir, "base.png"), png: join(dir, "o2.png") }), /composite/, "位图输入应引导去 composite");
+	await rejects(() => renderSvg({ svg: join(dir, "base.png"), png: join(dir, "o2.png") }), /SVG/, "位图不是 render 的输入");
 });
 
 test("render: 输出路径后缀与 width 参数都要校验（防误写成 .jpg / 防超大图）", { skip }, async (t) => {
@@ -103,89 +103,7 @@ test("render: 输出路径后缀与 width 参数都要校验（防误写成 .jpg
 	await rejects(() => renderSvg({ svg: SOLID("#000", 4, 4), png: join(dir, "a.png"), width: 999999 }), /width/, "width 超上限");
 });
 
-/* ------------------------------ composite ----------------------------- */
-
-test("composite: 不透明底 + 不透明层 → 层完全遮住底", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-solid");
-	await renderSvg({ svg: SOLID("#000000", 20, 20), png: join(dir, "base.png") });
-	await renderSvg({ svg: SOLID("#FF0000", 20, 20), png: join(dir, "over.png") });
-	const merged = await composite({ under: join(dir, "base.png"), over: join(dir, "over.png"), out: join(dir, "out.png") });
-	assert.deepEqual([merged.width, merged.height], [20, 20]);
-	const img = pngOf(merged.path);
-	const p = px(img, 10, 10);
-	assert.deepEqual([p.r, p.g, p.b, p.a], [255, 0, 0, 255]);
-});
-
-test("composite: opacity 按 alpha 混合（0.5 白叠黑 = 128 灰）", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-opacity");
-	await renderSvg({ svg: SOLID("#000000", 20, 20), png: join(dir, "base.png") });
-	await renderSvg({ svg: SOLID("#FFFFFF", 20, 20), png: join(dir, "over.png") });
-	const merged = await composite({ under: join(dir, "base.png"), over: join(dir, "over.png"), out: join(dir, "out.png"), opacity: 0.5 });
-	const p = px(pngOf(merged.path), 10, 10);
-	assert.ok(Math.abs(p.r - 128) <= 2, `期望 ~128 灰，实测 ${p.r}`);
-	assert.equal(p.a, 255);
-});
-
-test("composite: 小图层不能被拉伸变形（保比例、居中）", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-aspect");
-	// 透明底 40x40（底图不贡献墨迹，才能只看图层）
-	await renderSvg({ svg: SVG("", 40, 40), png: join(dir, "base.png") });
-	// 4x2 的红条：若被强行铺满 40x40，墨迹会是 40x40；正确行为是 4x2 居中
-	await renderSvg({ svg: SOLID("#FF0000", 4, 2), png: join(dir, "over.png") });
-	const merged = await composite({ under: join(dir, "base.png"), over: join(dir, "over.png"), out: join(dir, "out.png") });
-	const img = pngOf(merged.path);
-	const red = inkBox(img);
-	assert.deepEqual(red, { x: 18, y: 19, width: 4, height: 2 }, `图层应保比例居中，实测 ${JSON.stringify(red)}`);
-});
-
-test("composite: SVG 图层按画布宽度渲染且不变形", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-svg-layer");
-	await renderSvg({ svg: SVG("", 100, 50), png: join(dir, "base.png") });
-	// 正方形图标叠到 100x50 的宽画布上：应保比例居中，而不是拉成 100x50
-	const icon = SVG('<circle cx="12" cy="12" r="9" fill="#000"/>', 24, 24);
-	const merged = await composite({ under: join(dir, "base.png"), over: icon, out: join(dir, "out.png") });
-	const box = inkBox(pngOf(merged.path));
-	assert.ok(box.width <= 100 && box.height <= 50, "墨迹不能超出画布");
-	assert.ok(Math.abs(box.width - box.height) <= 2, `正方形应保持方形，实测 ${box.width}x${box.height}`);
-});
-
-test("composite: 透明底图保留；参数缺失/越界报错", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-misc");
-	await renderSvg({ svg: SOLID("#FF0000", 20, 20), png: join(dir, "base.png") });
-	await renderSvg({ svg: SVG('<rect width="6" height="6" fill="#000"/>', 20, 20), png: join(dir, "over.png") });
-	const merged = await composite({ under: join(dir, "base.png"), over: join(dir, "over.png"), out: join(dir, "out.png") });
-	const img = pngOf(merged.path);
-	const seeThrough = px(img, 15, 15);
-	assert.deepEqual([seeThrough.r, seeThrough.g, seeThrough.b, seeThrough.a], [255, 0, 0, 255], "图层透明处应透出底图颜色");
-	await rejects(() => composite({ under: "", over: join(dir, "over.png"), out: join(dir, "o.png") }), /under/, "缺 under");
-	await rejects(() => composite({ under: join(dir, "base.png"), over: join(dir, "over.png"), out: join(dir, "o.png"), opacity: 1.5 }), /opacity/, "opacity 越界");
-});
-
-test("pngSize / sizeOf: 从 IHDR 读尺寸，坏输入不谎报", { skip }, async (t) => {
-	const dir = tempDir(t, "pngsize");
-	await renderSvg({ svg: SOLID("#000", 7, 3), png: join(dir, "a.png") });
-	assert.deepEqual(pngSize(readFileSync(join(dir, "a.png"))), { width: 7, height: 3 });
-	assert.deepEqual(sizeOf(join(dir, "a.png")), { width: 7, height: 3 });
-	assert.throws(() => pngSize(Buffer.from("not a png")), /PNG/);
-	assert.equal(sizeOf(join(dir, "missing.png")), null, "量不到的尺寸返回 null，不抛");
-});
-
-/* --------------------------- design_render 工具层 --------------------------- */
-
-test("composite: scale 把图层按画布比例放大（app 图标必需）", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-scale");
-	// 400×400 透明画布 + 24×24 实心方块：scale=0.5 → 200×200 居中
-	await renderSvg({ svg: SVG("", 400, 400), png: join(dir, "base.png") });
-	await renderSvg({ svg: SOLID("#000000", 24, 24), png: join(dir, "icon.png") });
-	const merged = await composite({ under: join(dir, "base.png"), over: join(dir, "icon.png"), out: join(dir, "out.png"), scale: 0.5 });
-	const box = inkBox(pngOf(merged.path));
-	assert.deepEqual(box, { x: 100, y: 100, width: 200, height: 200 }, `scale=0.5 应为 200×200 居中，实测 ${JSON.stringify(box)}`);
-	// 默认（不给 scale）保持旧行为：不放大 → 24×24 居中
-	const noScale = await composite({ under: join(dir, "base.png"), over: join(dir, "icon.png"), out: join(dir, "out2.png") });
-	assert.deepEqual(inkBox(pngOf(noScale.path)), { x: 188, y: 188, width: 24, height: 24 }, "不给 scale 时不应放大");
-	await rejects(() => composite({ under: join(dir, "base.png"), over: join(dir, "icon.png"), out: join(dir, "o.png"), scale: 0 }), /scale/, "scale=0 越界");
-	await rejects(() => composite({ under: join(dir, "base.png"), over: join(dir, "icon.png"), out: join(dir, "o.png"), scale: 99 }), /scale/, "scale=99 越界");
-});
+/* --------------------------- render 工具层 --------------------------- */
 
 test("render sizes：一次出多尺寸，文件名带档位，尺寸真实", { skip }, async (t) => {
 	const dir = tempDir(t, "render-sizes");
@@ -225,40 +143,20 @@ test("render ico：容器结构合法，六帧内嵌 PNG 且逐帧尺寸正确",
 		assert.equal(off + len <= buf.length, true, "帧数据不越界");
 		const png = buf.subarray(off, off + 8);
 		assert.deepEqual([...png], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], `第 ${i} 帧应内嵌 PNG`);
-		const frame = pngSize(buf.subarray(off));
-		assert.equal(frame.width, w, `第 ${i} 帧 IHDR 宽度应与目录一致`);
+		assert.equal(buf.readUInt32BE(off + 16), w, `第 ${i} 帧 IHDR 宽度应与目录一致`);
 	}
 	assert.deepEqual(sizes, [16, 32, 48, 64, 128, 256], "帧档位应是 Windows 标准 6 档");
 });
 
-test("composite sizes/ico：app 图标一次出全套（含多尺寸重渲染）", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-batch");
-	const merged = await composite({
-		under: SVG('<rect width="256" height="256" rx="57" fill="#E4002B"/>', 256, 256),
-		over: SVG('<circle cx="12" cy="12" r="8" fill="#fff"/>', 24, 24),
-		out: join(dir, "app.png"),
-		scale: 0.55,
-		sizes: [256, 128, 64, 32],
-		ico: true
-	});
-	assert.equal(merged.variants.length, 4);
-	assert.deepEqual(merged.variants.map((v) => v.width), [256, 128, 64, 32]);
-	assert.ok(existsSync(merged.ico), "应写出 .ico");
-	// 不传 sizes/ico 时不应多写文件
-	const plain = await composite({ under: SVG('<rect width="64" height="64" fill="#000"/>', 64, 64), over: SVG("", 64, 64), out: join(dir, "plain.png") });
-	assert.equal(plain.variants, undefined, "未请求尺寸时不应返回 variants");
-	assert.equal(plain.ico, undefined, "未请求 ico 时不应返回 ico");
-});
-
-test("design_render: 相对路径按会话目录解析（不是进程 cwd）", { skip }, async (t) => {
+test("render: 相对路径按会话目录解析（不是进程 cwd）", { skip }, async (t) => {
 	const dir = tempDir(t, "tool-relative");
 	writeTree(dir, { "art/logo.svg": SOLID("#123", 30, 10) });
-	const { value, text } = await call("design_render", { action: "render", svg: "art/logo.svg", png: "out/logo.png" }, { cwd: dir });
-	assert.equal(value.action, "render");
+	const { value, text } = await call("render", { action: "svg", svg: "art/logo.svg", out: "out/logo.png" }, { cwd: dir });
+	assert.equal(value.action, "svg");
 	assert.equal(value.width, 30);
 	assert.ok(existsSync(join(dir, "out", "logo.png")), "输出应落在会话目录下");
-	assert.ok(text.includes("render:"), "render 文本应汇报结果");
+	assert.ok(text.includes("render [svg]"), "render 文本应汇报结果");
 	// 内联标记不能被当成相对路径 join（历史 bug：resvg 报 unknown token at 1:1）
-	const inline = await call("design_render", { action: "render", svg: SOLID("#333", 8, 8), png: "out/inline.png" }, { cwd: dir });
+	const inline = await call("render", { action: "svg", svg: SOLID("#333", 8, 8), out: "out/inline.png" }, { cwd: dir });
 	assert.equal(inline.value.width, 8);
 });

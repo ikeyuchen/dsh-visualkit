@@ -1,4 +1,4 @@
-// test/style.test.mjs — design_style 发布前功能测试。
+// test/style.test.mjs — style 发布前功能测试。
 //
 // 主战场是 8 skins × 6 skeletons × 3 formats = 144 组合的全矩阵，
 // 外加「反同质化」不变量（4 级字号阶梯的 ≥1.6× 跳变 / 字号签名去重 / accent 唯一 /
@@ -325,7 +325,7 @@ test("机制层 token：图案/形状/有机圆角/双线/字距/动效/栅格�
 	assert.throws(() => renderStyle({ skin: "swiss-minimal", tokens: "nope=1" }), /机制：/);
 });
 
-test("exempt：规则 id 必须能在 design_style 输出的 bans 里映射到具体条目", () => {
+test("exempt：规则 id 必须能在 style 输出的 bans 里映射到具体条目", () => {
 	for (const skin of SKINS.filter((entry) => entry.exempt.length > 0)) {
 		const value = renderStyle({ skin: skin.id });
 		for (const id of value.exempt) {
@@ -352,10 +352,10 @@ test("缺省值：skeleton 回落到皮肤默认骨架、format 默认 css、nam
 
 test("错误路径：未知 skin / skeleton / format 必须清晰报错，不得静默产出空 code", async () => {
 	// 工具层：宿主 schema 的 enum 先行拦截
-	await rejects(() => call("design_style", { skin: "not-a-skin" }), /invalid arguments|unknown skin/, "工具层未知 skin");
-	await rejects(() => call("design_style", { skin: "swiss-minimal", skeleton: "not-a-skeleton" }), /invalid arguments|unknown skeleton/, "工具层未知 skeleton");
-	await rejects(() => call("design_style", { skin: "swiss-minimal", format: "sass" }), /invalid arguments|unknown format/, "工具层非法 format");
-	await rejects(() => call("design_style", {}), /invalid arguments|skin/, "工具层缺 skin");
+	await rejects(() => call("style", { skin: "not-a-skin" }), /invalid arguments|unknown skin/, "工具层未知 skin");
+	await rejects(() => call("style", { skin: "swiss-minimal", skeleton: "not-a-skeleton" }), /invalid arguments|unknown skeleton/, "工具层未知 skeleton");
+	await rejects(() => call("style", { skin: "swiss-minimal", format: "sass" }), /invalid arguments|unknown format/, "工具层非法 format");
+	await rejects(() => call("style", {}), /invalid arguments|skin/, "工具层缺 skin");
 	// lib 层：直接调用时错误信息必须可行动（含可用值清单）
 	await rejects(() => renderStyle({ skin: "not-a-skin" }), /unknown skin .*可用/, "lib 层未知 skin");
 	await rejects(() => renderStyle({}), /需要 skin/, "lib 层缺 skin");
@@ -432,13 +432,13 @@ test("motion：prefers-reduced-motion 兜底必须存在，且把 reveal 的 opa
 /* ------------------------------ 工具层 ------------------------------- */
 
 test("工具层：format=motion 全链路可用（schema 放行 + 文本含 code）", async () => {
-	const { value, text } = await call("design_style", { skin: "quiet-luxe", format: "motion" });
+	const { value, text } = await call("style", { skin: "quiet-luxe", format: "motion" });
 	assert.ok(value.code.includes("@media (prefers-reduced-motion: reduce)"), "工具层 motion 输出应含兜底");
 	assert.ok(text.includes(value.code), "工具层文本应包含完整 code");
 });
 
 test("工具层：三组 ban 分组标题齐全、顺序正确、exempt 提示按需出现", async () => {
-	const plain = await call("design_style", { skin: "industrial-editorial", skeleton: "landing" });
+	const plain = await call("style", { skin: "industrial-editorial", skeleton: "landing" });
 	const titles = ["quality floor（不可协商）", "style advice（可声明豁免）", "content:"];
 	const indexes = titles.map((title) => plain.text.indexOf(title));
 	for (let i = 0; i < titles.length; i += 1) assert.ok(indexes[i] >= 0, `工具文本缺少分组标题「${titles[i]}」`);
@@ -449,14 +449,14 @@ test("工具层：三组 ban 分组标题齐全、顺序正确、exempt 提示�
 	const banLines = plain.text.split("\n").filter((line) => line.startsWith("- "));
 	assert.equal(banLines.length, BANS.length, "三组 ban 的条目总数应与 BANS 一致");
 
-	const brutal = await call("design_style", { skin: "brutalist", skeleton: "landing" });
+	const brutal = await call("style", { skin: "brutalist", skeleton: "landing" });
 	assert.ok(brutal.text.includes("本皮肤有意偏离：hue-sprawl"), "有 exempt 的皮肤应给出豁免提示");
 });
 
 test("工具层：call() 全链路（8 皮肤 × 3 格式）输出 schema 与无损校验通过", async () => {
 	for (const skin of SKINS) {
 		for (const format of FORMATS) {
-			const { value, text } = await call("design_style", { skin: skin.id, format });
+			const { value, text } = await call("style", { skin: skin.id, format });
 			assert.equal(value.skin, skin.id, `${skin.id}×${format}: 工具层 skin 回填`);
 			assert.equal(value.skeleton, skin.defaultSkeleton, `${skin.id}×${format}: 工具层默认 skeleton`);
 			assert.equal(typeof value.code, "string", `${skin.id}×${format}: code 类型`);

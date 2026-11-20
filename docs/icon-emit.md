@@ -18,13 +18,13 @@
 
 同一 heart 在 96px 画布上与 `outline` 的像素差异：`badge` 74% · `knockout` 61% · `solid`/`duotone` 43% · `hairline` 14% · `bold` 12% · `gradient` 6% · `sharp` 0%。`sharp` 只改线端与拐角，曲线封闭字形本就无可见端点，0% 是正确行为；直线型图标（menu/plus/x）有 7–11% 差异。
 
-其他能力：`strokeWidth` 1–64 任意字重；tabler 的 411 个 `brand-*` 品牌 logo（含微信、淘宝、github，商标仅供平台指示用途，可用 `icon find "微信"`）；两态形变由 morphicons 承担。多色与渐变字形本体不支持，渐变只作用于描边，需要时用 `design_render` 叠图层。
+其他能力：`strokeWidth` 1–64 任意字重；tabler 的 411 个 `brand-*` 品牌 logo（含微信、淘宝、github，商标仅供平台指示用途，可用 `icon find "微信"`）。多色与渐变字形本体不支持，渐变只作用于描边，需要时用浏览器截图合成。
 
-`badge`/`knockout` 用 `color` 作底色、`color2` 作字形色；`colibri`/`echo` 两个项目约定表达不了容器与渐变，会明说退化而不是默默无效。`icon find` 会标注可选版本（如 `可选 filled/duotone 版`），做 hover/active 两态时直接取对应名字。尺寸 16–48px 都用同一套 24 网格数据矢量缩放。
+`badge`/`knockout` 用 `color` 作底色、`color2` 作字形色；`colibri` 项目约定表达不了容器与渐变，会明说退化而不是默默无效。`icon find` 会标注可选版本（如 `可选 filled/duotone 版`），做 hover/active 两态时直接取对应名字。尺寸 16–48px 都用同一套 24 网格数据矢量缩放。
 
 ## 出码 target
 
-`target` 取 `colibri` / `echo` / `dsh-plugin` / `whale` / `raw`。前四个是特定项目的约定（组件写法、文件名、导出形式），`raw` 输出裸 SVG 标记，供自行粘贴。写出来的文件路径可用 `outPath` 指定。
+`target` 取 `colibri` / `dsh-plugin` / `whale` / `raw`。前三个是特定项目的约定（组件写法、文件名、导出形式），`raw` 输出裸 SVG 标记，供自行粘贴。写出来的文件路径可用 `outPath` 指定。
 
 ## 正交维度：风格由参数拼出
 
@@ -96,9 +96,9 @@ shapes: [
 
 | 参数 | 适用 | 作用 |
 |---|---|---|
-| `shadow` | `icon emit` / `composite` | CSS box-shadow 语法：逗号分隔多阴影，`inset` 内阴影，颜色任意 |
+| `shadow` | `icon emit` | CSS box-shadow 语法：逗号分隔多阴影，`inset` 内阴影，颜色任意 |
 | `dash` | `icon emit` | `stroke-dasharray`（数组，按 24 网格单位） |
 
 双光源微拟物写 `4px 4px 8px #A3B1C6, -4px -4px 8px #FFFFFF`，内阴影写 `inset 0 3px 6px rgba(0,0,0,.4)`，高程体系写 `0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.2)`，技术图虚线写 `dash: [4, 2]`。
 
-resvg 约束：`feDropShadow` 无效，外阴影改用模糊的偏移副本；`feMorphology`（spread）无效，`shadow` 的第 4 个数值忽略；位图图层用 `feGaussianBlur(SourceAlpha) + feFlood + feComposite` 把 alpha 染成阴影色。
+resvg 约束：`feDropShadow` 无效，外阴影改用模糊的偏移副本；`feMorphology`（spread）无效，`shadow` 的第 4 个数值忽略；

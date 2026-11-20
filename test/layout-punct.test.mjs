@@ -247,7 +247,7 @@ test("规则表驱动 F：汉字与拉丁紧贴 ≥3 处才报（info）；英�
 			good: ["使用 React 开发页面。", "用React开发。"]
 		}
 	]);
-	// TODO(重复)：本条与 layout_check S8（source.js mixedSpacingHits）重叠，若去重会删掉它，
+	// TODO(重复)：本条与 review 的 S8（source.js mixedSpacingHits）重叠，若去重会删掉它，
 	// 所以这里的期望写成「有这条就验行为」，不把条数写死。
 	const mixed = auditPunct(seg("使用React和Vue以及Svelte开发页面。"));
 	assert.match(

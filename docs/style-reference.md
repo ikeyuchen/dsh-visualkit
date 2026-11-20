@@ -1,6 +1,6 @@
-# 风格参考：`design_style`
+# 风格参考：`style`
 
-范围：`design_style` 的皮肤与骨架、token 覆盖、机制层输出变量，以及 `format=motion` 的定位。交互原语的变量表与 JS 钩子见[交互层](interaction-layer.md)。
+范围：`style` 的皮肤与骨架、token 覆盖、机制层输出变量，以及 `format=motion` 的定位。交互原语的变量表与 JS 钩子见[交互层](interaction-layer.md)。
 
 ## 皮肤 × 骨架
 
@@ -9,9 +9,9 @@
 皮肤 id：`industrial-editorial`、`tactical-archive`、`retro-archive`、`studio-grid`、`swiss-minimal`、`brutalist`、`quiet-luxe`、`playful-geometric`。骨架 id：`archive-ops`、`narrative`、`dashboard`、`landing`、`document`、`editor`。
 
 ```text
-design_style skin=swiss-minimal tokens="shadow=none;radius=0;accent=#3B5BDB"   # 扁平
-design_style skin=brutalist     tokens="ground=#1A1240;accent=#FF4FB0;radius=18;border=2;shadow=0 0 28px rgba(255,79,176,.45)"  # Y2K
-design_style skin=quiet-luxe    tokens='ground=#0E0B08;accent=#C9A227;radius=0;font="Georgia",serif;border=2'  # Art Deco
+style skin=swiss-minimal tokens="shadow=none;radius=0;accent=#3B5BDB"   # 扁平
+style skin=brutalist     tokens="ground=#1A1240;accent=#FF4FB0;radius=18;border=2;shadow=0 0 28px rgba(255,79,176,.45)"  # Y2K
+style skin=quiet-luxe    tokens='ground=#0E0B08;accent=#C9A227;radius=0;font="Georgia",serif;border=2'  # Art Deco
 ```
 
 ## 可覆盖的 token

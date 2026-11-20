@@ -2,6 +2,29 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.0-beta.1] — 2026-11-19
+
+工具面从 8 个收到 5 个：按「看见（render）/ 判（review）/ 改（edit）」重组，生成侧只留 icon 与 style。上一版的工具名、参数与动作全部作废，脚本里调用过旧工具的要按下面迁移。
+
+### Breaking
+
+- **工具数 8 → 5**：`icon`、`render`、`review`、`edit`、`style`。档位改名为 minimal（`icon`+`render`）、standard（再+`review`/`edit`）、all（再+`style`），默认档是 standard，常驻 2753 字符（原 3585）。
+- `taste_check` 与 `layout_check` 合并为 `review`：`action=source` 同时给可读性（原 layout 的 S 码与分数）与审美（原 taste 的 21 条规则、三档 `profile`），两块分数并列上报、不再互相折算；`action=image` 是原来的截图体检（`taste:image` 的卡片放进 `aesthetic`）；`action=svg` 是原来的 SVG 结构化体检；`action=auto` 按路径后缀选。
+- `html_edit` 与 `css_edit` 合并为 `edit`：`action=scan|spacing|font|leading|radius|text`；CSS 归一动作改名为 `spacing` / `font`（原 `snap` / `scale`），仍默认干跑，`write=true` 才落盘。
+- `design_render` 拆成 `render`（`action=html|svg`）：`composite`、`diff`、`asset` 三个动作删除；出图必须显式给 `out`，`png` 参数仍作为旧别名接受；缺少 `out` 时给中文指引并自动创建父目录，截图改为等文件落盘（最多 3 秒）后再校验，修掉「浏览器退出码 0 但文件还没写出来」的误报。
+- `design_style` 改名为 `style`，参数不变。
+- `morph` 工具删除（`morphcore.js` 与 vendored 的 morphicons 仍保留，服务于 `icon emit` 的形状校验），`icon` 的 `emit` 去掉 `echo` target 与 `partner` / `spring` 参数，余 4 个 target。
+- `data/assets/` 素材库（225 个文件）删除：它只服务于已删除的 `render action=asset`。
+
+### Added
+
+- `review` 合并报告：每条发现带「修完这条 X→Y」的分数预期与可粘贴的修复模板；源码目录里没有可扫文件时给 S0 说明性 finding（不再直接报错）；`action=image` 指到只有源码的目录时自动退回源码审查。
+
+### Changed
+
+- 档位常驻预算随之收紧：默认档 2800 字符、全量档 3100 字符（release:check 同步）。
+- 定位表述改为「对宿主工具链的补位」：提示段新增一句，说明文件编辑、命令与看图仍归宿主；README 增「补位，不替代」分工表，`docs/positioning.md` 增与宿主的分工和嵌入点两节，`docs/workflow.md` 说明原流程一条不减。
+
 ## [0.0.4-beta.1] — 2026-11-13
 
 ### Added

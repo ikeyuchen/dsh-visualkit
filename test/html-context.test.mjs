@@ -1,4 +1,4 @@
-// test/html-context.test.mjs — HTML 上下文分类与安全改写（html_edit 的底层）。
+// test/html-context.test.mjs — HTML 上下文分类与安全改写（edit action=text 的底层）。
 //
 // 这条能力的由来是两次真实翻车（2026-11-08，给 Colibri / 旧版 0.5.4 做机械改造时）：
 //   ① emoji 在属性值里被换成 `<svg>` → 整段标记当文本显示在页面上；

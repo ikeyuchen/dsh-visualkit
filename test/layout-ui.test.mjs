@@ -1,8 +1,8 @@
-// test/layout-ui.test.mjs — layout_check action=ui（UI 源码排版体检）的发布前功能测试。
+// test/layout-ui.test.mjs — review action=ui（UI 源码排版体检）的发布前功能测试。
 //
 // 覆盖：S1–S9 每条规则的命中与「不该命中」反例、干净/坏样本的分档、单文件 root、
 // 空目录与跳过目录、确定性与输出字段、错误路径。一半以上用例走工具层
-// （call("layout_check", {action:"ui", root})），其余直接 import auditSource 做单测。
+// （call("review", {action:"ui", root})），其余直接 import auditSource 做单测。
 //
 // 设计基准（2026-11-07 实测）：
 //   干净样本 score=0（4 档字号 16/26/40/64、行高 1.6、max-width 640、2 个字体栈、
@@ -82,19 +82,19 @@ const BAD = {
 const at = (t, files, label = "layout-ui") => writeTree(tempDir(t, label), files);
 const rules = (report, rule) => report.findings.filter((entry) => entry.rule === rule);
 const hit = (report, rule, severity) => rules(report, rule).some((entry) => severity === undefined || entry.severity === severity);
-const UI_CALL = { action: "ui" };
+const UI_CALL = { action: "source" };
 
 /* --------------------------- 1. 干净样本（工具层） --------------------------- */
 
 test("干净样本：score ≤12 且无 error，metrics 自洽", async (t) => {
-	const { value, text } = await call("layout_check", { ...UI_CALL, root: at(t, CLEAN) });
+	const { value, text } = await call("review", { ...UI_CALL, root: at(t, CLEAN) });
 	assert.equal(value.mode, "ui", "mode 必须是 ui");
 	assert.ok(Number.isFinite(value.score), "score 必须是数字");
 	assert.ok(value.score <= 12, `干净样本分数应 ≤12（实测 ${value.score}）`);
 	assert.equal(value.counts.error, 0, "干净样本不应有 error");
 	assert.equal(value.grade, "clean", "干净样本应落在 clean 档");
 	assert.equal(value.findings.length, 0, `干净样本不应有发现项，实测：${JSON.stringify(value.findings)}`);
-	assert.ok(text.includes("layout_check [ui]"), "render 文本应包含 layout_check [ui]");
+	assert.ok(text.includes("review [source]"), "render 文本应包含 review [ui]");
 	assert.ok(text.includes(`${value.score}/100`), "render 文本应包含分数");
 	// metrics 必需字段
 	const metrics = value.metrics;
@@ -114,7 +114,7 @@ test("干净样本：score ≤12 且无 error，metrics 自洽", async (t) => {
 /* --------------------------- 2. 坏样本（工具层） --------------------------- */
 
 test("AI 默认样本：score ≥60，且含 S1/S3 的 error", async (t) => {
-	const { value, text } = await call("layout_check", { ...UI_CALL, root: at(t, BAD) });
+	const { value, text } = await call("review", { ...UI_CALL, root: at(t, BAD) });
 	assert.ok(value.score >= 60, `坏样本分数应 ≥60（实测 ${value.score}）`);
 	assert.equal(value.grade, "bad", "坏样本应落在 bad 档");
 	assert.ok(value.counts.error >= 3, `坏样本至少 3 个 error（实测 ${value.counts.error}）`);
@@ -133,23 +133,23 @@ test("AI 默认样本：score ≥60，且含 S1/S3 的 error", async (t) => {
 	assert.equal(value.metrics.bodySize, 12, "坏样本正文应为 12px");
 	assert.ok(value.metrics.scaleRatio < 1.6, `坏样本字号梯级应 <1.6（实测 ${value.metrics.scaleRatio}）`);
 	assert.ok(value.metrics.familyCount > 3, "坏样本字体家族 >3");
-	assert.ok(text.includes("layout_check [ui]"), "render 文本应包含 layout_check [ui]");
+	assert.ok(text.includes("review [source]"), "render 文本应包含 review [ui]");
 	assert.ok(text.includes("中英混排没空格") || text.includes("行长失控"), "render 文本应展示具体问题，而不是只有分数");
 });
 
 /* ------------------------------ 3. S1 字号梯级（工具层） ------------------------------ */
 
 test("S1：<1.6 跳变报 error、>6 档报 warn、1.6× 不误报", async (t) => {
-	const flat = await call("layout_check", { ...UI_CALL, root: at(t, { "a.css": ".a{font-size:16px;line-height:1.6}.b{font-size:20px}" }, "s1-flat") });
+	const flat = await call("review", { ...UI_CALL, root: at(t, { "a.css": ".a{font-size:16px;line-height:1.6}.b{font-size:20px}" }, "s1-flat") });
 	assert.ok(hit(flat.value, "S1", "error"), "16px/20px = 1.25× 应命中 S1 error");
 	assert.match(flat.value.findings.find((entry) => entry.rule === "S1").message, /梯级断裂/, "S1 错误消息应说明梯级断裂");
 
 	const tiers = [16, 17, 18, 19, 20, 21, 22].map((size, index) => `.s${index}{font-size:${size}px;line-height:1.6}`).join("\n");
-	const many = await call("layout_check", { ...UI_CALL, root: at(t, { "a.css": tiers }, "s1-tiers") });
+	const many = await call("review", { ...UI_CALL, root: at(t, { "a.css": tiers }, "s1-tiers") });
 	assert.ok(hit(many.value, "S1", "warn"), "7 档字号应命中 S1 warn（档位过多）");
 	assert.equal(many.value.metrics.fontSizes.length, 7, "应统计出 7 档字号");
 
-	const good = await call("layout_check", { ...UI_CALL, root: at(t, { "a.css": ".a{font-size:16px;line-height:1.6}.b{font-size:26px}" }, "s1-good") });
+	const good = await call("review", { ...UI_CALL, root: at(t, { "a.css": ".a{font-size:16px;line-height:1.6}.b{font-size:26px}" }, "s1-good") });
 	assert.equal(hit(good.value, "S1"), false, "26/16 = 1.625× ≥1.6 不应命中 S1");
 });
 
@@ -336,7 +336,7 @@ test("S12：同方向近似断点、max/min 同值重叠要报；互补对与单
 /* --------------------- S13 组件状态矩阵（单测） --------------------- */
 
 test("S13：有 hover 没 focus 要报；补了 focus 不报；矩阵与覆盖不均只给 info", async (t) => {
-	// 现有 `taste_check` 的 no-states 只能回答「页面上有没有交互态」，
+	// 现有审美侧的 no-states 只能回答「页面上有没有交互态」，
 	// 回答不了「四个组件里有两个缺 disabled」这种逐组件的问题。
 	// 硬判据只一条：有 hover 却没 focus —— 键盘用户看不到焦点（WCAG 2.4.7 AA）。
 	const AUDIT = (css, name) => auditSource(at(t, { "a.css": css + "\nbody{font-size:14px;line-height:1.6}" }, name));
@@ -572,7 +572,7 @@ test("S5：>3 个字体栈 warn，系统栈算 1 个，重复栈去重", async (
 
 test("S6：justify+中文 / 长段落居中报 warn，英文 justify 与短文本居中不误报", async (t) => {
 	const justify = await call(
-		"layout_check",
+		"review",
 		{
 			...UI_CALL,
 			root: at(t, { "a.css": ".j{text-align:justify}", "index.html": "<p>中文段落内容，两段对齐在中文里会撑出空隙。</p>" }, "s6-justify")
@@ -582,7 +582,7 @@ test("S6：justify+中文 / 长段落居中报 warn，英文 justify 与短文�
 	assert.match(rules(justify.value, "S6")[0].message, /justify/, "S6 消息应点名 justify");
 
 	const latin = await call(
-		"layout_check",
+		"review",
 		{
 			...UI_CALL,
 			root: at(t, { "a.css": ".j{text-align:justify}", "index.html": "<p>English only paragraph, justify is fine here.</p>" }, "s6-latin")
@@ -591,7 +591,7 @@ test("S6：justify+中文 / 长段落居中报 warn，英文 justify 与短文�
 	assert.equal(hit(latin.value, "S6"), false, "纯英文文件用 justify 不应命中 S6");
 
 	const shortCenter = await call(
-		"layout_check",
+		"review",
 		{
 			...UI_CALL,
 			root: at(t, { "a.css": ".c{text-align:center}", "index.html": '<p class="c">短标题</p>' }, "s6-short-center")
@@ -600,7 +600,7 @@ test("S6：justify+中文 / 长段落居中报 warn，英文 justify 与短文�
 	assert.equal(hit(shortCenter.value, "S6"), false, "短文本居中不应命中 S6");
 
 	const longCenter = await call(
-		"layout_check",
+		"review",
 		{
 			...UI_CALL,
 			root: at(t, { "a.css": ".intro{text-align:center}", "index.html": `<p class="intro">${LONG_CJK}</p>` }, "s6-long-center")
@@ -646,14 +646,14 @@ test("S8：中英紧贴 ≥3 次给 info，加空格/纯数字紧贴不误报", 
 
 test("S9：标题/正文 <1.25 与层级倒挂报 error，合理递减不误报", async (t) => {
 	const weak = await call(
-		"layout_check",
+		"review",
 		{ ...UI_CALL, root: at(t, { "a.css": "body{font-size:12px;line-height:1.6}h1{font-size:14px}" }, "s9-weak") }
 	);
 	assert.ok(hit(weak.value, "S9", "error"), "h1 14px 相对正文太小，应命中 S9 error");
 	assert.match(rules(weak.value, "S9")[0].message, /标题层级不足/, "S9 消息应说明层级不足");
 
 	const inverted = await call(
-		"layout_check",
+		"review",
 		{ ...UI_CALL, root: at(t, { "a.css": "body{font-size:12px;line-height:1.6}h1{font-size:16px}h2{font-size:24px}" }, "s9-inverted") }
 	);
 	assert.ok(hit(inverted.value, "S9", "error"), "h1 比 h2 小应命中 S9 error");
@@ -663,7 +663,7 @@ test("S9：标题/正文 <1.25 与层级倒挂报 error，合理递减不误报"
 	);
 
 	const good = await call(
-		"layout_check",
+		"review",
 		{ ...UI_CALL, root: at(t, { "a.css": "body{font-size:16px;line-height:1.6}h1{font-size:40px}h2{font-size:26px}h3{font-size:20px}" }, "s9-good") }
 	);
 	assert.equal(hit(good.value, "S9"), false, "h1 40 / h2 26 / h3 20 逐级递减，不应命中 S9");
@@ -683,7 +683,7 @@ test("单文件 root：只扫一个文件，内联 <style> 里的字号也能统
 			"</style></head><body><h1>标题</h1><p>正文内容。</p></body></html>"
 		].join("\n")
 	});
-	const { value } = await call("layout_check", { ...UI_CALL, root: page });
+	const { value } = await call("review", { ...UI_CALL, root: page });
 	assert.equal(value.mode, "ui");
 	assert.equal(value.metrics.filesScanned, 1, "单文件 root 只能算 1 个文件");
 	assert.deepEqual(value.metrics.fontSizes, [16, 26, 40], "应从内联 <style> 里解析出 3 档字号");
@@ -695,7 +695,7 @@ test("单文件 root：只扫一个文件，内联 <style> 里的字号也能统
 /* ------------------------------ 13. 空目录与跳过目录（工具层） ------------------------------ */
 
 test("空目录：0 文件 + S0 明确说明（不能当 0 分干净）；依赖/测试目录被跳过", async (t) => {
-	const empty = await call("layout_check", { ...UI_CALL, root: tempDir(t, "layout-empty") });
+	const empty = await call("review", { ...UI_CALL, root: tempDir(t, "layout-empty") });
 	assert.equal(empty.value.metrics.filesScanned, 0, "空目录应扫到 0 个文件");
 	assert.equal(empty.value.grade, "clean", "空目录的分数只来自 info，仍是 clean 档");
 	assert.ok(empty.value.score <= 6, `空目录不应伪装成高分问题（实测 ${empty.value.score}），只应有一条 info 权重`);
@@ -707,7 +707,7 @@ test("空目录：0 文件 + S0 明确说明（不能当 0 分干净）；依赖
 	assert.equal(empty.value.metrics.bodySize, 0, "无样本时 bodySize 为 0（哨兵值，注释见源码）");
 
 	const mixed = await call(
-		"layout_check",
+		"review",
 		{
 			...UI_CALL,
 			root: at(
@@ -732,8 +732,8 @@ test("空目录：0 文件 + S0 明确说明（不能当 0 分干净）；依赖
 
 test("确定性：同输入两次 deepEqual；render 文本与 findings 字段完整", async (t) => {
 	const dir = at(t, BAD, "layout-determinism");
-	const first = await call("layout_check", { ...UI_CALL, root: dir });
-	const second = await call("layout_check", { ...UI_CALL, root: dir });
+	const first = await call("review", { ...UI_CALL, root: dir });
+	const second = await call("review", { ...UI_CALL, root: dir });
 	assert.deepEqual(second.value, first.value, "同输入两次调用结果必须完全一致");
 	assert.equal(second.text, first.text, "render 文本也必须完全一致");
 	assert.ok(first.value.findings.length > 0, "坏样本应有 findings（否则下面的字段检查没意义）");
@@ -741,7 +741,7 @@ test("确定性：同输入两次 deepEqual；render 文本与 findings 字段�
 		assert.ok(["error", "warn", "info"].includes(entry.severity), `未知 severity：${entry.severity}`);
 		assert.equal(typeof entry.where, "string", `finding ${entry.rule} 应有 where 定位`);
 	}
-	assert.ok(first.text.includes("layout_check [ui]"), "render 首行应标明 layout_check [ui]");
+	assert.ok(first.text.includes("review [source]"), "render 首行应标明 review [ui]");
 	assert.ok(first.text.includes("finding(s)"), "render 应汇总 finding 数量");
 	assert.ok(first.text.includes("→"), "render 应包含「修法」箭头，而不是只报问题");
 	assert.ok(!/undefined|NaN/.test(first.text), "render 文本不得出现 undefined/NaN");
@@ -757,18 +757,18 @@ test("错误路径：root 不存在/为空都抛人话错误（中英文按层�
 	const dir = tempDir(t, "layout-errors");
 	const missing = join(dir, "nope");
 	await rejects(() => auditSource(missing), /不存在|路径/, "auditSource 单测层：缺路径应抛中文错误");
-	await rejects(() => call("layout_check", { ...UI_CALL, root: missing }), /not found|不存在/i, "工具层：缺路径应抛可读错误");
-	await rejects(() => call("layout_check", { action: "ui" }), /root/, "工具层：action=ui 缺 root 应报错");
-	await rejects(() => call("layout_check", { ...UI_CALL, root: "   " }), /root/, "工具层：root 全空白应报错");
+	await rejects(() => call("review", { ...UI_CALL, root: missing }), /not found|不存在/i, "工具层：缺路径应抛可读错误");
+	await rejects(() => call("review", { action: "source" }), /root/, "工具层：action=ui 缺 root 应报错");
+	await rejects(() => call("review", { ...UI_CALL, root: "   " }), /root/, "工具层：root 全空白应报错");
 });
 
 /* --------------------- 16. S1 的可执行修复模板（闭环） --------------------- */
 //
-// 来由（Flow-Pilot 实测）：连续 4 次 layout_check ui 都是 18/100，诊断说「8–9 档字号」，
-// 但没有任何一步告诉模型该写哪 5 个 token。这里把「诊断 → 可粘贴片段 → css_edit 命令」
+// 来由（Flow-Pilot 实测）：连续 4 次 review ui 都是 18/100，诊断说「8–9 档字号」，
+// 但没有任何一步告诉模型该写哪 5 个 token。这里把「诊断 → 可粘贴片段 → edit 命令」
 // 固化成断言，防止以后改渲染时把模板丢了（丢了就退回「只报不改」）。
 
-test("S1 修复模板：档位过多时给 5 档 :root 与一条 css_edit 命令，渲染成代码块", async (t) => {
+test("S1 修复模板：档位过多时给 5 档 :root 与一条 edit 命令，渲染成代码块", async (t) => {
 	const dir = tempDir(t, "s1-patch");
 	writeTree(dir, {
 		"app.css": [
@@ -787,7 +787,7 @@ test("S1 修复模板：档位过多时给 5 档 :root 与一条 css_edit 命令
 			"l { font-size: 18px; }"
 		].join("\n")
 	});
-	const { value, text } = await call("layout_check", { ...UI_CALL, root: dir });
+	const { value, text } = await call("review", { ...UI_CALL, root: dir });
 	const dense = value.findings.find((f) => f.rule === "S1" && f.message.includes("档位过多"));
 	assert.ok(dense !== undefined, `应报「档位过多」，实际 ${JSON.stringify(value.findings.map((f) => f.message))}`);
 	assert.ok(dense.patch !== undefined, "档位过多必须带可执行模板（patch）");
@@ -796,7 +796,7 @@ test("S1 修复模板：档位过多时给 5 档 :root 与一条 css_edit 命令
 	const nums = tokenLines.map((line) => Number(line.match(/([\d.]+)px/)[1]));
 	assert.deepEqual([...nums].sort((a, b) => a - b), nums, "模板档位必须升序");
 	assert.ok(nums[nums.length - 1] / nums[2] >= 1.6 - 1e-9, `最大档应 ≥1.6× 正文，实际 ${nums[nums.length - 1] / nums[2]}`);
-	assert.match(dense.patch.apply, /css_edit action=scale scale="[\d.,]+" write=true/, "套用步骤应给出可直接执行的 css_edit 命令");
+	assert.match(dense.patch.apply, /edit action=font scale="[\d.,]+" write=true/, "套用步骤应给出可直接执行的 edit 命令");
 	// 最近档位不在模板里时，要显式列出归并关系，否则模型不知道 11.5px 该往哪走
 	assert.match(dense.patch.apply, /需就近归并：/, "散落字号应给出归并表");
 	// 渲染层：代码块 + 「修完这条 18→12」的量化预期

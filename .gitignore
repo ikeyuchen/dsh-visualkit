@@ -16,3 +16,6 @@ tools/assets/packs/
 # 注意：data/ 与 vendor/ **必须提交**。
 #   data/   图标与素材是核心资产（不是可再生产物，重新生成需要外部源）
 #   vendor/ resvg 的 JS 层与 .node 绑定，发布时必须随包分发
+
+# 临时脚本与中间产物（.tmp 由任务创建，不入库）
+.tmp/

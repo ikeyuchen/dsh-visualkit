@@ -1,4 +1,4 @@
-// test/taste-image.test.mjs — 位图 AI 味体检（taste_check action=taste 收 .png）的功能测试。
+// test/taste-image.test.mjs — 位图 AI 味体检（review action=taste 收 .png）的功能测试。
 //
 // 校验四件事：
 //   ① 紫蓝渐变海报（像素级 AI 指纹）要被抓到；
@@ -130,13 +130,13 @@ test("图片格式：扩展名与内容不一致时，按内容处理而不是�
   assert.ok(r.score >= 40, `应按内容当 PNG 处理，实际 ${r.score}`);
 });
 
-test("工具层：taste_check 能直接收 .png，输出 kind=image 且无 undefined", { skip }, async (t) => {
+test("工具层：review 能直接收 .png，输出 kind=image 且无 undefined", { skip }, async (t) => {
   const dir = tempDir(t, "taste-img-tool");
   const file = await png(dir, "ai.png", INDIGO_POSTER);
-  const { value, text } = await call("taste_check", { action: "taste", root: file });
-  assert.equal(value.kind, "image");
-  assert.equal(value.image.file, "ai.png");
-  assert.ok(value.score >= 40);
+  const { value, text } = await call("review", { action: "image", root: file });
+  assert.equal(value.aesthetic.kind, "image");
+  assert.equal(value.aesthetic.image.file, "ai.png");
+  assert.ok(value.aesthetic.score >= 40);
   assert.ok(text.includes("taste:image"), `文本应标明是位图模式，实际：${text.slice(0, 80)}`);
   assert.equal(/undefined|"NaN"/.test(JSON.stringify(value)), false, "输出不得带 undefined/NaN");
 });
@@ -153,14 +153,14 @@ test("目录批量：一组截图 → 分数分布 + 跨图一致性 + 离群点
   await png(shots, "home.png", NEUTRAL_APP);
   await png(shots, "settings.png", NEUTRAL_APP);
   await png(shots, "poster.png", INDIGO_POSTER);
-  const { value, text } = await call("taste_check", { action: "taste", root: shots });
-  assert.equal(value.kind, "images");
-  assert.equal(value.count, 3);
-  assert.equal(value.min.score <= value.max.score, true);
+  const { value, text } = await call("review", { action: "image", root: shots });
+  assert.equal(value.aesthetic.kind, "images");
+  assert.equal(value.aesthetic.count, 3);
+  assert.equal(value.aesthetic.min.score <= value.aesthetic.max.score, true);
   // 两张中性灰 + 一张紫蓝海报：海报必须是最高分（离群的那张）
-  assert.equal(value.max.name, "poster.png", `离群图应是海报，实际：${value.max.name}`);
-  assert.ok(value.consistency.sameOriginPct >= 0 && value.consistency.sameOriginPct <= 100);
-  assert.ok(text.startsWith("taste_check [taste:images] 3 张"), `文本首行不对：${text.slice(0, 60)}`);
+  assert.equal(value.aesthetic.max.name, "poster.png", `离群图应是海报，实际：${value.aesthetic.max.name}`);
+  assert.ok(value.aesthetic.consistency.sameOriginPct >= 0 && value.aesthetic.consistency.sameOriginPct <= 100);
+  assert.ok(text.startsWith("review [image] 3 张"), `文本首行不对：${text.slice(0, 60)}`);
   assert.match(text, /同源 \d+%/);
   assert.match(text, /边界：批量仍是位图口径/);
 });
@@ -168,9 +168,9 @@ test("目录批量：一组截图 → 分数分布 + 跨图一致性 + 离群点
 test("目录批量：有源码的目录仍按源码扫（批量只接管纯截图目录）", async (t) => {
   const dir = tempDir(t, "taste-batch-source");
   writeFileSync(join(dir, "index.css"), "body{color:#111}", "utf8");
-  const { value } = await call("taste_check", { action: "taste", root: dir });
-  assert.notEqual(value.kind, "images", "目录里有源码时不应走批量");
-  assert.equal(typeof value.score, "number");
+  const { value } = await call("review", { action: "image", root: dir });
+  assert.notEqual(value.aesthetic.kind, "images", "目录里有源码时不应走批量");
+  assert.equal(typeof value.aesthetic.score, "number");
 });
 
 test("目录批量：坏图只跳过并点名，不影响其余图（整批读不出来才回落源码扫描）", { skip }, async (t) => {
@@ -180,10 +180,10 @@ test("目录批量：坏图只跳过并点名，不影响其余图（整批读�
   await png(shots, "a.png", NEUTRAL_APP);
   await png(shots, "b.png", NEUTRAL_APP);
   writeFileSync(join(shots, "broken.png"), "not a png", "utf8");
-  const { value, text } = await call("taste_check", { action: "taste", root: shots });
-  assert.equal(value.kind, "images");
-  assert.equal(value.count, 2, "坏图不应计入");
-  assert.equal(value.unreadable.length, 1);
-  assert.equal(value.unreadable[0].name, "broken.png");
+  const { value, text } = await call("review", { action: "image", root: shots });
+  assert.equal(value.aesthetic.kind, "images");
+  assert.equal(value.aesthetic.count, 2, "坏图不应计入");
+  assert.equal(value.aesthetic.unreadable.length, 1);
+  assert.equal(value.aesthetic.unreadable[0].name, "broken.png");
   assert.match(text, /跳过 1 张读不了的图/);
 });

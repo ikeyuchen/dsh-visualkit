@@ -1,8 +1,8 @@
-# AI 味：`taste_check taste`
+# AI 味：`review action=source` 的审美分
 
 范围：AI 味评分的 21 项指标、位图层的像素判据、分数口径，以及为什么只在「成组出现」时归因。排版体检见[排版规则](layout-rules.md)。
 
-风格识别口径参考 [AI 味儿图鉴](https://vibe-hub.org/anti-ai-flavor)：中文口癖 11 条、页面模板感 8 条、不好用的交互 6 条，每条给原例与改法。`taste_check taste` 的 21 项指标覆盖其中多数视觉项（紫渐变 / 居中大标题 / emoji 图标 / 圆角阴影 / 玻璃拟态 / 渐变文字 / 文案口癖），另补六条页面与交互项：
+风格识别口径参考 [AI 味儿图鉴](https://vibe-hub.org/anti-ai-flavor)：中文口癖 11 条、页面模板感 8 条、不好用的交互 6 条，每条给原例与改法。`review` 的审美分（21 项指标）覆盖其中多数视觉项（紫渐变 / 居中大标题 / emoji 图标 / 圆角阴影 / 玻璃拟态 / 渐变文字 / 文案口癖），另补六条页面与交互项：
 
 | 规则 | 判据 |
 |---|---|
@@ -19,7 +19,7 @@
 
 21 项指标分 `quality` / `style` / `content` 三层，三档 `profile`（`balanced` / `strict` / `structure`）用不同权重计分，分母不同，**分数不可跨 profile 比较**。
 
-只在 `ai-tinged`（有 AI 味）与 `ai-default`（模板感明显）提示返工；`clean` 区间输出「stop optimizing here」——继续压分只会把设计推向安全区（Goodhart）。规则与检测同源：`lib/rules.js` 一份定义同时供 `design_style` 的约束文案与 `taste_check` 的检测器，避免约束改了检测没改。
+只在 `ai-tinged`（有 AI 味）与 `ai-default`（模板感明显）提示返工；`clean` 区间输出「stop optimizing here」——继续压分只会把设计推向安全区（Goodhart）。规则与检测同源：`lib/rules.js` 一份定义同时供 `style` 的约束文案与 `review` 的检测器，避免约束改了检测没改。
 
 ## 位图层：手里只有一张图时也能判
 

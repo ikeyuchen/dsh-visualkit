@@ -22,14 +22,12 @@ const REQUIRED = [
 	"lib/emit.js",
 	"lib/svg.js",
 	"lib/morphcore.js",
-	"lib/preview.js",
 	"lib/taste.js",
-	"lib/audit.js",
 	"lib/rules.js",
 	"lib/detect.js",
 	"lib/style.js",
 	"lib/render.js",
-	"lib/assets.js",
+	"lib/render-html.js",
 	"lib/layouts/index.js",
 	"lib/layouts/common.js",
 	"lib/layouts/png.js",
@@ -38,7 +36,6 @@ const REQUIRED = [
 	"lib/layouts/image.js",
 	"data/lucide-icons.json",
 	"data/packs/tabler.icons.json",
-	"data/assets/manifest.json",
 	"vendor/morphicons.iife.js",
 	"vendor/morphicons-adapters.iife.js",
 	"vendor/resvg/index.js",
@@ -81,7 +78,6 @@ function npmPackJson(dir) {
 /** 极简 tar 读取：只做两件事——列文件名、按路径解包。
  *
  *  不调系统 tar：GitHub 的 Windows runner 上 `tar` 读不了包内的中文文件名
- *  （`Archive entry has empty or unreadable filename`，data/assets/parts/*.png 全是中文名），
  *  而 ubuntu 的 GNU tar 与本地 tar 行为又不同。npm 的包是 ustar + pax 扩展头，自己解析最稳。 */
 function readTarball(tgz) {
 	const buf = gunzipSync(readFileSync(tgz));
@@ -180,8 +176,8 @@ test("npm pack：产物完整、无开发期文件泄漏、体积可控", { time
 	assert.deepEqual(leaked, [], `开发期文件漏进发布包：${leaked.join(", ")}`);
 
 	const sizeMb = statSync(packed.tgz).size / 1024 / 1024;
-	assert.ok(sizeMb < 24, `tarball ${sizeMb.toFixed(1)}MB 超过 24MB 上限`);
-	assert.ok(files.length > 200, `包内文件只有 ${files.length} 个，数据可能没打进去`);
+	assert.ok(sizeMb < 8, `tarball ${sizeMb.toFixed(1)}MB 超过 8MB 上限`);
+	assert.ok(files.length > 40, `包内文件只有 ${files.length} 个，数据可能没打进去`);
 
 	// 包内 package.json 必须与工作区一致（版本号写错 = 发布事故）
 	const packedPkg = JSON.parse(readFileSync(join(packed.extracted, "package.json"), "utf8"));
@@ -216,33 +212,31 @@ test("拆包后的副本能独立工作（不靠工作区里的任何东西）",
 	// 默认配置（不传 toolsetProfile）→ standard 档，只装 4 个高频工具。
 	// 这条同时验证「生产默认是精简的」——低频工具不默认占上下文。
 	mod.apply(ctx, mod.Config({}));
-	assert.deepEqual([...defs.keys()], ["icon", "taste_check", "layout_check", "design_render", "html_edit", "css_edit"], "默认档位应是 standard（6 工具）");
-	assert.equal(section.text({ scope: {} }).includes("design_style"), false, "未注册的工具不应该出现在提示段里");
-	assert.ok(section.text({ scope: {} }).includes("layout_check"), "已注册的工具应出现在提示段里");
-	// 全量档位能拿到全部 7 个（含低频工具 html_edit）
+	assert.deepEqual([...defs.keys()], ["icon", "render", "review", "edit"], "默认档位应是 standard（4 工具）");
+	assert.equal(section.text({ scope: {} }).includes("style"), false, "未注册的工具不应该出现在提示段里");
+	assert.ok(section.text({ scope: {} }).includes("review"), "已注册的工具应出现在提示段里");
+	// 全量档位能拿到全部 5 个（含低频工具 style）
 	const allDefs = new Map();
 	mod.apply(
 		{ ...ctx, tools: { register: (def) => allDefs.set(def.name, def), get: (name) => allDefs.get(name) } },
 		mod.Config({ toolsetProfile: "all" })
 	);
-	assert.equal(allDefs.size, 8, "all 档位应装全 8 个工具");
-	for (const n of ["morph", "design_style", "html_edit", "css_edit"]) assert.ok(allDefs.has(n), `all 档位应含 ${n}`);
+	assert.equal(allDefs.size, 5, "all 档位应装全 5 个工具");
+	assert.ok(allDefs.has("style"), "all 档位应含 style");
 
 	// 纯数据类工具直接跑
 	const found = await defs.get("icon").execute({ action: "find", query: "菜单" }, {});
 	assert.ok(found.results.length > 0, "拆包后的图标库搜不到东西");
 	assert.equal(found.results[0].name, "menu");
-	// design_style 属 all 档，用 allDefs 取（默认档位里没有它）
-	const style = await allDefs.get("design_style").execute({ skin: "industrial-editorial" }, {});
+	// style 属 all 档，用 allDefs 取（默认档位里没有它）
+	const style = await allDefs.get("style").execute({ skin: "industrial-editorial" }, {});
 	assert.ok(style.code.includes("--c-accent"));
-	const asset = await defs.get("design_render").execute({ action: "asset", mode: "find", keyword: "品牌" }, {});
-	assert.ok(asset.items.length > 0, "拆包后的素材库检索为空");
 
 	// 渲染：用拆包后的 vendored resvg，证明 .node 绑定跟着包走
 	const png = join(root, "smoke.png");
 	const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16" fill="#E4002B"/></svg>';
 	try {
-		const out = await defs.get("design_render").execute({ action: "render", svg, png }, {});
+		const out = await defs.get("render").execute({ action: "svg", svg, out: png }, {});
 		assert.equal(out.width, 32);
 		assert.ok(existsSync(png));
 	} catch (error) {

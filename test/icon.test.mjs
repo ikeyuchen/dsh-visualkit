@@ -23,7 +23,7 @@ import { checkIcon } from "../lib/svg.js";
 import { meta } from "../lib/icondb.js";
 
 const DATA = JSON.parse(readFileSync(new URL("../data/lucide-icons.json", import.meta.url), "utf8"));
-const TARGET_LIST = ["colibri", "echo", "dsh-plugin", "whale", "raw"];
+const TARGET_LIST = ["colibri", "dsh-plugin", "whale", "raw"];
 // 与 helpers.CAN_RENDER 同一份 vendored resvg；直接 new Resvg 渲染（不经 render.js 的字体初始化）
 const { Resvg } = CAN_RENDER ? createRequire(join(REPO, "package.json"))(join(REPO, "vendor", "resvg", "index.js")) : {};
 
@@ -141,8 +141,8 @@ test("抽样: 40+ 图标覆盖 path/circle/rect/line/polyline/polygon，raw 出�
 
 /* -------------------------------- emit -------------------------------- */
 
-test("emit: 5 个 target × 6 图标都不出现 undefined / NaN / [object Object]", async () => {
-	assert.deepEqual(TARGETS, TARGET_LIST, "emit target 列表应锁定为 5 种");
+test("emit: 4 个 target × 6 图标都不出现 undefined / NaN / [object Object]", async () => {
+	assert.deepEqual(TARGETS, TARGET_LIST, "emit target 列表应锁定为 4 种");
 	const names = ["menu", "x", "play", "download", "settings", "heart"];
 	const bad = [];
 	const renderFail = [];
@@ -167,7 +167,7 @@ test("emit: 5 个 target × 6 图标都不出现 undefined / NaN / [object Objec
 	if (CAN_RENDER) assert.deepEqual(renderFail, [], `raw/dsh-plugin 产物应可被 resvg 渲染：${renderFail.join("；")}`);
 });
 
-test("emit: raw / echo 格式与 size / strokeWidth / color / partner / spring 生效", async () => {
+test("emit: raw 格式与 size / strokeWidth / color 生效", async () => {
 	const raw = (await call("icon", { action: "emit", name: "menu", target: "raw" })).value;
 	assert.ok(raw.code.startsWith("<svg"), "raw 应以 <svg 开头");
 	assert.match(raw.code, /viewBox="0 0 24 24"/, "raw 必须带 24 网格 viewBox");
@@ -178,11 +178,6 @@ test("emit: raw / echo 格式与 size / strokeWidth / color / partner / spring �
 	const styled = (await call("icon", { action: "emit", name: "menu", target: "raw", size: 20, strokeWidth: 1.5, color: "oklch(0.6 0.2 20)" })).value;
 	assert.match(styled.code, /stroke-width="1\.5"/, "strokeWidth 应写进 stroke-width");
 	assert.match(styled.code, /stroke="oklch\(0\.6 0\.2 20\)"/, "color 应写进 stroke");
-	const echo = (await call("icon", { action: "emit", name: "play", target: "echo", partner: "pause", spring: "smooth" })).value;
-	assert.match(echo.code, /import \{ Play, Pause \} from "lucide"/, "echo 应同时 import 两个图标");
-	assert.match(echo.code, /<MorphIcon :icon="state \? Pause : Play" spring="smooth" \/>/, "echo 的 partner/spring 应生效");
-	const echoDefault = (await call("icon", { action: "emit", name: "play", target: "echo", partner: "pause" })).value;
-	assert.match(echoDefault.code, /spring="snappy"/, "echo 未给 spring 应回落 snappy");
 	const whale = (await call("icon", { action: "emit", name: "menu", target: "whale" })).value;
 	assert.match(whale.code, /width="16" height="16"/, "whale 缺省尺寸应为 16");
 	assert.ok(whale.code.startsWith("el.innerHTML = '"), "whale 应是单行 JS 字符串");
@@ -266,18 +261,6 @@ test("品牌意图检索：微信/品牌 能命中 tabler brand-*（411 个品�
 	assert.equal(github.value.results[0]?.name, "brand-github", "github 首条应是 brand-github");
 });
 
-test("echo 出码：tabler 图标必须 import 自 @tabler/icons-vue（旧实现硬编码 lucide）", async () => {
-	const { value } = await call("icon", { action: "emit", name: "heart-filled", target: "echo" });
-	assert.match(value.code, /from "@tabler\/icons-vue"/, `应 import 自 @tabler/icons-vue，实际：${value.code.split("\n")[0]}`);
-	assert.equal(/from "lucide"/.test(value.code), false, "tabler 图标不能 import 自 lucide（lucide 没有这些导出）");
-	assert.ok(value.notes.some((n) => n.includes("@tabler/icons-vue")), "notes 应提示依赖来源");
-	// 跨图标集的两态：必须两行 import + 提示几何基准差异
-	const pair = await call("icon", { action: "emit", name: "heart-filled", target: "echo", partner: "heart" });
-	assert.match(pair.value.code, /from "@tabler\/icons-vue"/, "填充版 import 自 tabler");
-	assert.match(pair.value.code, /from "lucide"/, "伙伴 import 自 lucide");
-	assert.ok(pair.value.notes.some((n) => n.includes("不同图标集")), "跨图标集两态应有风险提示");
-});
-
 test("style=solid：自动换填充版，输出 fill 而不是 stroke", async () => {
 	const { value } = await call("icon", { action: "emit", name: "home", target: "raw", style: "solid", color: "#E4002B" });
 	assert.equal(value.style, "solid");
@@ -303,18 +286,14 @@ test("style=duotone：双层（填充 20% + 线稿），colibri 的 inner 不能
 	assert.equal(rev.value.icon.name, "heart", "反向 duotone 应以线性版为主图标");
 });
 
-test("style=sharp：尖角端点（butt/miter），echo 上会提示不生效", async () => {
+test("style=sharp：尖角端点（butt/miter）", async () => {
 	const { value } = await call("icon", { action: "emit", name: "menu", target: "raw", style: "sharp" });
 	assert.match(value.code, /stroke-linecap="butt"/);
 	assert.match(value.code, /stroke-linejoin="miter"/);
-	const echo = await call("icon", { action: "emit", name: "menu", target: "echo", style: "sharp" });
-	assert.ok(echo.value.notes.some((n) => n.includes("sharp") && n.includes("不生效")), "echo 不支持 sharp，应明说而不是默默无效");
 });
 
-test("style 非法值报错；echo solid 的 import 源随图标包切换", async () => {
+test("style 非法值报错", async () => {
 	await rejects(() => call("icon", { action: "emit", name: "menu", target: "raw", style: "glow" }), /style/, "未知 style");
-	const solid = await call("icon", { action: "emit", name: "home", target: "echo", style: "solid" });
-	assert.match(solid.value.code, /from "@tabler\/icons-vue"/, "solid home 是 tabler 填充版，import 源应为 @tabler/icons-vue");
 });
 
 test("风格出码都能被 resvg 渲染（不是语法上对、画不出来）", { skip: !CAN_RENDER }, async () => {
@@ -436,7 +415,7 @@ test("渐变风格：非 hex 颜色回退实色而非产出坏渐变", async () 
 	assert.match(named.value.code, /stroke="red"/, "回退后仍应用用户给的颜色");
 });
 
-test("容器/渐变风格在 colibri 与 echo 上必须明说退化（不能默默无效）", async () => {
+test("容器/渐变风格在 colibri 上必须明说退化（不能默默无效）", async () => {
 	for (const style of ["badge", "knockout", "gradient"]) {
 		const colibri = await call("icon", { action: "emit", name: "home", target: "colibri", style });
 		assert.ok(
@@ -444,8 +423,6 @@ test("容器/渐变风格在 colibri 与 echo 上必须明说退化（不能默�
 			`colibri ${style}: 应提示不可表达`
 		);
 		assert.equal(colibri.value.code.includes("<rect"), false, `colibri ${style}: 字典 inner 不能含容器`);
-		const echo = await call("icon", { action: "emit", name: "home", target: "echo", style });
-		assert.ok(echo.value.notes.some((n) => n.includes("退化为 outline")), `echo ${style}: 应提示退化`);
 	}
 });
 

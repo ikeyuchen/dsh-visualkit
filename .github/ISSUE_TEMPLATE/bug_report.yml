@@ -13,10 +13,10 @@ body:
       label: 受影响的工具 / Affected tool
       options:
         - icon (find / emit)
-        - morph (check / preview)
-        - taste_check (taste / audit)
-        - design_style
-        - design_render (render / composite / asset)
+        - render (svg / html)
+        - review (source / image / svg)
+        - edit (spacing / font / leading / radius / text)
+        - style (css / json / tailwind / motion)
         - 插件加载 / plugin loading
         - 其他 / other
     validations:

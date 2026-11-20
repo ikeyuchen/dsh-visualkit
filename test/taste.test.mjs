@@ -1,4 +1,4 @@
-// test/taste.test.mjs — taste_check action=taste（AI 味量化体检）的发布前功能测试。
+// test/taste.test.mjs — review action=taste（AI 味量化体检）的发布前功能测试。
 //
 // 覆盖：21 条规则的正例/反例、三层 scope 与 profile 计分、豁免机制（.design-intent.json
 // 声明 + allow/ignore 参数）、分数单调性、边界（单文件/空目录/仅二进制/超大文件/maxFiles/
@@ -148,9 +148,9 @@ const STYLE_ONLY = {
 test("规则层：每条规则各有能命中的最小样本，actions 带 fix 与正确 scope", async (t) => {
 	for (const rule of RULES) {
 		const dir = writeTree(tempDir(t, `hit-${rule.id}`), HIT[rule.id]);
-		const { value } = await call("taste_check", { action: "taste", root: dir });
-		const action = value.actions.find((item) => item.rule === rule.id);
-		assert.ok(action !== undefined, `${rule.id}: 样本应命中，实际 actions=${value.actions.map((a) => a.rule).join(",")}`);
+		const { value } = await call("review", { action: "source", root: dir });
+		const action = value.aesthetic.actions.find((item) => item.rule === rule.id);
+		assert.ok(action !== undefined, `${rule.id}: 样本应命中，实际 actions=${value.aesthetic.actions.map((a) => a.rule).join(",")}`);
 		assert.ok(typeof action.fix === "string" && action.fix.length >= 8, `${rule.id}: fix 必须是非空可执行建议`);
 		assert.equal(action.scope, rule.scope, `${rule.id}: scope 应与 rules.js 的定义一致`);
 		assert.ok(action.score > 0, `${rule.id}: 命中后失分应 > 0`);
@@ -161,10 +161,10 @@ test("规则层：每条规则各有能命中的最小样本，actions 带 fix �
 test("规则层：每条规则各有反例，不该命中的样本不进 actions/advisories/metrics", async (t) => {
 	for (const rule of RULES) {
 		const dir = writeTree(tempDir(t, `miss-${rule.id}`), MISS[rule.id]);
-		const { value } = await call("taste_check", { action: "taste", root: dir });
-		const reported = [...value.actions, ...value.advisories].map((item) => item.rule);
+		const { value } = await call("review", { action: "source", root: dir });
+		const reported = [...value.aesthetic.actions, ...value.aesthetic.advisories].map((item) => item.rule);
 		assert.ok(!reported.includes(rule.id), `${rule.id}: 反例被误报进 actions/advisories`);
-		assert.ok(!value.metrics.some((metric) => metric.id === rule.id), `${rule.id}: 反例不该出现在 metrics（score>0 才进）`);
+		assert.ok(!value.aesthetic.metrics.some((metric) => metric.id === rule.id), `${rule.id}: 反例不该出现在 metrics（score>0 才进）`);
 	}
 });
 
@@ -174,8 +174,8 @@ test("ai-copy：中间带修饰词的 CTA 与对仗句式都要能抓到", async
 		"index.html":
 			"<button>立即免费开始</button>\n<p>不是更快地做设计，而是更准地做设计。</p>\n<p>不仅发现问题，更给出能落地的建议。</p>\n"
 	});
-	const { value } = await call("taste_check", { action: "taste", root: dir });
-	const hits = value.findings.filter((f) => f.rule === "ai-copy");
+	const { value } = await call("review", { action: "source", root: dir });
+	const hits = value.aesthetic.findings.filter((f) => f.rule === "ai-copy");
 	// findinds 的定位字段叫 evidence（不是 message）：字段名写错会让断言假通过
 	const text = hits.map((f) => f.evidence).join("\n");
 	assert.ok(/立即免费开始/.test(text), `“立即免费开始”应命中（旧写法要求紧跟动词），实际：${text.slice(0, 120)}`);
@@ -187,20 +187,20 @@ test("ai-copy：中间带修饰词的 CTA 与对仗句式都要能抓到", async
 
 test("scope 分层：structure 档 style 不进 actions 而进 advisories；balanced 档 style 计入分数", async (t) => {
 	const dir = writeTree(tempDir(t, "style-only"), STYLE_ONLY);
-	const structure = (await call("taste_check", { action: "taste", root: dir, profile: "structure" })).value;
-	assert.deepEqual(structure.actions, [], "该样本 quality/content 层干净，且 style 不计分 → actions 必须为空");
-	assert.equal(structure.score, 0, "structure 档把 style 权重降为 0，分数必须为 0");
-	assert.ok(structure.advisories.length >= 3, `style 命中应进 advisories（实际 ${structure.advisories.length} 条）`);
-	assert.ok(typeof structure.advisories[0].fix === "string" && structure.advisories[0].fix.length > 0, "advisories 也要带 fix");
+	const structure = (await call("review", { action: "source", root: dir, profile: "structure" })).value;
+	assert.deepEqual(structure.aesthetic.actions, [], "该样本 quality/content 层干净，且 style 不计分 → actions 必须为空");
+	assert.equal(structure.aesthetic.score, 0, "structure 档把 style 权重降为 0，分数必须为 0");
+	assert.ok(structure.aesthetic.advisories.length >= 3, `style 命中应进 advisories（实际 ${structure.aesthetic.advisories.length} 条）`);
+	assert.ok(typeof structure.aesthetic.advisories[0].fix === "string" && structure.aesthetic.advisories[0].fix.length > 0, "advisories 也要带 fix");
 
-	const balanced = (await call("taste_check", { action: "taste", root: dir, profile: "balanced" })).value;
-	assert.ok(balanced.score > 0, "balanced 档 style 参与计分 → 分数应 > 0");
-	assert.ok(balanced.actions.some((item) => STYLE_IDS.includes(item.rule)), "balanced 档 style 命中应进 actions");
+	const balanced = (await call("review", { action: "source", root: dir, profile: "balanced" })).value;
+	assert.ok(balanced.aesthetic.score > 0, "balanced 档 style 参与计分 → 分数应 > 0");
+	assert.ok(balanced.aesthetic.actions.some((item) => STYLE_IDS.includes(item.rule)), "balanced 档 style 命中应进 actions");
 
 	// 反同质化不变量：不同 profile 的分数不可横向比较，同一混合样本必然分档不同
-	const balancedMixed = (await call("taste_check", { action: "taste", root: fixture("ai-default"), profile: "balanced" })).value;
-	const strictMixed = (await call("taste_check", { action: "taste", root: fixture("ai-default"), profile: "strict" })).value;
-	assert.notEqual(strictMixed.score, balancedMixed.score, "strict（style 满权重）与 balanced（style 0.4）分数应不同");
+	const balancedMixed = (await call("review", { action: "source", root: fixture("ai-default"), profile: "balanced" })).value;
+	const strictMixed = (await call("review", { action: "source", root: fixture("ai-default"), profile: "strict" })).value;
+	assert.notEqual(strictMixed.aesthetic.score, balancedMixed.aesthetic.score, "strict（style 满权重）与 balanced（style 0.4）分数应不同");
 });
 
 test("profile 缺省或非法值回落 balanced，且分数是有限数（不除零/不 NaN）", async (t) => {
@@ -219,13 +219,13 @@ test("声明式豁免：.design-intent.json 的 allow 让规则退出 actions �
 		".design-intent.json": JSON.stringify({ skin: "industrial-editorial", allow: ["emoji-icon"], reason: "状态色是业务语义" }),
 		"index.html": "<span>🟢 运行中</span>\n"
 	});
-	const { value, text } = await call("taste_check", { action: "taste", root: withIntent });
-	assert.ok(!value.actions.some((item) => item.rule === "emoji-icon"), "被豁免的规则不得出现在 actions");
-	assert.ok(value.exempted.includes("emoji-icon"), "exempted 应记录声明过的规则");
+	const { value, text } = await call("review", { action: "source", root: withIntent });
+	assert.ok(!value.aesthetic.actions.some((item) => item.rule === "emoji-icon"), "被豁免的规则不得出现在 actions");
+	assert.ok(value.aesthetic.exempted.includes("emoji-icon"), "exempted 应记录声明过的规则");
 	assert.ok(text.includes("exempted by declaration"), "文本汇报要说明哪些规则被声明豁免");
 	const plain = writeTree(tempDir(t, "intent-none"), { "index.html": "<span>🟢 运行中</span>\n" });
-	const baseline = (await call("taste_check", { action: "taste", root: plain })).value;
-	assert.ok(value.score < baseline.score, "豁免后分数应低于未声明时");
+	const baseline = (await call("review", { action: "source", root: plain })).value;
+	assert.ok(value.aesthetic.score < baseline.aesthetic.score, "豁免后分数应低于未声明时");
 });
 
 test("坏声明不致命：非法 JSON / allow 写成字符串 / 未知 rule id / 混入非字符串只被忽略", async (t) => {
@@ -238,7 +238,7 @@ test("坏声明不致命：非法 JSON / allow 写成字符串 / 未知 rule id 
 	for (const [label, body] of Object.entries(bodies)) {
 		const dir = writeTree(tempDir(t, `bad-intent-${label}`), { ".design-intent.json": body, "index.html": "<span>🟢</span>\n" });
 		// 直接调实现核心：坏声明不得抛出未捕获异常，也不得产出 NaN
-		const value = await taste(dir);
+		const value = await taste(dir); // 直调实现：扁平结构
 		assert.ok(Number.isFinite(value.score), `${label}: 分数必须是有限数`);
 		if (label === "非法JSON") {
 			assert.equal(value.intent.invalid, true, "非法 JSON 应标记 invalid 而不是崩溃");
@@ -258,14 +258,14 @@ test("ignore 与 allow 参数：忽略即不计分，且与文件声明取并集
 		"index.html": "<span>🟢 运行中</span>\n",
 		"app.css": ".panel { border-radius: 24px; }\n"
 	});
-	const base = (await call("taste_check", { action: "taste", root: dir })).value;
-	assert.ok(base.actions.some((item) => item.rule === "radius-blob"), "基线：radius-blob 应命中");
-	const ignored = (await call("taste_check", { action: "taste", root: dir, ignore: ["radius-blob"] })).value;
-	assert.ok(!ignored.actions.some((item) => item.rule === "radius-blob"), "ignore 参数指定的规则应从 actions 消失");
-	assert.ok(ignored.score < base.score, "忽略一条命中规则后分数应下降");
-	assert.ok(!ignored.exempted.includes("radius-blob"), "ignore 是跳过而非声明豁免，不应进 exempted");
-	const merged = (await call("taste_check", { action: "taste", root: dir, allow: ["radius-blob"] })).value;
-	assert.deepEqual([...merged.exempted].sort(), ["emoji-icon", "radius-blob"], "文件声明与 allow 参数应取并集");
+	const base = (await call("review", { action: "source", root: dir })).value;
+	assert.ok(base.aesthetic.actions.some((item) => item.rule === "radius-blob"), "基线：radius-blob 应命中");
+	const ignored = (await call("review", { action: "source", root: dir, ignore: ["radius-blob"] })).value;
+	assert.ok(!ignored.aesthetic.actions.some((item) => item.rule === "radius-blob"), "ignore 参数指定的规则应从 actions 消失");
+	assert.ok(ignored.aesthetic.score < base.aesthetic.score, "忽略一条命中规则后分数应下降");
+	assert.ok(!ignored.aesthetic.exempted.includes("radius-blob"), "ignore 是跳过而非声明豁免，不应进 exempted");
+	const merged = (await call("review", { action: "source", root: dir, allow: ["radius-blob"] })).value;
+	assert.deepEqual([...merged.aesthetic.exempted].sort(), ["emoji-icon", "radius-blob"], "文件声明与 allow 参数应取并集");
 });
 
 /* --------------------------- 成组出现（co-occurrence） --------------------------- */
@@ -276,60 +276,65 @@ test("成组出现：只数风格指纹，≥3 项才判定，措辞不指认作
 	//   ① 只数 fingerprint 规则（字号档位/间距网格/交互态这些是通用质量缺陷，
 	//      桌面应用本来就有 6 档小字号、7 个语义色，算进去会把成熟产品判成模板）；
 	//   ② 只数分值 ≥40 的（单个 emoji = 20 分属于零星迹象）。
-	const three = await call("taste_check", { action: "taste", root: fixture("ai-default") });
+	const three = await call("review", { action: "source", root: fixture("ai-default") });
 	const threeValue = three.value;
-	assert.ok(threeValue.coOccurrence !== undefined, "报告里必须带成组判断");
+	assert.ok(threeValue.aesthetic.coOccurrence !== undefined, "报告里必须带成组判断");
 	assert.ok(
-		["strong", "pattern", "scattered", "none"].includes(threeValue.coOccurrence.level),
-		`level 取值非法：${threeValue.coOccurrence.level}`
+		["strong", "pattern", "scattered", "none"].includes(threeValue.aesthetic.coOccurrence.level),
+		`level 取值非法：${threeValue.aesthetic.coOccurrence.level}`
 	);
 	// 措辞纪律：只说风格风险，不判定“这是 AI 做的”
-	assert.equal(/AI 做的|AI 生成|机器写的/.test(threeValue.coOccurrence.text), false, "不得指认作者");
+	assert.equal(/AI 做的|AI 生成|机器写的/.test(threeValue.aesthetic.coOccurrence.text), false, "不得指认作者");
 });
 
 test("成组出现：干净的密集应用不应被判成「模板」", async (t) => {
 	// 实测：在线文档参照稿是桌面应用，本来就有 6 档小字号 + 7 个语义色 + 表格分割线，
 	// 早期版本把它判成「5 项组合，最强的 AI 味指纹」——这个结论是错的。
-	const clean = (await call("taste_check", { action: "taste", root: fixture("clean") })).value;
-	assert.equal(clean.coOccurrence.level, "none", `干净样本应为 none，实际 ${clean.coOccurrence.level}`);
+	const clean = (await call("review", { action: "source", root: fixture("clean") })).value;
+	assert.equal(clean.aesthetic.coOccurrence.level, "none", `干净样本应为 none，实际 ${clean.aesthetic.coOccurrence.level}`);
 });
 
 /* ------------------------------ 分数单调性 ------------------------------ */
 
 test("分数单调性：明显 AI 味样本显著高于 clean，grade 不同，clean 无 quality finding", async (t) => {
-	const smelly = (await call("taste_check", { action: "taste", root: fixture("ai-default") })).value;
-	const clean = (await call("taste_check", { action: "taste", root: fixture("clean") })).value;
-	assert.ok(smelly.score - clean.score >= 25, `AI 味样本应至少高 25 分（实际 ${smelly.score} vs ${clean.score}）`);
-	assert.notEqual(smelly.grade, clean.grade, "两者 grade 必须不同档");
-	assert.equal(clean.score, 0, "clean 样本应 0 分（所有规则干净）");
-	assert.deepEqual(clean.actions, [], "clean 样本 actions 必须为空");
-	assert.ok(["ai-tinged", "ai-default"].includes(smelly.grade), `AI 味样本应落在 ai-tinged/ai-default（实际 ${smelly.grade}）`);
+	const smelly = (await call("review", { action: "source", root: fixture("ai-default") })).value;
+	const clean = (await call("review", { action: "source", root: fixture("clean") })).value;
+	assert.ok(smelly.aesthetic.score - clean.aesthetic.score >= 25, `AI 味样本应至少高 25 分（实际 ${smelly.aesthetic.score} vs ${clean.aesthetic.score}）`);
+	assert.notEqual(smelly.aesthetic.grade, clean.aesthetic.grade, "两者 grade 必须不同档");
+	assert.equal(clean.aesthetic.score, 0, "clean 样本应 0 分（所有规则干净）");
+	assert.deepEqual(clean.aesthetic.actions, [], "clean 样本 actions 必须为空");
+	assert.ok(["ai-tinged", "ai-default"].includes(smelly.aesthetic.grade), `AI 味样本应落在 ai-tinged/ai-default（实际 ${smelly.aesthetic.grade}）`);
 	for (const profile of ["balanced", "strict", "structure"]) {
-		const value = (await call("taste_check", { action: "taste", root: fixture("clean"), profile })).value;
-		assert.equal(value.score, 0, `反同质化：clean 项目在 ${profile} 档不应被判成问题`);
+		const value = (await call("review", { action: "source", root: fixture("clean"), profile })).value;
+		assert.equal(value.aesthetic.score, 0, `反同质化：clean 项目在 ${profile} 档不应被判成问题`);
 	}
 });
 
 /* -------------------------------- 边界 -------------------------------- */
 
-test("边界一：root 不存在/空目录/仅二进制 → 报错清晰；单文件 root 可测", async (t) => {
+test("边界一：root 不存在报错；空目录/仅二进制给 S0 报告；单文件 root 可测", async (t) => {
 	const missing = join(tempDir(t, "boundary"), "nope");
-	await rejects(() => call("taste_check", { action: "taste", root: missing }), /not found/i, "root 不存在");
+	await rejects(() => call("review", { action: "source", root: missing }), /not found/i, "root 不存在");
 
+	// 合并后语义：review 报告现状而不是拒答——没有样本时给 S0 说明性 finding + filesScanned=0。
 	const empty = tempDir(t, "boundary-empty");
-	const emptyError = await rejects(() => call("taste_check", { action: "taste", root: empty }), /未扫到前端文件/, "空目录");
-	assert.ok(emptyError.message.includes(".html"), "错误消息应列出可扫描扩展名（可行动）");
+	const { value: emptyValue } = await call("review", { action: "source", root: empty });
+	assert.equal(emptyValue.metrics.filesScanned, 0, "空目录应扫到 0 个文件");
+	assert.equal(emptyValue.aesthetic.filesScanned, 0, "审美侧降级为空报告");
+	assert.equal(emptyValue.findings.filter((f) => f.rule === "S0").length, 1, "空目录应给 1 条 S0 说明");
 
 	const binaries = writeTree(tempDir(t, "boundary-binary"), {
 		"logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47]),
 		"font.woff": Buffer.from([0x77, 0x4f, 0x46, 0x46])
 	});
-	await rejects(() => call("taste_check", { action: "taste", root: binaries }), /未扫到前端文件/, "仅二进制目录 → 0 files");
+	const { value: binValue } = await call("review", { action: "source", root: binaries });
+	assert.equal(binValue.metrics.filesScanned, 0, "仅二进制目录 → 0 files");
+	assert.equal(binValue.aesthetic.filesScanned, 0, "审美侧同样 0 个文件");
 
 	const single = writeTree(tempDir(t, "boundary-single"), { "page.html": "<div>只有一行</div>\n" });
-	const { value } = await call("taste_check", { action: "taste", root: join(single, "page.html") });
-	assert.equal(value.filesScanned, 1, "单文件 root 应扫 1 个文件");
-	assert.equal(value.root, join(single, "page.html"), "root 应回显解析后的绝对路径");
+	const { value } = await call("review", { action: "source", root: join(single, "page.html") });
+	assert.equal(value.aesthetic.filesScanned, 1, "单文件 root 应扫 1 个文件");
+	assert.equal(value.aesthetic.root, join(single, "page.html"), "root 应回显解析后的绝对路径");
 });
 
 test("边界二：跳过目录、>2MB 文件、maxFiles 上限", async (t) => {
@@ -341,15 +346,15 @@ test("边界二：跳过目录、>2MB 文件、maxFiles 上限", async (t) => {
 		"vendor/v.js": "const c = '🟠';\n",
 		"index.html": "<div>干净页面</div>\n"
 	});
-	const skipped = (await call("taste_check", { action: "taste", root: dir })).value;
-	assert.equal(skipped.filesScanned, 1, "node_modules/.git/dist/build/vendor 必须跳过");
-	assert.equal(skipped.findingsTotal, 0, "跳过目录里的 emoji 不得计入");
+	const skipped = (await call("review", { action: "source", root: dir })).value;
+	assert.equal(skipped.aesthetic.filesScanned, 1, "node_modules/.git/dist/build/vendor 必须跳过");
+	assert.equal(skipped.aesthetic.findingsTotal, 0, "跳过目录里的 emoji 不得计入");
 
 	// PER_FILE_CAP：当前实现是「整份跳过」而非截断读取——至少 filesScanned 不能虚报
 	const big = writeTree(tempDir(t, "caps-big"), { "small.html": "<div>干净</div>\n" });
 	writeFileSync(join(big, "huge.css"), `/*${"x".repeat(2 * 1024 * 1024 + 16)}*/\n🟢\n`);
-	const bigValue = (await call("taste_check", { action: "taste", root: big })).value;
-	assert.equal(bigValue.filesScanned, 1, "超过 2MB 的文件不参与扫描，filesScanned 不得虚报");
+	const bigValue = (await call("review", { action: "source", root: big })).value;
+	assert.equal(bigValue.aesthetic.filesScanned, 1, "超过 2MB 的文件不参与扫描，filesScanned 不得虚报");
 
 	const many = tempDir(t, "caps-many");
 	for (let i = 0; i < 50; i += 1) writeTree(many, { [`p${String(i).padStart(2, "0")}.html`]: "<span>🟢</span>\n" });
@@ -362,8 +367,8 @@ test("边界二：跳过目录、>2MB 文件、maxFiles 上限", async (t) => {
 
 test("确定性：同目录连测两次完全一致；文件写入顺序不影响分数与命中", async (t) => {
 	const target = fixture("ai-default");
-	const first = (await call("taste_check", { action: "taste", root: target })).value;
-	const second = (await call("taste_check", { action: "taste", root: target })).value;
+	const first = (await call("review", { action: "source", root: target })).value;
+	const second = (await call("review", { action: "source", root: target })).value;
 	assert.equal(second.score, first.score, "连测两次分数必须一致");
 	assert.deepEqual(second.findings, first.findings, "热点位置（file/line）必须完全一致");
 
@@ -371,10 +376,10 @@ test("确定性：同目录连测两次完全一致；文件写入顺序不影�
 	const html = '<h1 class="hero">标题</h1>\n';
 	const one = writeTree(tempDir(t, "order-a"), { "a.css": css, "b.html": html });
 	const two = writeTree(tempDir(t, "order-b"), { "b.html": html, "a.css": css });
-	const v1 = (await call("taste_check", { action: "taste", root: one })).value;
-	const v2 = (await call("taste_check", { action: "taste", root: two })).value;
+	const v1 = (await call("review", { action: "source", root: one })).value;
+	const v2 = (await call("review", { action: "source", root: two })).value;
 	assert.equal(v2.score, v1.score, "写入顺序不应影响分数");
-	const key = (value) => value.findings.map((f) => `${f.rule}|${f.file}|${f.line}`).sort();
+	const key = (value) => value.aesthetic.findings.map((f) => `${f.rule}|${f.file}|${f.line}`).sort();
 	assert.deepEqual(key(v2), key(v1), "写入顺序不应影响命中清单");
 });
 
@@ -382,20 +387,20 @@ test("输出：findings 的 file/line 指向真实位置；findingsTotal 与截�
 	const dir = writeTree(tempDir(t, "output-locate"), {
 		"page.html": "<div>第一行</div>\n<div>第二行</div>\n<span>🟢 运行中</span>\n"
 	});
-	const locate = (await call("taste_check", { action: "taste", root: dir })).value;
-	const emoji = locate.findings.find((finding) => finding.rule === "emoji-icon");
+	const locate = (await call("review", { action: "source", root: dir })).value;
+	const emoji = locate.aesthetic.findings.find((finding) => finding.rule === "emoji-icon");
 	assert.ok(emoji !== undefined, "应定位到 emoji 命中");
 	assert.equal(emoji.file, "page.html", "file 应为相对 root 的路径");
 	assert.equal(emoji.line, 3, "line 应指向真实行号（第 3 行）");
-	assert.equal(locate.findingsTotal, locate.findings.length, "未超上限时 findingsTotal 应等于 findings.length");
-	assert.equal(locate.findingsTruncated, false, "未超上限时不应标截断");
+	assert.equal(locate.aesthetic.findingsTotal, locate.findings.length, "未超上限时 findingsTotal 应等于 findings.length");
+	assert.equal(locate.aesthetic.findingsTruncated, false, "未超上限时不应标截断");
 
-	const smelly = (await call("taste_check", { action: "taste", root: fixture("ai-default") })).value;
-	assert.ok(smelly.findingsTotal > smelly.findings.length, "超上限时只回传前 N 条");
-	assert.equal(smelly.findingsTruncated, true, "截断标记必须为 true");
+	const smelly = (await call("review", { action: "source", root: fixture("ai-default") })).value;
+	assert.ok(smelly.aesthetic.findingsTotal > smelly.aesthetic.findings.length, "超上限时只回传前 N 条");
+	assert.equal(smelly.aesthetic.findingsTruncated, true, "截断标记必须为 true");
 
-	const { text } = await call("taste_check", { action: "taste", root: "ai-default" }, { cwd: FIXTURES });
-	assert.ok(text.includes("taste_check [taste]") && text.includes(`${smelly.score}/100`), "文本应标准汇报分数与档案");
+	const { text } = await call("review", { action: "source", root: "ai-default" }, { cwd: FIXTURES });
+	assert.ok(text.includes("review [source]") && text.includes(`${smelly.aesthetic.score}/100`), "文本应标准汇报分数与档案");
 });
 
 /* --------------------------- intent 输出契约 --------------------------- */
@@ -407,12 +412,12 @@ test("输出契约：只写 allow 的 .design-intent.json 不产生 undefined �
 		".design-intent.json": JSON.stringify({ allow: ["emoji-icon"] }),
 		"index.html": "<span>🟢</span>\n"
 	});
-	const { value } = await call("taste_check", { action: "taste", root: dir });
-	assert.equal(value.intent.found, true, "应报告读到了声明文件");
-	assert.ok(value.exempted.includes("emoji-icon"), "豁免照常生效");
-	assert.ok(!value.actions.some((item) => item.rule === "emoji-icon"), "被豁免规则不计分");
-	assert.equal(Object.hasOwn(value.intent, "skin"), false, "缺 skin 时 intent 不应含 skin 键（undefined 会触发 INVALID_TOOL_OUTPUT）");
-	assert.equal(Object.hasOwn(value.intent, "reason"), false, "缺 reason 时 intent 不应含 reason 键");
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.aesthetic.intent.found, true, "应报告读到了声明文件");
+	assert.ok(value.aesthetic.exempted.includes("emoji-icon"), "豁免照常生效");
+	assert.ok(!value.aesthetic.actions.some((item) => item.rule === "emoji-icon"), "被豁免规则不计分");
+	assert.equal(Object.hasOwn(value.aesthetic.intent, "skin"), false, "缺 skin 时 intent 不应含 skin 键（undefined 会触发 INVALID_TOOL_OUTPUT）");
+	assert.equal(Object.hasOwn(value.aesthetic.intent, "reason"), false, "缺 reason 时 intent 不应含 reason 键");
 });
 
 // 非法 JSON 是「写坏的声明」，整次体检必须照跑：标记 invalid + 忽略豁免，而不是抛错。
@@ -421,11 +426,11 @@ test("非法 JSON 声明：整次体检不抛、intent.invalid=true、分数正�
 		".design-intent.json": "{ allow: ['emoji-icon'] }",
 		"index.html": "<span>🟢</span>\n"
 	});
-	const { value } = await call("taste_check", { action: "taste", root: dir });
-	assert.equal(value.intent.found, true, "坏文件仍应被标记为「存在」");
-	assert.equal(value.intent.invalid, true, "解析失败应显式标 invalid");
-	assert.deepEqual(value.intent.allow, [], "坏声明降级为空豁免清单");
-	assert.ok(Number.isFinite(value.score), "分数必须正常（不崩、不 NaN）");
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.aesthetic.intent.found, true, "坏文件仍应被标记为「存在」");
+	assert.equal(value.aesthetic.intent.invalid, true, "解析失败应显式标 invalid");
+	assert.deepEqual(value.aesthetic.intent.allow, [], "坏声明降级为空豁免清单");
+	assert.ok(Number.isFinite(value.aesthetic.score), "分数必须正常（不崩、不 NaN）");
 });
 
 // 单文件目标（README 声称支持）：声明文件在它所在目录，豁免必须生效。
@@ -434,8 +439,8 @@ test("单文件 root：同目录的 .design-intent.json 豁免生效", async (t)
 		".design-intent.json": JSON.stringify({ skin: "industrial-editorial", allow: ["emoji-icon"], reason: "品牌 emoji" }),
 		"page.html": "<span>🟢 运行中</span>\n"
 	});
-	const { value } = await call("taste_check", { action: "taste", root: join(dir, "page.html") });
-	assert.equal(value.intent.found, true, "单文件模式应读到同目录声明");
-	assert.ok(value.exempted.includes("emoji-icon"), "声明应被采纳");
-	assert.ok(!value.actions.some((item) => item.rule === "emoji-icon"), "被豁免规则不应计分");
+	const { value } = await call("review", { action: "source", root: join(dir, "page.html") });
+	assert.equal(value.aesthetic.intent.found, true, "单文件模式应读到同目录声明");
+	assert.ok(value.aesthetic.exempted.includes("emoji-icon"), "声明应被采纳");
+	assert.ok(!value.aesthetic.actions.some((item) => item.rule === "emoji-icon"), "被豁免规则不应计分");
 });

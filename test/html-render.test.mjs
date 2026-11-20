@@ -71,12 +71,12 @@ test("html 渲染：fullPage 真的截到底（不是默认 750×485 窗口）",
 	assert.equal(v.pixelHeight, 200, `视口截图应是 200，实测 ${v.pixelHeight}`);
 });
 
-test("html 渲染：穿过 design_render 工具也能跑，且输出无 undefined", { skip }, async (t) => {
+test("html 渲染：穿过 render 工具也能跑，且输出无 undefined", { skip }, async (t) => {
 	const dir = tempDir(t, "html-tool");
 	const htmlPath = resolve(dir, "page.html");
 	const { writeFileSync } = await import("node:fs");
 	writeFileSync(htmlPath, PAGE, "utf8");
-	const { value } = await call("design_render", { action: "html", html: htmlPath, out: resolve(dir, "r.png"), width: 400, height: 200 });
+	const { value } = await call("render", { action: "html", html: htmlPath, out: resolve(dir, "r.png"), width: 400, height: 200 });
 	assert.equal(value.action, "html");
 	assert.ok(value.bytes > 0);
 	assert.ok(typeof value.browser === "string" && value.browser.length > 0, "应回报用了哪个浏览器");

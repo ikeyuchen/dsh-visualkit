@@ -42,7 +42,7 @@ const libFiles = (() => {
 
 /* ------------------------------ 1. 注册契约 ------------------------------ */
 
-test("注册：恰好 8 个工具，名称与顺序稳定", async () => {
+test("注册：恰好 5 个工具，名称与顺序稳定", async () => {
 	const { defs } = await toolRegistry();
 	assert.deepEqual([...defs.keys()], TOOL_NAMES, "工具名或注册顺序变了 = 模型契约破坏");
 	for (const name of TOOL_NAMES) {
@@ -71,31 +71,32 @@ test("参数契约：每个参数都有类型与说明，枚举非空，required
 	}
 	// 关键必填项：action 是分派器，root/skin 是各自工具的唯一输入
 	assert.deepEqual(defs.get("icon").parameters.required, ["action"]);
-	assert.deepEqual(defs.get("taste_check").parameters.required, ["action", "root"]);
-	assert.deepEqual(defs.get("design_style").parameters.required, ["skin"]);
-	assert.deepEqual(defs.get("design_render").parameters.required, ["action"]);
+	assert.deepEqual(defs.get("render").parameters.required, ["action"]);
+	assert.deepEqual(defs.get("review").parameters.required, ["root"]);
+	assert.deepEqual(defs.get("edit").parameters.required, ["action"], "text 分支可以只给 html，root 在运行期按 action 校验");
+	assert.deepEqual(defs.get("style").parameters.required, ["skin"]);
 });
 
 test("toolsetProfile：按档位只注册需要的工具，提示段跟着变", async () => {
 	const minimal = await toolRegistry({ config: { toolsetProfile: "minimal" } });
-	assert.deepEqual([...minimal.defs.keys()], ["icon", "design_render"], "minimal 只装生成+渲染两个");
+	assert.deepEqual([...minimal.defs.keys()], ["icon", "render"], "minimal 只装出码 + 渲染两个");
 
 	// 再紧凑的档位也必须能跑核心循环——否则“省 token”就是省的可用性
 	const found = await minimal.defs.get("icon").execute({ action: "find", query: "菜单" }, {});
 	assert.ok(found.results.length > 0, "minimal 档位仍应能搜图标");
 
 	const standard = await toolRegistry({ config: { toolsetProfile: "standard" } });
-	assert.deepEqual([...standard.defs.keys()], ["icon", "taste_check", "layout_check", "design_render", "html_edit", "css_edit"], "standard 加体检 + 两个改写入口");
+	assert.deepEqual([...standard.defs.keys()], ["icon", "render", "review", "edit"], "standard 加审查 + 改写");
 
 	const all = await toolRegistry({ config: { toolsetProfile: "all" } });
-	assert.equal(all.defs.size, 8, "all 装全部");
+	assert.equal(all.defs.size, 5, "all 装全部（多一个 style）");
 
 	// 提示段只能提到当前 scope 看得到的工具（否则会指向不存在的东西）
 	for (const reg of [minimal, standard, all]) {
 		const text = reg.section.text({ scope: {} });
 		for (const name of reg.defs.keys()) assert.ok(text.includes(name), `提示段应提到已注册的 ${name}`);
 	}
-	assert.equal(minimal.section.text({ scope: {} }).includes("layout_check"), false, "minimal 档位提示段不应提 layout_check");
+	assert.equal(minimal.section.text({ scope: {} }).includes("review"), false, "minimal 档位提示段不应提 review");
 });
 
 test("toolsetProfile：非法值响亮报错，不静默回落", async () => {
@@ -106,9 +107,9 @@ test("toolsetProfile：非法值响亮报错，不静默回落", async () => {
 	);
 });
 
-test("常驻预算：默认档 ≤ 3600，全量档 ≤ 4200（每请求都算钱）", async () => {
+test("常驻预算：默认档 ≤ 2800，全量档 ≤ 3100（每请求都算钱）", async () => {
 	// 两个档位分开算：正常会话付的是 standard（默认值），all 是显式开启的加量。
-	// 之前只量 all，所以“把工具降档”不能让预算测试变绿——预算要盯**默认开销**。
+	// 精简到 5 个工具后，默认档应是旧 6 工具的一半左右；阈值卡住“别又长回去”。
 	const standardBudget = await toolRegistry({ config: { toolsetProfile: "standard" } });
 	const allBudget = await toolRegistry({ config: { toolsetProfile: "all" } });
 	const budgetOf = ({ defs, section }) => {
@@ -129,10 +130,11 @@ test("常驻预算：默认档 ≤ 3600，全量档 ≤ 4200（每请求都算�
 	};
 	const standardChars = budgetOf(standardBudget);
 	const allChars = budgetOf(allBudget);
-	assert.ok(standardChars <= 3600, `默认档常驻字符 ${standardChars} 超过 3600（最常付的那份）`);
-	assert.ok(allChars <= 4200, `全量档常驻字符 ${allChars} 超过 4200`);
-	assert.ok(standardChars >= 1000, `默认档常驻字符 ${standardChars} 过少：工具说明可能丢了关键信息`);
+	assert.ok(standardChars <= 2800, `默认档常驻字符 ${standardChars} 超过 2800（最常付的那份）`);
+	assert.ok(allChars <= 3100, `全量档常驻字符 ${allChars} 超过 3100`);
+	assert.ok(standardChars >= 800, `默认档常驻字符 ${standardChars} 过少：工具说明可能丢了关键信息`);
 });
+
 test("提示段：覆盖全部工具名、可被 scope 隐藏、无过时命名", async () => {
 	const { section } = await toolRegistry();
 	const text = section.text({ scope: {} });
@@ -141,8 +143,8 @@ test("提示段：覆盖全部工具名、可被 scope 隐藏、无过时命名"
 		assert.ok(text.includes(anchor), `提示段缺质量底线「${anchor}」：模型会又开始堆 emoji 和 12px 字`);
 	}
 	assert.equal(section.text({ scope: { hideIcon: true } }), "", "icon 不可见时提示段应为空");
-	for (const stale of ["ui_taste", "ui_audit", "design_krita", "design_shot", "design_psd", "design_ping"]) {
-		assert.ok(!text.includes(stale), `提示段还在提已删除的工具 ${stale}`);
+	for (const stale of ["taste_check", "layout_check", "morph", "design_style", "html_edit", "css_edit", "design_render"]) {
+		assert.ok(!text.includes(stale), `提示段还在提已合并的工具 ${stale}`);
 	}
 });
 
@@ -152,19 +154,19 @@ test("提示段：跟随本步 toolSet，被工具集挡掉的工具不写进文
 	const { section } = await toolRegistry();
 	const admitted = new Map([
 		["icon", {}],
-		["design_render", {}]
+		["render", {}]
 	]);
 	const text = section.text({ scope: {}, toolSet: { view: () => admitted } });
-	assert.ok(text.startsWith("Art toolkit: icon, design_render."), `只应列本步工具，实际：${text}`);
-	assert.equal(text.includes("taste_check"), false, "被工具集挡掉的 taste_check 不应写进提示段");
+	assert.ok(text.startsWith("Art toolkit: icon, render."), `只应列本步工具，实际：${text}`);
+	assert.equal(text.includes("review"), false, "被工具集挡掉的 review 不应写进提示段");
 	assert.ok(text.includes("4px"), "工具集分支也要带质量底线");
 
 	// 旧宿主（0.2.1 及以前）的装配上下文没有 toolSet：按注册表列全部可见工具。
-	assert.ok(section.text({ scope: {} }).includes("taste_check"), "没有 toolSet 时应退回注册表");
+	assert.ok(section.text({ scope: {} }).includes("review"), "没有 toolSet 时应退回注册表");
 
 	// 已释放或 scope 不匹配的工具集返回空 Map：不能据此把提示段清空。
 	const stale = section.text({ scope: {}, toolSet: { view: () => new Map() } });
-	assert.ok(stale.includes("taste_check"), "空工具集应退回注册表，而不是把提示段清空");
+	assert.ok(stale.includes("review"), "空工具集应退回注册表，而不是把提示段清空");
 });
 
 /* ------------------------------ 2. Config ------------------------------ */
@@ -172,13 +174,11 @@ test("提示段：跟随本步 toolSet，被工具集挡掉的工具不写进文
 test("Config：默认值稳定，非法值拒收", async () => {
 	const config = Config({});
 	assert.equal(config.findLimit, 12);
-	assert.equal(config.maxAuditFiles, 4000);
-	assert.equal(config.maxFindings, 60);
-	assert.equal(config.previewDir, "");
+	assert.equal(config.browserPath, "");
 	assert.deepEqual(config.iconPacks, ["tabler"]);
+	assert.equal(config.toolsetProfile, "standard");
 	assert.throws(() => Config({ findLimit: 0 }), /1|greater|min/i, "findLimit 下限应为 1");
 	assert.throws(() => Config({ findLimit: "abc" }), undefined, "findLimit 非数字应收敛拒绝");
-	assert.throws(() => Config({ maxAuditFiles: -1 }), undefined, "maxAuditFiles 负数应拒绝");
 });
 
 test("Config 生效：findLimit 同时改默认行为与工具描述", async () => {
@@ -193,7 +193,7 @@ test("Config 生效：findLimit 同时改默认行为与工具描述", async () 
 
 /* --------------------------- 3. 数据完整性 --------------------------- */
 
-test("数据：图标库 / tabler 包 / 素材清单 / vendor 都在且自洽", async () => {
+test("数据：图标库 / tabler 包 / vendor 都在且自洽", async () => {
 	const lucide = JSON.parse(readFileSync(join(repo, "data", "lucide-icons.json"), "utf8"));
 	const icons = Object.values(lucide.icons);
 	assert.equal(icons.length, 2029, "lucide 图标数变了：同步 README 与 THIRD_PARTY 的数字");
@@ -204,12 +204,6 @@ test("数据：图标库 / tabler 包 / 素材清单 / vendor 都在且自洽", 
 	}
 	const tabler = JSON.parse(readFileSync(join(repo, "data", "packs", "tabler.icons.json"), "utf8"));
 	assert.equal(Object.keys(tabler.icons).length, 6302, "tabler 图标数变了");
-	const manifest = JSON.parse(readFileSync(join(repo, "data", "assets", "manifest.json"), "utf8"));
-	assert.equal(manifest.items.length, 221, "素材数变了：同步 README 与 check-pack");
-	const missing = manifest.items.filter((item) => !existsSync(join(repo, "data", "assets", item.file)));
-	assert.deepEqual(missing.map((m) => m.file), [], "manifest 引用了不存在的素材文件");
-	const noLicense = manifest.items.filter((item) => !item.license || !item.category);
-	assert.deepEqual(noLicense.map((m) => m.file), [], "素材缺 license/category（合规要求）");
 	for (const file of ["vendor/morphicons.iife.js", "vendor/morphicons-adapters.iife.js", "vendor/resvg/index.js", "vendor/resvg/js-binding.js"]) {
 		assert.ok(existsSync(join(repo, file)), `缺 ${file}`);
 	}
@@ -309,7 +303,7 @@ test("独立性：外部程序只允许「不装也能用」的可选能力，�
 	const { findBrowser, missingBrowserError, renderHtml } = await import("../lib/render-html.js");
 	const missing = missingBrowserError();
 	assert.match(missing.message, /Edge|Chrome|Chromium/, "错误文案应指出需要哪种浏览器");
-	assert.match(missing.message, /browserPath|action=render/, "错误文案应给出可执行下一步");
+	assert.match(missing.message, /browserPath|render/, "错误文案应给出可执行下一步");
 	// 指定一个必然不存在的路径 → 必须抛，而不是静默成功
 	assert.throws(
 		() => renderHtml({ html: "<p>x</p>", out: join(tmpdir(), "never.png"), browserPath: join(tmpdir(), "no-such-browser.exe") }),
@@ -319,7 +313,8 @@ test("独立性：外部程序只允许「不装也能用」的可选能力，�
 });
 
 test("独立性：无过时命名残留（合并前的旧工具名）", async () => {
-	const stale = /\b(ui_taste|ui_audit|design_krita|design_shot|design_psd|design_ping|design_asset|design_composite|design_cover)\b/;
+	const stale =
+		/\b(ui_taste|ui_audit|design_krita|design_shot|design_psd|design_ping|design_asset|design_composite|design_cover|taste_check|layout_check|html_edit|css_edit|design_style|design_render)\b/;
 	const hits = [];
 	for (const file of libFiles) {
 		if (stale.test(stripComments(readFileSync(join(repo, "lib", file), "utf8")))) hits.push(file);
@@ -355,23 +350,18 @@ test("全动作：execute→render 无爆错，输出无损且文本无 undefine
 		["icon", { action: "find", query: "垃圾" }],
 		["icon", { action: "emit", name: "menu", target: "colibri" }],
 		["icon", { action: "emit", name: "menu", target: "raw", outPath: "out/menu.svg" }],
-		["morph", { action: "check", icons: ["menu", "x"] }],
-		["morph", { action: "check", file: "icon.svg" }],
-		["morph", { action: "preview", from: "menu", to: "x", outPath: "out/preview.html" }],
-		["taste_check", { action: "taste", root: "ui" }],
-		["taste_check", { action: "audit", root: "ui" }],
-		["layout_check", { action: "ui", root: "ui" }],
-		["layout_check", { action: "svg", input: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><text x="40" y="80" font-size="32">Title</text></svg>' }],
-		["design_style", { skin: "industrial-editorial" }],
-		["design_style", { skin: "brutalist", skeleton: "dashboard", format: "json" }],
-		["design_style", { skin: "swiss-minimal", skeleton: "landing", format: "tailwind" }],
-		["design_render", { action: "asset", mode: "find", keyword: "纹理" }],
-		["design_render", { action: "asset", mode: "inline", rel: "icons/brands/qq.svg", color: "#FF6B35" }]
+		["review", { action: "source", root: "ui" }],
+		["review", { action: "svg", root: "icon.svg" }],
+		["style", { skin: "industrial-editorial" }],
+		["style", { skin: "brutalist", skeleton: "dashboard", format: "json" }],
+		["style", { skin: "swiss-minimal", skeleton: "landing", format: "tailwind" }],
+		["edit", { action: "scan", root: "ui" }],
+		["edit", { action: "spacing", root: "ui" }],
+		["edit", { action: "text", root: "ui/index.html", probe: "ok" }]
 	];
 	if (CAN_RENDER) {
-		calls.push(["design_render", { action: "render", svg: "icon.svg", png: "out/icon.png" }]);
-		calls.push(["design_render", { action: "composite", under: "out/icon.png", over: "icon.svg", out: "out/merged.png" }]);
-		calls.push(["layout_check", { action: "image", input: "out/icon.png" }]);
+		calls.push(["render", { action: "svg", svg: "icon.svg", out: "out/icon.png" }]);
+		calls.push(["review", { action: "image", root: "out/icon.png" }]);
 	}
 	const texts = [];
 	for (const [name, args] of calls) {
@@ -395,26 +385,26 @@ test("错误路径：每个工具的缺参/未知枚举都是「人话」错误"
 		["icon", { action: "find", query: "   " }, /query/],
 		["icon", { action: "emit", name: "menu" }, /target/],
 		["icon", { action: "emit", name: "no-such-icon-zzz", target: "raw" }, /no-such-icon-zzz|未知|not found|unknown/i],
-		["morph", { action: "check" }, /icons \/ file|one of/],
-		["morph", { action: "check", icons: ["menu"], file: "a.svg" }, /mutually exclusive/],
-		["morph", { action: "check", icons: ["menu", "x", "play"] }, /1–2|1-2/],
-		["morph", { action: "check", file: "missing.svg" }, /not found|ENOENT/i],
-		["taste_check", { action: "taste" }, /root/],
-		["taste_check", { action: "taste", root: join(dir, "nope") }, /not found|不存在/i],
-		["design_style", { skin: "no-such-skin" }, /skin/],
-		["design_style", { skin: "swiss-minimal", skeleton: "no-such-skeleton" }, /skeleton/],
-		["design_style", { skin: "swiss-minimal", format: "scss" }, /format/],
-		["design_render", { action: "render", svg: "a.svg" }, /png/],
-		["design_render", { action: "asset", mode: "inline" }, /rel/],
-		["design_render", { action: "asset", mode: "save", rel: "icons/brands/qq.svg" }, /saveTo/],
-		["design_render", { action: "bogus" }, /action/]
+		["review", { action: "source" }, /root/],
+		["review", { action: "source", root: join(dir, "nope") }, /not found|不存在/i],
+		["review", { action: "bogus", root: "a.svg" }, /action/],
+		["render", { action: "svg", svg: "a.svg" }, /out/],
+		["render", { action: "svg", svg: "missing.svg", out: "x.png" }, /missing\.svg|ENOENT/i],
+		["render", { action: "html", html: "a.svg" }, /out/],
+		["render", { action: "bogus" }, /action/],
+		["style", { skin: "no-such-skin" }, /skin/],
+		["style", { skin: "swiss-minimal", skeleton: "no-such-skeleton" }, /skeleton/],
+		["style", { skin: "swiss-minimal", format: "scss" }, /format/],
+		["edit", { action: "bogus", root: "." }, /action/],
+		["edit", { action: "text", root: "<p>x</p>", find: "x", replace: "y", write: true }, /out|落盘/],
+		["edit", { action: "spacing" }, /root/]
 	];
 	for (const [name, args, pattern] of cases) {
 		await rejects(() => call(name, args, { cwd: dir }), pattern, `${name} ${JSON.stringify(args)}`);
 	}
-	// morph 的缺文件错误应指明路径，而不是裸 ENOENT
-	const error = await rejects(() => call("morph", { action: "check", file: "missing.svg" }, { cwd: dir }), /missing\.svg/);
-	assert.ok(error.message.length < 200, "错误消息应简短");
+	// 缺文件的错误应指明路径，而不是裸 ENOENT
+	const error = await rejects(() => call("review", { action: "svg", root: "missing.svg" }, { cwd: dir }), /missing\.svg/);
+	assert.ok(error.message.length < 400, "错误消息应简短");
 });
 
 /* ------------------------------ 7. 确定性 ------------------------------ */
@@ -427,10 +417,9 @@ test("确定性：同输入两次结果完全一致（不靠时间/随机/遍历
 	});
 	const pairs = [
 		() => call("icon", { action: "find", query: "arrow" }),
-		() => call("design_style", { skin: "studio-grid", skeleton: "editor" }),
-		() => call("taste_check", { action: "taste", root: dir }),
-		() => call("taste_check", { action: "audit", root: dir }),
-		() => call("design_render", { action: "asset", mode: "find", keyword: "图标" })
+		() => call("style", { skin: "studio-grid", skeleton: "editor" }),
+		() => call("review", { action: "source", root: dir }),
+		() => call("edit", { action: "scan", root: dir })
 	];
 	for (const run of pairs) {
 		const a = await run();
@@ -448,11 +437,11 @@ test("路径：相对路径一律按会话目录解析，不按进程 cwd", asyn
 	const icon = await call("icon", { action: "emit", name: "menu", target: "raw", outPath: "gen/menu.svg" }, { cwd: dir });
 	assert.equal(icon.value.writtenTo, join(dir, "gen", "menu.svg"), "icon outPath 应落到会话目录");
 	assert.equal(readFileSync(join(dir, "gen", "menu.svg"), "utf8"), icon.value.code);
-	const prev = await call("morph", { action: "preview", from: "menu", to: "x", outPath: "gen/p.html" }, { cwd: dir });
-	assert.ok(existsSync(join(dir, "gen", "p.html")), "morph outPath 应落到会话目录");
-	const taste = await call("taste_check", { action: "taste", root: "." }, { cwd: dir });
-	assert.ok(taste.value.filesScanned >= 1, "root=. 应解析到会话目录");
-	assert.ok(prev.value.path.endsWith("p.html"));
+	const edit = await call("edit", { action: "text", root: "ui/a.html", find: "ok", replace: "done", out: "gen/p.html" }, { cwd: dir });
+	assert.ok(existsSync(join(dir, "gen", "p.html")), "edit out 应落到会话目录");
+	assert.ok(edit.value.out.endsWith("p.html"));
+	const review = await call("review", { action: "source", root: "." }, { cwd: dir });
+	assert.ok(review.value.aesthetic.filesScanned >= 1, "root=. 应解析到会话目录");
 });
 
 /* --------------------------- 9. 并发声明 --------------------------- */
@@ -463,9 +452,10 @@ test("并发标记：只读 action 才声明安全（否则并行会话会踩文
 	const safe = (name, args) => defs.get(name).isConcurrencySafe(args);
 	assert.equal(safe("icon", { action: "find", query: "menu" }), true);
 	assert.equal(safe("icon", { action: "emit", name: "menu", target: "raw" }), false, "emit 会写文件，不能声明并发安全");
-	assert.equal(safe("morph", { action: "check", icons: ["menu"] }), true);
-	assert.equal(safe("morph", { action: "preview", from: "menu", to: "x" }), false, "preview 会写 HTML");
-	assert.equal(safe("taste_check", { action: "taste", root: "." }), true);
-	assert.equal(safe("design_style", { skin: "swiss-minimal" }), true);
-	assert.equal(safe("design_render", { action: "render", svg: "<svg/>" }), true, "渲染写不同路径，可并发");
+	assert.equal(safe("review", { action: "source", root: "." }), true);
+	assert.equal(safe("render", { action: "svg", svg: "<svg/>", out: "a.png" }), true, "渲染写不同路径，可并发");
+	assert.equal(safe("style", { skin: "swiss-minimal" }), true);
+	assert.equal(safe("edit", { action: "scan", root: "." }), true);
+	assert.equal(safe("edit", { action: "spacing", root: ".", write: true }), false, "写回会踩同一个文件");
+	assert.equal(safe("edit", { action: "text", root: "a.html", out: "b.html" }), false, "text 带 out 会写文件");
 });

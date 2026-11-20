@@ -28,7 +28,7 @@
 
 ## 发布前检查
 
-静态项与全套测试由 `prepublishOnly` 执行：`npm run release:check && npm test`。`release:check` 逐项判定：版本号三处一致（`package.json` / `package-lock.json` / `CHANGELOG.md`）· 无运行时依赖 · 递归扫描 `lib/`（除 `render-html.js`）无外部进程 · 默认档 ≤3600 / 全量档 ≤4200 常驻预算 · 必需文件齐备 · `files` 白名单不含开发期文件。
+静态项与全套测试由 `prepublishOnly` 执行：`npm run release:check && npm test`。`release:check` 逐项判定：版本号三处一致（`package.json` / `package-lock.json` / `CHANGELOG.md`）· 无运行时依赖 · 递归扫描 `lib/`（除 `render-html.js`）无外部进程 · 默认档 ≤2800 / 全量档 ≤3100 常驻预算 · 必需文件齐备 · `files` 白名单不含开发期文件。
 
 `release:check` 不覆盖的两项单独跑：
 
@@ -68,6 +68,5 @@ npm 不允许删除已发布的版本，72 小时内可 unpublish，之后只能
 | 改了什么 | 必须同步 |
 |---|---|
 | 新增/升级图标集 | `THIRD_PARTY.md` 的版本与许可；`README.md` 的数据表；`test/contract.test.mjs` 的数量断言 |
-| 新增素材 | `data/assets/manifest.json` 的 `license` 字段；CC-BY 类同步 `THIRD_PARTY.md` 的署名表 |
 | 升级 vendored resvg | `vendor/resvg/` 全套（JS + `.node`）；`THIRD_PARTY.md` 版本；确认 `os` / `cpu` 仍匹配 |
-| 升级 morphicons | 重新构建两个 IIFE，头部注释写构建命令与版本；跑 `morph` 全链路自测 |
+| 升级 morphicons | 重新构建两个 IIFE，头部注释写构建命令与版本；跑 `icon emit` 与 `primitives` 全链路自测 |

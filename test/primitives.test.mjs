@@ -106,7 +106,7 @@ test("icon shadow：真实渲染出半透明阴影像素（不是“不报错但
 		["outer", { shadow: "0 6px 10px rgba(0,0,0,0.6)" }]
 	]) {
 		const code = await emitSvg({ size: 256, ...args });
-		await call("design_render", { action: "render", svg: code, png: `${dir}/${label}.png`, width: 256 });
+		await call("render", { action: "svg", svg: code, out: `${dir}/${label}.png`, width: 256 });
 	}
 	const none = semiTransparentPixels(`${dir}/none.png`);
 	const outer = semiTransparentPixels(`${dir}/outer.png`);
@@ -162,7 +162,7 @@ test("icon text：中孔（shapes 减法）不得切进文字", { skip }, async 
 		["holed", { shapes: [{ name: "circle", scale: 0.12, subtract: true }] }]
 	]) {
 		const code = await emitSvg({ ...base, ...extra });
-		await call("design_render", { action: "render", svg: code, png: `${dir}/${label}.png`, width: 480 });
+		await call("render", { action: "svg", svg: code, out: `${dir}/${label}.png`, width: 480 });
 		files[label] = pngOf(`${dir}/${label}.png`);
 	}
 	// 数「纯白像素」= 文字笔画。文字未被切 → 两者几乎相等（允许抗锯齿 1% 误差）
@@ -192,7 +192,7 @@ test("fill-rule：一条路径里的多子路径能挖出真孔（像素级）",
 	const dir = tempDir(t, "fill-rule");
 	const alphaAt = async (label, opts) => {
 		const code = await emitSvg(opts);
-		await call("design_render", { action: "render", svg: code, png: `${dir}/${label}.png`, width: 336 });
+		await call("render", { action: "svg", svg: code, out: `${dir}/${label}.png`, width: 336 });
 		const img = pngOf(`${dir}/${label}.png`);
 		const s = img.width / 24;
 		const px = (x, y) => {
@@ -453,33 +453,4 @@ test("icon shapes：非法/不存在的名字静默跳过，不崩不产出垃�
 	assert.match(bad, /^<svg /, "仍应产出合法 SVG");
 	assert.equal(/<mask /.test(bad), false, "没有有效项就不该生成 mask");
 	assert.equal(/undefined|NaN|\[object Object\]/.test(bad), false, "不得含垃圾占位符");
-});
-
-/* --------------------------- composite 图元 --------------------------- */
-
-test("composite shadow：用 feFlood+feComposite 把图层 alpha 染成阴影色", { skip }, async (t) => {
-	const dir = tempDir(t, "composite-shadow");
-	const BLOCK = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#111111"/></svg>`;
-	const args = {
-		action: "composite",
-		under: "#FFFFFF",
-		canvas: [200, 200],
-		over: BLOCK,
-		anchor: "center",
-		fit: "none",
-		shadow: "0 8px 16px rgba(228,0,43,0.9)"
-	};
-	const plain = await call("design_render", { ...args, out: `${dir}/plain.png` });
-	const shadowed = await call("design_render", { ...args, out: `${dir}/shadowed.png` });
-	assert.ok(shadowed.value.bytes > 0);
-	// 阴影区应有偏红的像素（feFlood 把 alpha 染成 #E4002B）
-	const img = pngOf(`${dir}/shadowed.png`);
-	let reddish = 0;
-	for (let i = 0; i < img.data.length; i += img.channels) {
-		const r = img.data[i];
-		const g = img.data[i + 1];
-		const b = img.data[i + 2];
-		if (r > g + 25 && r > b + 25) reddish += 1;
-	}
-	assert.ok(reddish > 200, `阴影应被染成红色，实际红色像素 ${reddish}（plain 字节 ${plain.value.bytes}）`);
 });

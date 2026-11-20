@@ -1,9 +1,9 @@
-# 交互层：`design_style format=motion`
+# 交互层：`style format=motion`
 
 范围：`format=motion` 的 8 个原语、变量、JS 钩子与无障碍兜底。
 
 ```
-design_style skin=swiss-minimal tokens="dur=90;press=scale(.9)" format=motion
+style skin=swiss-minimal tokens="dur=90;press=scale(.9)" format=motion
 ```
 
 ## 8 个原语

@@ -71,7 +71,7 @@ const offenders = LIB_FILES.filter((f) => {
 if (offenders.length === 0) ok("除 render-html.js 外无外部进程");
 else bad(`这些文件引入了外部进程：${offenders.join(", ")}`);
 
-/* 5) 常驻预算：默认档 ≤3600，全量档 ≤4200 */
+/* 5) 常驻预算：默认档 ≤2800，全量档 ≤3100（5 工具合并后收紧） */
 const mod = await import("../lib/index.js");
 const measure = (profile) => {
 	const defs = new Map();
@@ -101,10 +101,10 @@ const measure = (profile) => {
 };
 const standard = measure("standard");
 const all = measure("all");
-if (standard.chars <= 3600) ok(`默认档常驻 ${standard.chars}/3600（${standard.tools} 工具）`);
-else bad(`默认档常驻 ${standard.chars} 超过 3600 —— 精简描述，别让每个请求都背说明`);
-if (all.chars <= 4200) ok(`全量档常驻 ${all.chars}/4200（${all.tools} 工具）`);
-else bad(`全量档常驻 ${all.chars} 超过 4200`);
+if (standard.chars <= 2800) ok(`默认档常驻 ${standard.chars}/2800（${standard.tools} 工具）`);
+else bad(`默认档常驻 ${standard.chars} 超过 2800 —— 精简描述，别让每个请求都背说明`);
+if (all.chars <= 3100) ok(`全量档常驻 ${all.chars}/3100（${all.tools} 工具）`);
+else bad(`全量档常驻 ${all.chars} 超过 3100`);
 
 /* 6) 包清单：必需文件在、开发期文件不在 */
 const REQUIRED = ["lib/index.js", "lib/html-context.js", "lib/css-rewrite.js", "lib/image-normalize.js",

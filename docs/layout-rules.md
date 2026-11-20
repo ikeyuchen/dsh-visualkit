@@ -1,8 +1,8 @@
-# 排版规则：`layout_check`
+# 排版规则：`review action=source` 的可读性分
 
 范围：三套模式（`ui` / `svg` / `image`）的规则集与阈值、应用外壳分档、声明豁免，以及从截图反推版式的 `profile` 与真实渲染对比度。AI 味评分见[AI 味](ai-look.md)。
 
-三类输入、同一把尺（0–100，越低越好；error 15 / warn 6 / info 2 扣分，与 `taste_check taste` 同口径）：
+三类输入、同一把尺（0–100，越低越好；error 15 / warn 6 / info 2 扣分，与审美分（`review` 的 `aesthetic`）同口径）：
 
 | 模式 | 输入 | 自动检测 | 不覆盖 |
 |---|---|---|---|
@@ -37,7 +37,7 @@
 
 | 规则 | 判据 / 阈值 |
 |---|---|
-| `S1` 字号档位 | >6 档报 warn、最大/正文 <1.6× 报 error（外壳降 info）。两条 warn 命中时 finding 带 `patch`：5 档 `:root` 字号 token（4 档满足 1.6× 跳变）+ 一条 `css_edit action=scale` 命令 + 「需就近归并」清单，让「诊断」直接接得上「改写」；应用外壳不给模板（外壳字号本就密，硬拉梯级会破坏密度） |
+| `S1` 字号档位 | >6 档报 warn、最大/正文 <1.6× 报 error（外壳降 info）。两条 warn 命中时 finding 带 `patch`：5 档 `:root` 字号 token（4 档满足 1.6× 跳变）+ 一条 `edit action=font` 命令 + 「需就近归并」清单，让「诊断」直接接得上「改写」；应用外壳不给模板（外壳字号本就密，硬拉梯级会破坏密度） |
 | `S14` 负外边距 | `margin` 取负即报：用于把两块内容硬拉近会破坏间距层级 |
 | `S13` 组件状态矩阵 | 有 `hover` 没 `focus` → warn（WCAG 2.4.7 AA）；组件间状态覆盖差 ≥2 → info；`active`/`disabled` 缺失不单独判 |
 | `S12` 响应式断点 | 同方向差 ≤3px → warn；`max-width: X` 与 `min-width: X` 并存 → warn；两方向各 ≥2 档 → info；767 配 768 的标准互补对不报 |
@@ -51,7 +51,7 @@
 
 报告带 `rulesRun`（实际跑了几条规则）与 `measured`（测了什么）。`score` 为 clean 但 `rulesRun: 0` 意味着什么都没测。
 
-与 `taste_check taste` 同一套语义，一个项目只需一份 `.design-intent.json`，有意偏离时写声明而不是跳过规则：
+与审美分同一套语义，一个项目只需一份 `.design-intent.json`，有意偏离时写声明而不是跳过规则：
 
 ```json
 { "allow": ["S9", "structure-heading-first"], "reason": "h5/h6 未做组件映射，有意收敛到正文大小" }
@@ -59,11 +59,11 @@
 
 `allow` 里的规则不计分、不进 `findings`，而是进 `metrics.exempted` 与报告的 `intent` 段。`ui` 从扫描根目录读，`svg` 从 `.svg` 文件所在目录读。
 
-**两个体检工具的分工**：`taste_check` 管审美、风格、文案；`layout_check` 管排版。两边都提到字号，结论口径一致（都是「最大字号 / 正文」比 1.6），且 `taste_check` 的对应项把更细的 `file:line` 明细指向 `layout_check`。
+**两份分的分工**：`review action=source` 一次给两份分——可读性（原 `layout_check` 的 S 码，管字体系统、行高、行长、对齐）与审美（原 `taste_check` 的 21 项指标，管风格、文案）。字号塌缩只由可读性的 `S1` 判，审美侧不再重复报同一条（旧版两个工具各报一次、口径还不一致）；审美 findings 的 `file:line` 仍指向具体源码位置。
 
 ## 渲染对比度：`ui` + `render=true`
 
-静态解析 CSS 遇到 `rgba()`、CSS 变量、渐变背景时算不出真实对比度，只能跳过。`layout_check action=ui root=page.html render=true width=760 height=420` 在真实像素上量。
+静态解析 CSS 遇到 `rgba()`、CSS 变量、渐变背景时算不出真实对比度，只能跳过。`review action=source root=page.html render=true width=760 height=420` 在真实像素上量。
 
 原理：同一页面渲两遍（A 正常；B 用 `*{color:transparent!important}` 把文字染透明，布局不变）→ A/B 差异大的像素是文字墨迹 → 连通域分组，域内最墨像素给文字色，同位置 B 渲染给真实背景 → 按文字色去重逐种配色报对比度。三条实现约束：不能取最小对比度像素（必然落在抗锯齿边缘）、不能按颜色聚类（边缘中间调自成一簇）、必须关 LCD 子像素渲染（彩边）。
 

@@ -1,4 +1,4 @@
-// test/layout-svg.test.mjs — layout_check action=svg（成品 SVG 文字几何体检）的发布前测试。
+// test/layout-svg.test.mjs — review action=svg（成品 SVG 文字几何体检）的发布前测试。
 //
 // 覆盖：
 //   1. 三个 fixture 的端到端结论（好海报 / 坏海报 / 居中卡片）；
@@ -8,9 +8,9 @@
 //   5. 工具层两条输入路径（内联标记 / cwd 下的 .svg 文件）与 render 文本；
 //   6. 确定性、输出无损 JSON、错误路径（缺画布尺寸 / 非 SVG / 空输入 / 文件不存在）。
 //
-// 为什么一半用例走工具层：svg.js 只是纯函数，真正的产品契约是 layout_check 的
+// 为什么一半用例走工具层：svg.js 只是纯函数，真正的产品契约是 review 的
 // execute → output.schema → render 链路（宿主会判 INVALID_TOOL_OUTPUT），
-// 所以关键样本都从 call("layout_check", { action: "svg" }) 拿结果。
+// 所以关键样本都从 call("review", { action: "svg" }) 拿结果。
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -52,8 +52,8 @@ const CENTER_CARD = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height=
   <text x="300" y="280" font-size="14" text-anchor="middle" fill="#E4002B">立即查看</text>
 </svg>`;
 
-const TOOL = "layout_check";
-const runTool = (input, opts) => call(TOOL, { action: "svg", input }, opts);
+const TOOL = "review";
+const runTool = (input, opts) => call(TOOL, { action: "svg", root: input }, opts);
 
 /** 某条规则的全部 finding（按 id 精确匹配，G0-* 不会被 "G0" 误伤）。 */
 const findingsOf = (report, rule) => report.findings.filter((item) => item.rule === rule);
@@ -82,9 +82,9 @@ test("svg: 好海报 —— clean 档、无 error、metrics 齐全（工具层�
 	assert.equal(value.metrics.backgroundPlates, 0, "好海报没有背景板（无图形）");
 	assert.equal(value.metrics.minFontPx, 20, "最小字号渲染后 20px（scale=1）");
 	assert.equal(value.metrics.scale, 1, "width=800/viewBox 800 → scale=1");
-	assert.ok(text.includes("layout_check [svg]"), "render 文本应含 layout_check [svg]");
+	assert.ok(text.includes("review [svg]"), "render 文本应含 review [svg]");
 	assert.ok(text.includes("no layout issues"), "无 finding 时 render 应说明干净");
-	assertLossless(value, "layout_check[svg] 输出");
+	assertLossless(value, "review[svg] 输出");
 });
 
 /* ------------------------------ 2. 端到端：坏海报 ------------------------------ */
@@ -100,7 +100,7 @@ test("svg: 坏海报 —— ≥60 分且 G1/G3/G6 均为 error（工具层内联
 	assert.ok(severitiesOf(value, "G5").includes("error"), "G5 溢出画布应命中 error");
 	assert.ok(severitiesOf(value, "G2").includes("warn"), "G2 字号档过多应命中 warn");
 	assert.deepEqual(value.metrics.fontSizes, [18, 28, 32, 36, 40, 44, 56, 72], "坏海报应有 8 种字号");
-	assert.ok(text.includes("layout_check [svg]"), "render 文本应含 layout_check [svg]");
+	assert.ok(text.includes("review [svg]"), "render 文本应含 review [svg]");
 	assert.ok(text.includes("error"), "render 文本应列出 error");
 });
 
@@ -357,13 +357,13 @@ test("svg: 缺 font-size 默认 16 并加 info；.svg 文件路径按 cwd 解析
 
 	const dir = tempDir(t, "layout-svg-file");
 	writeTree(dir, { "poster.svg": GOOD_POSTER });
-	const { value, text } = await call(TOOL, { action: "svg", input: "poster.svg" }, { cwd: dir });
+	const { value, text } = await call(TOOL, { action: "svg", root: "poster.svg" }, { cwd: dir });
 	assert.equal(value.target, "poster.svg", "文件输入 target 应为文件名");
 	assert.equal(value.mode, "svg", "文件输入 mode 仍为 svg");
 	const direct = auditSvg(GOOD_POSTER, { name: "poster.svg" });
 	assert.equal(value.score, direct.score, "文件路径与内联标记应得到同一结论");
 	assert.deepEqual(value.metrics.canvas, [800, 1200], "文件输入也应解析出画布");
-	assert.ok(text.includes("layout_check [svg]"), "文件输入的 render 文本应含 layout_check [svg]");
+	assert.ok(text.includes("review [svg]"), "文件输入的 render 文本应含 review [svg]");
 });
 
 /* ------------------------------ 14. 确定性与无损 ------------------------------ */
@@ -394,12 +394,12 @@ test("svg: 错误路径 —— 缺画布尺寸 / 非 SVG / 空输入 / 文件不
 	await rejects(() => auditSvg(""), /为空/, "空字符串应报错");
 	await rejects(() => auditSvg(null), /为空/, "非字符串应报错");
 
-	await rejects(() => call(TOOL, { action: "svg", input: "<div>hi</div>" }), /不是 SVG/, "工具层非 SVG 也应报错");
-	await rejects(() => call(TOOL, { action: "svg", input: "" }), /需要 input/, "工具层空输入应提示需要 input");
+	await rejects(() => call(TOOL, { action: "svg", root: "<div>hi</div>" }), /不是 SVG/, "工具层非 SVG 也应报错");
+	await rejects(() => call(TOOL, { action: "svg", root: "" }), /需要 root/, "工具层空输入应提示需要 root");
 
 	const dir = tempDir(t, "layout-svg-missing");
 	await rejects(
-		() => call(TOOL, { action: "svg", input: "nope.svg" }, { cwd: dir }),
+		() => call(TOOL, { action: "svg", root: "nope.svg" }, { cwd: dir }),
 		/读不到/,
 		"文件不存在应报读不到"
 	);

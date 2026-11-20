@@ -4,9 +4,9 @@
 
 ```
 dsh-visualkit/
-├── lib/                          20 个 .js，按职责分八组（分组，非目录）
+├── lib/                          21 个 .js，按职责分八组（分组，非目录）
 │   ├── 入口                      index.js：apply(ctx, config)，注册 5 个工具与系统提示段
-│   ├── 图标                      icondb.js 加载与检索打分 · svg.js 序列化与 checkIcon · emit.js 4 种 target · icon-render.js 9 种 style 预设
+│   ├── 图标                      icondb.js 加载与检索打分 · svg.js 序列化与 checkIcon · emit.js 4 种 target · icon-render.js 9 种 style 预设 · icon-grid.js 16 网格直线门禁（grid / linesOnly）
 │   ├── 形状校验                  morphcore.js 装载 morphicons IIFE，供 icon emit 验引擎级形状
 │   ├── 体检                      rules.js 规则表 · detect.js 判定 · taste.js 评分与返工指令 · taste-image.js 位图判据 · image-batch.js 截图批量（分布 / 离群 / 跨图一致性）
 │   ├── 风格                      style.js 8 皮肤 × 6 骨架 · shadow.js box-shadow 图元
@@ -42,7 +42,7 @@ dsh-visualkit/
 
 | 层 | 验什么 |
 |---|---|
-| 契约 | 5 工具注册/参数/必填/常驻 token 预算、档位与提示段、输出无损、错误消息可行动、确定性、相对路径按会话目录、零依赖与无外部程序守卫、包元数据完整性 |
+| 契约 | 5 工具注册/参数/必填/常驻 token 预算（不分档）、提示段、输出无损、错误消息可行动、确定性、相对路径按会话目录、零依赖与无外部程序守卫、包元数据完整性 |
 | 渲染 | 自解 PNG 看像素：透明底、缩放保比、中文真画得出、多尺寸与 ICO 帧宽；渲染对比度；HTML→PNG 尺寸；JPEG / WebP 尺寸解析 |
 | 图标/动效 | 2029 图标全量契约、9 种预设与正交维度、4 种出码约定、非法 size/strokeWidth、shadow/dash 图元、动效原语约束 |
 | 体检 | 21 条规则逐条命中与反例、三档 profile、声明豁免、位图判据、三套排版判据、字符宽度表与规则接线；语料类用例未配置本机语料时自动 skip |

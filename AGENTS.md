@@ -77,7 +77,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 
 | 内容 | 出处 |
 |---|---|
-| 安装、快速上手、工具总表、档位预算、配置键、边界 | `README.md` |
+| 安装、快速上手、工具总表、常驻预算、配置键、边界 | `README.md` |
 | 图标出码（9 种预设、正交维度、文字与渐变、`shapes`、阴影与虚线） | `docs/icon-emit.md` |
 | 风格 token、机制层与 `format=motion` 定位 | `docs/style-reference.md` |
 | AI 味 21 项指标、位图层判据、分数口径 | `docs/ai-look.md` |
@@ -116,5 +116,5 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 
 1. `npm test` —— 功能 + 打包边界（一次跑完）
 2. 若动了 `lib/`：连跑两次 `npm test` 确认没有不确定性
-3. 若动了工具签名：`test/contract.test.mjs` 的常驻预算会报数字；同步 README 的档位数字与 CHANGELOG 的破坏性说明
+3. 若动了工具签名：`test/contract.test.mjs` 的常驻预算会报数字；同步 README 的常驻数字与 CHANGELOG 的破坏性说明
 4. 若动了数据或许可：`THIRD_PARTY.md` 与 `README.md` 同步

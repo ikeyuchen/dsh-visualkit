@@ -71,9 +71,9 @@ const offenders = LIB_FILES.filter((f) => {
 if (offenders.length === 0) ok("除 render-html.js 外无外部进程");
 else bad(`这些文件引入了外部进程：${offenders.join(", ")}`);
 
-/* 5) 常驻预算：默认档 ≤2800，全量档 ≤3100（5 工具合并后收紧） */
+/* 5) 常驻预算：工具面固定 5 个、不再分档，单档 ≤3100 */
 const mod = await import("../lib/index.js");
-const measure = (profile) => {
+const measure = () => {
 	const defs = new Map();
 	let section = null;
 	mod.apply(
@@ -83,9 +83,9 @@ const measure = (profile) => {
 			// apply() 末尾会 ctx.effect(...) 注册清理，桩里必须给上，否则一调就抛
 			effect: () => () => {}
 		},
-		mod.Config({ toolsetProfile: profile })
+		mod.Config({})
 	);
-	// **数组项的嵌套属性说明也会发给模型**——漏算它会让这个检查比 cartract 测试宽松，
+	// **数组项的嵌套属性说明也会发给模型**——漏算它会让这个检查比契约测试宽松，
 	// 两个尺子量出两个数（实测 3352 vs 3612），那这个检查就成了安慰剂。
 	const nested = (prop) => {
 		const props = prop?.items?.properties;
@@ -97,17 +97,15 @@ const measure = (profile) => {
 		for (const p of Object.values(d.parameters.properties ?? {})) chars += (p.description ?? "").length + nested(p);
 	}
 	const text = typeof section?.text === "function" ? section.text({ scope: {} }) : "";
-	return { chars: chars + (text?.length ?? 0), tools: defs.size, dispose: section?.dispose };
+	return { chars: chars + (text?.length ?? 0), tools: defs.size };
 };
-const standard = measure("standard");
-const all = measure("all");
-if (standard.chars <= 2800) ok(`默认档常驻 ${standard.chars}/2800（${standard.tools} 工具）`);
-else bad(`默认档常驻 ${standard.chars} 超过 2800 —— 精简描述，别让每个请求都背说明`);
-if (all.chars <= 3100) ok(`全量档常驻 ${all.chars}/3100（${all.tools} 工具）`);
-else bad(`全量档常驻 ${all.chars} 超过 3100`);
+const budget = measure();
+if (budget.chars <= 3100) ok(`常驻 ${budget.chars}/3100（${budget.tools} 工具，不分档）`);
+else bad(`常驻 ${budget.chars} 超过 3100 —— 精简描述，别让每个请求都背说明`);
 
 /* 6) 包清单：必需文件在、开发期文件不在 */
 const REQUIRED = ["lib/index.js", "lib/html-context.js", "lib/css-rewrite.js", "lib/image-normalize.js",
+	"lib/icon-grid.js", "lib/image-batch.js",
 	"data/lucide-icons.json", "data/packs/tabler.icons.json", "vendor/resvg", "cordis.patch.yml", "icon.svg",
 	"locale/zh.json", "locale/en.json", "README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY.md"];
 const missing = REQUIRED.filter((f) => existsSync(join(REPO, f)) === false);

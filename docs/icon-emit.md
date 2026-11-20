@@ -61,6 +61,44 @@
 
 不传 `stops` 时走 `color`/`color2` 两色路径，末色可自动推导；传了就以它为准，颜色不再限制 hex。没有 `spreadMethod`：渐变向量总铺满整个 24 网格盒子，一次循环覆盖全部；条纹用多停靠点加同偏移锐变更精确。
 
+## TUI 16 网格：`grid` 与 `linesOnly`
+
+终端界面（TUI）的图标体系通常不是 24 网格圆头描边，而是 **16 网格 + 1px 直线 + 45° 斜线 + butt/miter**：像素对齐，缩到 16px 也不发虚。两个参数让手绘图标守这套规矩：
+
+```text
+icon emit path="M2.5 4.5 6 8l-3.5 3.5M9 11.5h3.5" grid=16 linesOnly=true target=raw
+```
+
+- `grid=16`：**只对手绘 path 生效**——出码时把 `viewBox="0 0 24 24"` 换成 `0 0 16 16`，坐标不缩放（16 网格的 1 就是 1px）。库图标是 24 网格，传了也不会改，只会在 notes 里说明。
+- `linesOnly=true`：出码前的硬门禁，不合规直接报错、不产半成品。四条判据：
+  - 只允许 `M/H/V/L/Z`（`C/S/Q/T/A` 一律拒，曲线在 16px 下必糊）；
+  - 斜线必须 `|dx| == |dy|`（45°）；
+  - 坐标落在 0.5 网格上（半像素对齐）；
+  - 留白 ≥1.5 单位、视觉中心偏差 ≤0.5（16 网格；24 网格是留白 2、中心 1）。
+
+报错会把每条违规点名，例如：
+
+```text
+power：
+grid=16 的直线约束没通过（1 处）：
+1. 视觉中心偏了：中心点 (4.25, 8.00)，离画布中心超过 0.5
+   要么改正这些点，要么去掉 linesOnly 当普通图标出码（24 网格会缩糊，不推荐）。
+```
+
+## 整套出码：`path` 给图标集，`find set=` 先查项目词库
+
+手绘一整套图标时不用一枚枚调：
+
+```text
+icon emit path="tui-icons.json" grid=16 linesOnly=true target=raw   → 一次出整套，code 以【name】分节
+icon emit path="logo.svg"                                          → 取 <path d> 合成一枚（名字取文件名）
+icon find query="终端" set="tui-icons.json"                        → 项目图标集排最前，再用 lucide/tabler 补齐
+```
+
+图标集格式是数组或 `{ "icons": [...] }`，每项取 `name`（或 `id`）+ `d`（或 `path`）+ 可选 `keywords` / `aliases` / `tags`（`find` 用它们匹配）。批量时 `outPath` 会被拒绝——逐枚写盘会互相覆盖；`code` 字段里是拼好的多段 SVG，自行按 `items[].filename` 落盘。
+
+`find set=` 返回的项目图标带 `pack: "set"` 与 `hasPath: true`，报告里写「先查项目图标集 xxx」——模型会优先用项目自带的字形，而不是从 8331 个通用图标里挑一个近似的。
+
 ## 自绘、`shapes` 与深度图元
 
 `path` 参数直接吃原始 SVG path 数据（24 网格坐标）：`icon emit path="M12 2 L22 12 L12 22 L2 12 Z" paint=fill color="#E8620C"`。`shapes` 的每一层也可以只给 `path`（此时不需要 `name`）：

@@ -70,7 +70,7 @@ icon find query="搜索" limit=5          → 返回图标名、别名与可选�
 icon emit name="search" target="raw"    → 返回可直接粘贴的 SVG 标记
 ```
 
-`target` 取 `raw` 时输出裸 SVG；`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。9 种视觉预设与逐项参数见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)。
+`target` 取 `raw` 时输出裸 SVG；`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` 时一次出整套，`find set="icons.json"` 先查项目自带词库。9 种视觉预设与逐项参数见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)。
 
 ### 2. 定一套风格规格
 
@@ -147,23 +147,16 @@ review action="image" root="shots/"
 
 读不了的图只跳过并点名，不中断整批；批量仍是位图口径，字号体系 / 间距网格 / 图标成套性要看源码。
 
-## 按需加载：`toolsetProfile`
+## 工具面固定，不占额外上下文
 
-低频工具默认不进上下文，默认 `standard` 装 4 个高频工具：
+5 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`、`tidy`、`style`，顺序固定。
 
-| 档位 | 工具 | 常驻 |
-|---|---|---|
-| `minimal` | icon, render | **1835 字符 ≈ 459 token** |
-| `standard`（默认） | + review, tidy | **2753 字符 ≈ 688 token** |
-| `all` | + style | 3016 字符 ≈ 754 token |
-
-非法档位值报错，不静默回落；提示段只列当前 scope 真看得到的工具。
+常驻开销合计 **3100 字符 ≈ 775 token**（5 个工具描述 + 全部参数说明 + 提示段），由 `npm run release:check` 卡上限，超了就不能发版。
 
 ## 配置
 
 | 键 | 默认 | 说明 |
 |---|---|---|
-| `toolsetProfile` | `"standard"` | 工具档位：`minimal` / `standard` / `all` |
 | `findLimit` | `12` | icon find 默认条数 |
 | `iconPacks` | `["tabler"]` | 装载的可选图标包（lucide 始终内置） |
 | `browserPath` | `""` | `action=html` 用的浏览器路径（空 = 自动探测） |

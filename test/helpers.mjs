@@ -61,10 +61,8 @@ export async function toolRegistry(opts = {}) {
 	const key = `${opts.cwd ? resolve(opts.cwd) : ""}|${JSON.stringify(opts.config ?? {})}`;
 	if (registries.has(key)) return registries.get(key);
 	const { apply, Config } = await import("../lib/index.js");
-	// 契约/行为测试默认跑**全量工具集**（all），这样能覆盖所有工具而不必每个
-	// 用例都传 toolsetProfile。档位分级本身由 contract.test.mjs 单独验。
-	// 生产默认是 standard（只装 4 个高频工具）——那是常驻 token 的默认值，不是测试口径。
-	const effectiveConfig = { toolsetProfile: "all", ...(opts.config ?? {}) };
+	// 工具面固定 5 个，不再有档位：任何配置都装全部。
+	const effectiveConfig = { ...(opts.config ?? {}) };
 	const defs = new Map();
 	let section = null;
 	const ctx = {

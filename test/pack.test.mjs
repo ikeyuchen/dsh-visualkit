@@ -28,6 +28,8 @@ const REQUIRED = [
 	"lib/style.js",
 	"lib/render.js",
 	"lib/render-html.js",
+	"lib/icon-grid.js",
+	"lib/image-batch.js",
 	"lib/layouts/index.js",
 	"lib/layouts/common.js",
 	"lib/layouts/png.js",
@@ -209,20 +211,13 @@ test("拆包后的副本能独立工作（不靠工作区里的任何东西）",
 		get: () => undefined,
 		logger: { warn() {} }
 	};
-	// 默认配置（不传 toolsetProfile）→ standard 档，只装 4 个高频工具。
-	// 这条同时验证「生产默认是精简的」——低频工具不默认占上下文。
+	// 工具面固定 5 个：拆包后一次装配就应拿到全部（不再有档位）
 	mod.apply(ctx, mod.Config({}));
-	assert.deepEqual([...defs.keys()], ["icon", "render", "review", "tidy"], "默认档位应是 standard（4 工具）");
-	assert.equal(section.text({ scope: {} }).includes("style"), false, "未注册的工具不应该出现在提示段里");
-	assert.ok(section.text({ scope: {} }).includes("review"), "已注册的工具应出现在提示段里");
-	// 全量档位能拿到全部 5 个（含低频工具 style）
-	const allDefs = new Map();
-	mod.apply(
-		{ ...ctx, tools: { register: (def) => allDefs.set(def.name, def), get: (name) => allDefs.get(name) } },
-		mod.Config({ toolsetProfile: "all" })
-	);
-	assert.equal(allDefs.size, 5, "all 档位应装全 5 个工具");
-	assert.ok(allDefs.has("style"), "all 档位应含 style");
+	assert.deepEqual([...defs.keys()], ["icon", "render", "review", "tidy", "style"], "拆包后应装全 5 个工具");
+	for (const name of ["icon", "render", "review", "tidy", "style"]) {
+		assert.ok(section.text({ scope: {} }).includes(name), `提示段应提到 ${name}`);
+	}
+	const allDefs = defs;
 
 	// 纯数据类工具直接跑
 	const found = await defs.get("icon").execute({ action: "find", query: "菜单" }, {});

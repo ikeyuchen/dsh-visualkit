@@ -77,41 +77,20 @@ test("参数契约：每个参数都有类型与说明，枚举非空，required
 	assert.deepEqual(defs.get("style").parameters.required, ["skin"]);
 });
 
-test("toolsetProfile：按档位只注册需要的工具，提示段跟着变", async () => {
-	const minimal = await toolRegistry({ config: { toolsetProfile: "minimal" } });
-	assert.deepEqual([...minimal.defs.keys()], ["icon", "render"], "minimal 只装出码 + 渲染两个");
-
-	// 再紧凑的档位也必须能跑核心循环——否则“省 token”就是省的可用性
-	const found = await minimal.defs.get("icon").execute({ action: "find", query: "菜单" }, {});
-	assert.ok(found.results.length > 0, "minimal 档位仍应能搜图标");
-
-	const standard = await toolRegistry({ config: { toolsetProfile: "standard" } });
-	assert.deepEqual([...standard.defs.keys()], ["icon", "render", "review", "tidy"], "standard 加审查 + 改写");
-
-	const all = await toolRegistry({ config: { toolsetProfile: "all" } });
-	assert.equal(all.defs.size, 5, "all 装全部（多一个 style）");
-
-	// 提示段只能提到当前 scope 看得到的工具（否则会指向不存在的东西）
-	for (const reg of [minimal, standard, all]) {
-		const text = reg.section.text({ scope: {} });
-		for (const name of reg.defs.keys()) assert.ok(text.includes(name), `提示段应提到已注册的 ${name}`);
-	}
-	assert.equal(minimal.section.text({ scope: {} }).includes("review"), false, "minimal 档位提示段不应提 review");
+test("工具面固定 5 个：不做档位，任何配置都装全部", async () => {
+	// 档位让“省 token”变成“省的可用性”：实测 review/style 被关掉后没人主动打开。
+	// 现在固定 5 个，配置里也没有 toolsetProfile 这个键。
+	const reg = await toolRegistry();
+	assert.deepEqual([...reg.defs.keys()], TOOL_NAMES, "注册顺序与提示段一致");
+	assert.equal(reg.defs.size, 5);
+	assert.equal(reg.config.toolsetProfile, undefined, "档位键已移除");
+	const text = reg.section.text({ scope: {} });
+	for (const name of TOOL_NAMES) assert.ok(text.includes(name), `提示段应提到 ${name}`);
 });
 
-test("toolsetProfile：非法值响亮报错，不静默回落", async () => {
-	await assert.rejects(
-		() => toolRegistry({ config: { toolsetProfile: "tiny" } }),
-		/toolsetProfile must be one of/,
-		"未知档位必须报错（静默回落会让用户以为工具坏了）"
-	);
-});
-
-test("常驻预算：默认档 ≤ 2800，全量档 ≤ 3100（每请求都算钱）", async () => {
-	// 两个档位分开算：正常会话付的是 standard（默认值），all 是显式开启的加量。
-	// 精简到 5 个工具后，默认档应是旧 6 工具的一半左右；阈值卡住“别又长回去”。
-	const standardBudget = await toolRegistry({ config: { toolsetProfile: "standard" } });
-	const allBudget = await toolRegistry({ config: { toolsetProfile: "all" } });
+test("常驻预算：5 个工具合计 ≤ 3100 字符（每请求都算钱）", async () => {
+	// 档位删掉后只有一份常驻预算；阈值卡住“别又长回去”。
+	const budgetReg = await toolRegistry();
 	const budgetOf = ({ defs, section }) => {
 		const nestedDescChars = (prop) => {
 			const props = prop?.items?.properties;
@@ -128,11 +107,9 @@ test("常驻预算：默认档 ≤ 2800，全量档 ≤ 3100（每请求都算�
 		}
 		return chars + section.text({ scope: {} }).length;
 	};
-	const standardChars = budgetOf(standardBudget);
-	const allChars = budgetOf(allBudget);
-	assert.ok(standardChars <= 2800, `默认档常驻字符 ${standardChars} 超过 2800（最常付的那份）`);
-	assert.ok(allChars <= 3100, `全量档常驻字符 ${allChars} 超过 3100`);
-	assert.ok(standardChars >= 800, `默认档常驻字符 ${standardChars} 过少：工具说明可能丢了关键信息`);
+	const chars = budgetOf(budgetReg);
+	assert.ok(chars <= 3100, `常驻字符 ${chars} 超过 3100`);
+	assert.ok(chars >= 800, `常驻字符 ${chars} 过少：工具说明可能丢了关键信息`);
 });
 
 test("提示段：覆盖全部工具名、可被 scope 隐藏、无过时命名", async () => {
@@ -176,7 +153,7 @@ test("Config：默认值稳定，非法值拒收", async () => {
 	assert.equal(config.findLimit, 12);
 	assert.equal(config.browserPath, "");
 	assert.deepEqual(config.iconPacks, ["tabler"]);
-	assert.equal(config.toolsetProfile, "standard");
+	assert.equal(config.findLimit, 12);
 	assert.throws(() => Config({ findLimit: 0 }), /1|greater|min/i, "findLimit 下限应为 1");
 	assert.throws(() => Config({ findLimit: "abc" }), undefined, "findLimit 非数字应收敛拒绝");
 });

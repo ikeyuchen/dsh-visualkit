@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-import { CAN_RENDER, REPO, call, inkBox, opaqueRatio, pngOf, rejects, tempDir } from "./helpers.mjs";
+import { CAN_RENDER, REPO, call, inkBox, opaqueRatio, pngOf, rejects, tempDir, writeTree } from "./helpers.mjs";
 import { emit, STYLES as STYLES_LIST, TARGETS } from "../lib/emit.js";
 import { renderSvg as renderToPng } from "../lib/render.js";
 
@@ -496,4 +496,64 @@ test("emit 渐变：尾注与渐变一致（不再写 fill=none + currentColor�
 	assert.match(text, /渐变图标/, "渐变要说明是 linearGradient 引用");
 	assert.match(text, /url\(#/, "要提到字形走 url(#…)");
 	assert.equal(/fill=none \+ currentColor/.test(text), false, "渐变图标不该再说「fill=none + currentColor」");
+});
+/* --------------------------- TUI 16 网格与项目图标集 --------------------------- */
+
+test("grid=16：手绘 path 用 16 网格出码，库图标仍 24 网格并说明", async () => {
+	const hand = await call("icon", { action: "emit", path: "M2 14V2h12v12H2", grid: "16", linesOnly: true, target: "raw" });
+	assert.match(hand.value.code, /viewBox="0 0 16 16"/, "手绘 16 网格应换成 16 viewBox");
+	assert.equal(hand.value.grid, 16);
+	assert.match(hand.text, /16 网格/, `标题应标 16 网格：${hand.text.split("\n")[0]}`);
+	// 库图标是 24 网格：不能改 viewBox，否则落在半像素
+	const lib = await call("icon", { action: "emit", name: "menu", grid: "16", target: "raw" });
+	assert.match(lib.value.code, /viewBox="0 0 24 24"/, "库图标不得被改成 16 网格");
+	assert.ok(lib.value.notes.some((n) => n.includes("只对手绘")), "应说明 grid=16 只对手绘生效");
+});
+
+test("linesOnly：曲线与非 45° 斜线直接报错，不产出半成品", async () => {
+	await rejects(
+		() => call("icon", { action: "emit", path: "M2 2a4 4 0 0 1 8 0", grid: "16", linesOnly: true, target: "raw" }),
+		/直线约束|曲线|圆弧/,
+		"含圆弧应被拒"
+	);
+	await rejects(
+		() => call("icon", { action: "emit", path: "M2 2L8 12", grid: "16", linesOnly: true, target: "raw" }),
+		/45°/,
+		"6×10 的斜线不是 45°"
+	);
+});
+
+test("批量出码：path 传 .json 图标集，逐枚出码且不写盘", async (t) => {
+	const dir = tempDir(t, "icon-set");
+	const set = join(dir, "tui.json");
+	writeTree(dir, {
+		"tui.json": JSON.stringify([
+			{ name: "term", d: "M2.5 4.5 6 8l-3.5 3.5M9 11.5h3.5", keywords: ["终端"] },
+			{ name: "power", d: "M3 8h10M8 3v10", keywords: ["电源"] }
+		])
+	});
+	const { value, text } = await call("icon", { action: "emit", path: set, grid: "16", linesOnly: true, target: "raw" });
+	assert.equal(value.count, 2, "两枚图标应各出一份码");
+	assert.deepEqual(value.items.map((one) => one.name), ["term", "power"]);
+	assert.match(text, /【term】/, "批量文本应按名字分节");
+	assert.equal((value.code.match(/viewBox="0 0 16 16"/g) ?? []).length, 2, "两枚都应是 16 网格");
+	await rejects(
+		() => call("icon", { action: "emit", path: set, grid: "16", linesOnly: true, target: "raw", outPath: join(dir, "out.svg") }),
+		/outPath/,
+		"批量不接受 outPath"
+	);
+});
+
+test("find set=：项目图标集排前面，通用图标集补齐", async (t) => {
+	const dir = tempDir(t, "icon-find-set");
+	const set = join(dir, "mine.json");
+	writeTree(dir, {
+		"mine.json": JSON.stringify([{ name: "term", d: "M2 2h12v12H2z", keywords: ["终端", "terminal"] }])
+	});
+	const { value, text } = await call("icon", { action: "find", query: "终端", set, limit: 4 });
+	assert.equal(value.results[0].name, "term", `项目图标集应排第一：${value.results.map((r) => r.name).join(",")}`);
+	assert.equal(value.results[0].pack, "set");
+	assert.equal(value.results[0].hasPath, true);
+	assert.equal(value.set, "mine.json");
+	assert.match(text, /先查项目图标集 mine\.json/, "文本应说明先查了项目图标集");
 });

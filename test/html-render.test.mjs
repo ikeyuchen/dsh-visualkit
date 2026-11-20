@@ -28,7 +28,7 @@ test("html 渲染：探测不到浏览器时必须报错并给下一步（不静
 	const err = missingBrowserError();
 	assert.match(err.message, /Edge|Chrome|Chromium/);
 	assert.match(err.message, /browserPath/);
-	assert.match(err.message, /action=render/);
+	assert.match(err.message, /render action=svg/);
 	const scratch = mkdtempSync(join(tmpdir(), "dsh-no-browser-"));
 	assert.throws(
 		() => renderHtml({ html: PAGE, out: join(scratch, "x.png"), browserPath: join(scratch, "nope.exe") }),

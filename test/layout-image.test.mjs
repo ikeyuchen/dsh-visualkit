@@ -281,7 +281,7 @@ test("image: P7 固定 info，文案声明无 OCR 的能力边界", { skip }, as
 		assert.equal(p7[0].severity, "info", `${name}: P7 只能是 info`);
 		assert.equal(
 			p7[0].message,
-			"本模式不做文字/对比度检测（无 OCR），排版文字问题请用 action=ui / action=svg",
+			"本模式不做文字/对比度检测（无 OCR），排版文字问题请用 action=source / action=svg",
 			`${name}: P7 文案要保持约定`
 		);
 		assert.ok(p7[0].fix.length > 0, `${name}: P7 必须给可行动修法`);

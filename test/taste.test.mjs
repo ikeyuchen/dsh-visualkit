@@ -228,6 +228,22 @@ test("声明式豁免：.design-intent.json 的 allow 让规则退出 actions �
 	assert.ok(value.aesthetic.score < baseline.aesthetic.score, "豁免后分数应低于未声明时");
 });
 
+test("文本渲染：审美判据按自己的字段渲染（file/line/evidence），不出现 undefined", async (t) => {
+	// 两份报告字段不同：排版判据是 severity/where/message，审美判据是 file/line/evidence。
+	// 渲染层曾统一按前者读，审美每条都打成「[undefined] emoji-icon undefined」——
+	// 模型看到的是空判据，等于白跑一次体检。
+	const dir = writeTree(tempDir(t, "review-text-shape"), {
+		"app.css": ".card { padding: 13px; backdrop-filter: blur(12px); }\n",
+		"index.html": '<p style="font-size:11px">🟢 运行中</p>\n'
+	});
+	const { text } = await call("review", { action: "source", root: dir });
+	assert.ok(!text.includes("undefined"), `文本里不得出现 undefined：${text.slice(0, 400)}`);
+	assert.match(text, /\[taste\] emoji-icon @[\w.\-]+\.\w+:\d+ emoji/, "审美条目要标 [taste] 并指到 file:line");
+	assert.ok(!/\[taste\][^\n]*（修完这条/.test(text), "审美分是加权比值，逐条算不出分数预期，不要编");
+});
+
+/* ------------------------------ 坏声明 ------------------------------ */
+
 test("坏声明不致命：非法 JSON / allow 写成字符串 / 未知 rule id / 混入非字符串只被忽略", async (t) => {
 	const bodies = {
 		非法JSON: "{ allow: ['emoji-icon'] }",

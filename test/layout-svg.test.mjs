@@ -83,7 +83,7 @@ test("svg: 好海报 —— clean 档、无 error、metrics 齐全（工具层�
 	assert.equal(value.metrics.minFontPx, 20, "最小字号渲染后 20px（scale=1）");
 	assert.equal(value.metrics.scale, 1, "width=800/viewBox 800 → scale=1");
 	assert.ok(text.includes("review [svg]"), "render 文本应含 review [svg]");
-	assert.ok(text.includes("no layout issues"), "无 finding 时 render 应说明干净");
+	assert.ok(text.includes("no issues"), "无 finding 时 render 应说明干净");
 	assertLossless(value, "review[svg] 输出");
 });
 

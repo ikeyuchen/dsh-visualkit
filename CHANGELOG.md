@@ -2,6 +2,17 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.0-beta.2] — 2026-11-20
+
+装机后第一次实测暴露出来的都是「看得见但不该看见」的渲染问题，判据本身没动。
+
+### Fixed
+
+- `review` 的审美条目不再渲染成 `[undefined] emoji-icon undefined`：两份报告的字段不同（排版是 `severity`/`where`/`message`，审美是 `file`/`line`/`evidence`），渲染层以前统一按前者读，审美每条都是空的。现在审美条目标 `[taste]` 并指向 `file:line`，也不再编逐条分数预期——审美分是加权比值，不是逐条扣分。
+- 分数行补上口径：`100/100 (bad，扣分制越低越好)`。此前只写 `100/100 (bad)`，读起来像「满分且差评」。
+- 空报告文案从 `no layout issues` 改为 `no issues`：审美块没有 layout 可言。
+- 清理残留的旧动作名：`action=ui 需要 root` → `review action=source 需要 root`；位图体检的边界说明 `action=ui` → `action=source`；`render-html` 的「改用 action=render 处理 SVG」→ 「改用 render action=svg」。
+
 ## [0.1.0-beta.1] — 2026-11-19
 
 工具面从 8 个收到 5 个：按「看见（render）/ 判（review）/ 改（edit）」重组，生成侧只留 icon 与 style。上一版的工具名、参数与动作全部作废，脚本里调用过旧工具的要按下面迁移。

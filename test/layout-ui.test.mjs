@@ -1,4 +1,4 @@
-// test/layout-ui.test.mjs — review action=ui（UI 源码排版体检）的发布前功能测试。
+// test/layout-ui.test.mjs — review action=source（UI 源码排版体检）的发布前功能测试。
 //
 // 覆盖：S1–S9 每条规则的命中与「不该命中」反例、干净/坏样本的分档、单文件 root、
 // 空目录与跳过目录、确定性与输出字段、错误路径。一半以上用例走工具层
@@ -758,7 +758,7 @@ test("错误路径：root 不存在/为空都抛人话错误（中英文按层�
 	const missing = join(dir, "nope");
 	await rejects(() => auditSource(missing), /不存在|路径/, "auditSource 单测层：缺路径应抛中文错误");
 	await rejects(() => call("review", { ...UI_CALL, root: missing }), /not found|不存在/i, "工具层：缺路径应抛可读错误");
-	await rejects(() => call("review", { action: "source" }), /root/, "工具层：action=ui 缺 root 应报错");
+	await rejects(() => call("review", { action: "source" }), /root/, "工具层：action=source 缺 root 应报错");
 	await rejects(() => call("review", { ...UI_CALL, root: "   " }), /root/, "工具层：root 全空白应报错");
 });
 

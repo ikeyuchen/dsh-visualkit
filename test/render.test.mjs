@@ -160,3 +160,16 @@ test("render: 相对路径按会话目录解析（不是进程 cwd）", { skip }
 	const inline = await call("render", { action: "svg", svg: SOLID("#333", 8, 8), out: "out/inline.png" }, { cwd: dir });
 	assert.equal(inline.value.width, 8);
 });
+
+test("文本汇报：不足 1KB 按字节报，不写成 0 KB", async (t) => {
+	const dir = tempDir(t, "bytes");
+	const out = join(dir, "a.png");
+	const { value, text } = await call("render", {
+		action: "svg",
+		svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20"/></svg>',
+		out
+	});
+	assert.ok(value.bytes < 1024, `这是一张小图（${value.bytes} B），正好覆盖「四舍五入成 0 KB」的场景`);
+	assert.match(text, /\d+ B\)/, `小图要按字节报：${text}`);
+	assert.equal(text.includes("0 KB"), false, "不能把 252 字节报成 0 KB");
+});

@@ -447,3 +447,16 @@ test("目录批量：目录里没有图时报错清晰（不是静默返回 0 �
 	writeTree(dir, { "readme.txt": "no images here" });
 	await rejects(() => call("review", { action: "image", root: dir }), /目录里没有 PNG\/JPEG\/WebP/, "空目录");
 });
+
+/* --------------------- 能力边界提示要指向具体文件，而不是 @undefined --------------------- */
+
+test("P7 能力边界：finding 带 where，文本不出现 @undefined", async (t) => {
+	const dir = tempDir(t, "p7-where");
+	const file = join(dir, "shot.png");
+	await renderSvg({ svg: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#ffffff"/></svg>', png: file });
+	const { value, text } = await call("review", { action: "image", root: file });
+	const p7 = value.findings.find((f) => f.rule === "P7");
+	assert.ok(p7 !== undefined, "P7 应始终存在（声明能力边界）");
+	assert.equal(p7.where, "shot.png", `where 应是文件名，实际 ${p7.where}`);
+	assert.equal(/@undefined/.test(text), false, "报告里不该出现 @undefined");
+});

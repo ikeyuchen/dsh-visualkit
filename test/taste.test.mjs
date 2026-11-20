@@ -460,3 +460,69 @@ test("单文件 root：同目录的 .design-intent.json 豁免生效", async (t)
 	assert.ok(value.aesthetic.exempted.includes("emoji-icon"), "声明应被采纳");
 	assert.ok(!value.aesthetic.actions.some((item) => item.rule === "emoji-icon"), "被豁免规则不应计分");
 });
+
+/* ------------------------ emoji 口径：VS16 不拆成两个 ------------------------ */
+
+// ✏️ = U+270F + U+FE0F。以前 EMOJI_RE 把 FE0F 当独立命中的字符，
+// 一个 ✏️ 在报告里被数成两个（tidy 的 text:scan 种数也跟着对不上）。
+test("emoji 口径：✏️（基字符 + VS16）只算一个 emoji", async (t) => {
+	const dir = tempDir(t, "emoji-vs16");
+	writeTree(dir, { "index.html": '<html lang="zh-CN"><body><button>导出 ✏️</button></body></html>' });
+	const { value, text } = await call("review", { action: "source", root: dir });
+	const emoji = value.aesthetic.actions.find((a) => a.rule === "emoji-icon");
+	assert.ok(emoji !== undefined, `应命中 emoji-icon，实际 ${value.aesthetic.actions.map((a) => a.rule)}`);
+	assert.equal(emoji.count, 1, `一个 ✏️ 只能算 1 个，实际 ${emoji.count}`);
+	assert.equal(emoji.note, "emoji 1 个", `说明里应写 1 个：${emoji.note}`);
+	// 单独的 VS16 不能作为一条 finding 的字符出现
+	assert.equal(/emoji "\uFE0F"/.test(text), false, "VS16 不能被单独当成一个 emoji 报出来");
+});/* ------------------------ 未覆盖风格：比例间距与面包屑不误报 ------------------------ */
+
+// 密集界面（TUI 一类）用 em 做等比间距：0.85em 跟字号一起缩放，
+// 折成 13.6px 再判「是否落在 4px 网格」没有意义。以前 TUI 项目 6/15 处被报离网。
+test("spacing-offgrid：em 等比间距不按 px 网格判，只在说明里计数", async (t) => {
+	const dir = tempDir(t, "spacing-em");
+	writeTree(dir, {
+		"app.css": [
+			".dense { margin: 0.85em 0 0.4em; padding-left: 1.4em; padding-right: 13px; }",
+			".dense .row { margin-bottom: 0.15em; }"
+		].join("\n")
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	const offgrid = value.aesthetic.findings.filter((f) => f.rule === "spacing-offgrid");
+	assert.deepEqual(offgrid.map((f) => f.evidence), ["padding-right:13px"], `只有 px 那处该报，实际 ${JSON.stringify(offgrid.map((f) => f.evidence))}`);
+	const metric = value.aesthetic.actions.find((m) => m.rule === "spacing-offgrid");
+	assert.match(metric.note, /em 等比间距不参与判定/, `说明里要讲清跳过了什么：${metric.note}`);
+});
+
+// `›` 是面包屑的分隔符（“设置 › 权限预设”），不是按钮的 CTA 后缀。
+test("ai-copy：面包屑的 › 不算箭头 CTA，→ 仍然算", async (t) => {
+	const dir = tempDir(t, "ai-copy-breadcrumb");
+	writeTree(dir, {
+		"Panel.tsx": [
+			"export const Panel = () => (",
+			'  <div>',
+			'    <p>可在「设置 › 权限预设」里撤回</p>',
+			'    <button>立即开始 →</button>',
+			'  </div>',
+			");"
+		].join("\n")
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	const hits = value.aesthetic.findings.filter((f) => f.rule === "ai-copy");
+	assert.ok(hits.length >= 1, "按钮那处仍要命中");
+	assert.ok(hits.some((h) => /→/.test(h.evidence)), "箭头 CTA 要报");
+	assert.equal(hits.some((h) => /›/.test(h.evidence)), false, `面包屑的 › 不该报：${JSON.stringify(hits.map((h) => h.evidence))}`);
+});
+
+// 只认 allow 的声明文件不该被静默忽略：别的 schema 要明说「本次没有应用豁免」。
+test("声明文件 schema 不匹配时明说没有应用豁免", async (t) => {
+	const dir = tempDir(t, "intent-schema");
+	writeTree(dir, {
+		".design-intent.json": JSON.stringify({ intentional: [{ rule: "layout/S1-font-tiers", what: "1.41× 阶梯", why: "TUI 密排" }] }),
+		"App.tsx": "export const App = () => <button>🚀 启动</button>;"
+	});
+	const { value, text } = await call("review", { action: "source", root: dir });
+	assert.deepEqual(value.aesthetic.intent.unknownKeys, ["intentional"]);
+	assert.match(text, /⚠ 声明文件里有 intentional[\s\S]*本次没有应用任何豁免/);
+	assert.ok(value.aesthetic.findings.some((f) => f.rule === "emoji-icon"), "没声明成功就该照常报问题");
+});

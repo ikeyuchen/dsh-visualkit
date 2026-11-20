@@ -8,6 +8,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { KIND, kindAt, locate, locateClass, rewriteByContext, scanHtml } from "../lib/html-context.js";
+import { join } from "node:path";
+
+import { call, rejects, tempDir, writeTree } from "./helpers.mjs";
 
 const SRC =
 	'<div title="搜索 🔍 内容" data-a="a > b" data-c=\'x>y\'>正文 🔍 一段</div>' +
@@ -143,3 +146,54 @@ test("边界：没有命中、空 find、自闭合标签、未闭合标签都不
 	assert.equal(rewriteByContext({ source: "<img alt=\"🔍\"/>", find: "🔍", replace: "<svg/>" }).refused.length, 1);
 	assert.doesNotThrow(() => scanHtml("<div><p>未闭合"));
 });
+
+/* --------------------- 工具层：tidy action=text 的三种新行为 --------------------- */
+
+// ① 计数口径：文本节点与属性值分开报。以前把两类加在一起，一个只有 2 处真问题的页面
+//    报成「52 处」；模型会去改属性里的引号（改了无效，甚至弄坏页面）。
+test("工具层：text:scan 只把文本节点算进主计数，属性里的引号单独说明", async (t) => {
+	const dir = tempDir(t, "tidy-quote-scan");
+	const file = join(dir, "index.html");
+	writeTree(dir, { "index.html": '<p title="a">他说"同心"</p><i data-x=\'b\'></i>' });
+	const { value, text } = await call("tidy", { action: "text", kind: "straight-quote", root: file });
+	assert.equal(value.textTotal, 2, `文本节点里应只数 2 处，实际 ${value.textTotal}`);
+	assert.ok(value.total > value.textTotal, "属性里的引号可以计入 total，但必须与 textTotal 分开");
+	assert.match(text, /文本节点里 2 处/);
+	assert.match(text, /另有 \d+ 处在属性值\/脚本\/注释里/, `要说明剩下那些在哪里：${text}`);
+});
+
+// ② 映射全不匹配：pair 从别的页面抄来是常见操作，静默「改 0 处」会让模型以为已处理。
+test("工具层：pairs 一条都不匹配时报错并列出缺的原文（不静默 0 处）", async (t) => {
+	const dir = tempDir(t, "tidy-unmapped");
+	const file = join(dir, "index.html");
+	writeTree(dir, { "index.html": "<p>今天天气不错</p>" });
+	const error = await rejects(
+		() => call("tidy", { action: "text", root: file, pairs: '"旧文案"=>"新文案"' }),
+		/映射一条都没匹配上[\s\S]*旧文案/,
+		"全不匹配"
+	);
+	assert.match(error.message, /action=text kind=/, "报错要给出定位下一步（先看清实际有什么）");
+	// 部分匹配时不报错，只把没找到的列出来
+	const partial = await call("tidy", { action: "text", root: file, pairs: '今天=>今日\n不存在的词=>X', out: join(dir, "out.html") });
+	assert.equal(partial.value.changes.length, 1);
+	assert.deepEqual(partial.value.unmatched, ["不存在的词"]);
+	assert.match(partial.text, /没找到/, "没匹配上的原文要在结果里点名");
+});
+
+// ③ 路径不存在：裸 ENOENT（只有 errno 与路径）看不出是路径错还是插件坏了。
+test("工具层：不存在的 root 给中文提示，不是裸 ENOENT", async (t) => {
+	const dir = tempDir(t, "tidy-missing");
+	await rejects(() => call("tidy", { action: "spacing", root: join(dir, "no-such-dir") }), /root 不存在：[\s\S]*相对路径按会话目录/, "缺目录");
+	await rejects(() => call("tidy", { action: "text", root: join(dir, "missing.html") }), /HTML 文件不存在：[\s\S]*内联标记/, "缺 html");
+	assert.equal(/ENOENT/.test(await probeError(() => call("tidy", { action: "spacing", root: join(dir, "nope") }))), false, "错误信息里不该只剩 ENOENT");
+});
+
+/** 取一次调用的错误文本（断言「不该出现 ENOENT」这类否定条件时用）。 */
+async function probeError(fn) {
+	try {
+		await fn();
+		return "";
+	} catch (error) {
+		return String(error?.message ?? error);
+	}
+}

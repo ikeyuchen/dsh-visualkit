@@ -14,6 +14,7 @@ import { test } from "node:test";
 import { join } from "node:path";
 
 import { call, rejects, tempDir, writeTree } from "./helpers.mjs";
+import { findBrowser } from "../lib/render-html.js";
 import { auditSource } from "../lib/layouts/source.js";
 
 /* ------------------------------- 参考样本 ------------------------------- */
@@ -805,3 +806,93 @@ test("S1 修复模板：档位过多时给 5 档 :root 与一条 edit 命令，�
 	assert.ok(/修完这条 \d+→\d+/.test(text), "render 应给出「改完能到几分」的量化预期");
 });
 
+
+/* --------------------- allow / ignore 落到排版 S 码上 --------------------- */
+
+// 以前 allow/ignore 只传给审美侧（21 条规则 id），排版侧的 S2 传进来没有消费方，
+// 于是 `ignore=["S2"]` 看起来「修好了」——报告里 S2 还在，分数也没变。
+// 两条断言分别锁住「真过滤 + 重算分数」与「声明豁免要出现在报告里」。
+
+test("allow/ignore 认排版 S 码：ignore 真过滤并重算分数，allow 进豁免清单", async (t) => {
+	const dir = tempDir(t, "verdict-filter");
+	writeTree(dir, {
+		"app.css": [".tiny { font-size: 9px; font-weight: 400; }", 'body { font-family: "Noto Sans SC", sans-serif; }'].join("\n")
+	});
+	const base = await call("review", { ...UI_CALL, root: dir });
+	assert.ok(base.value.findings.some((f) => f.rule === "S2"), "基线必须报 S2，否则下面的过滤断言没有意义");
+
+	const ignored = await call("review", { ...UI_CALL, root: dir, ignore: ["S2"] });
+	assert.ok(ignored.value.findings.every((f) => f.rule !== "S2"), `ignore 后 S2 不应再出现：${ignored.value.findings.map((f) => f.rule)}`);
+	assert.equal(ignored.text.includes("S2"), false, "文本里也不该再出现 S2");
+	assert.ok(ignored.value.score < base.value.score, `少一条 error 后分数必须下降（${base.value.score} → ${ignored.value.score}）`);
+	const recount = ignored.value.findings.reduce((sum, f) => sum + ({ error: 15, warn: 6, info: 2 }[f.severity] ?? 6), 0);
+	assert.equal(ignored.value.score, Math.min(100, recount), "分数必须等于保留 finding 的权重和（不能只改清单不改分）");
+
+	const allowed = await call("review", { ...UI_CALL, root: dir, allow: ["S2"] });
+	assert.ok(allowed.value.findings.every((f) => f.rule !== "S2"), "allow 的规则也不该出现在 findings 里");
+	assert.ok((allowed.value.exempted ?? []).includes("S2"), `allow 的规则要进 exempted：${allowed.value.exempted}`);
+	assert.match(allowed.text, /已声明豁免（exempted by declaration）：[^\n]*S2/, "文本要打印豁免行");
+});
+
+test("直引号的 finding 带行号：同一句多处合并成一条并说明几处", async (t) => {
+	const dir = tempDir(t, "punct-line");
+	writeTree(dir, {
+		"index.html": ['<html lang="zh-CN"><body>', '<p>他说"同心"协作，把"文件"放在同目录。</p>', "</body></html>"].join("\n")
+	});
+	const { value } = await call("review", { ...UI_CALL, root: dir });
+	const quotes = value.findings.filter((f) => f.rule === "punct-straight-quote");
+	assert.ok(quotes.length >= 1, `应命中直引号，实际 ${value.findings.map((f) => f.rule)}`);
+	assert.match(quotes[0].where, /:\d+$/, `where 必须带行号（只给文件名定位不了）：${quotes[0].where}`);
+	assert.match(quotes[0].message, /本句共 \d+ 处/, "同一句的同类问题要合并并说明处数");
+	assert.equal(value.findings.filter((f) => f.rule === "punct-straight-quote" && f.where === quotes[0].where).length, 1, "同一行同一规则只留一条");
+});
+/* --------------- render=true：CSS 变量不再一律记为 contrast-invalid --------------- */
+
+// 静态解析读不到 var() 的实际值，只能给一条 info「这些对比度检查已跳过」。
+// render=true 时颜色已经按真实像素量过，那条 info 就必须撤掉——留着会让模型以为
+// 还有没量到的颜色，从而不敢收敛配色（Flow-Pilot 实测反复出现）。
+const BROWSER = findBrowser();
+test(
+	"render=true：实测过对比度后不再报 contrast-invalid",
+	{ skip: BROWSER === null && "本机没装 Chromium 系浏览器（可选能力）" },
+	async (t) => {
+		const dir = tempDir(t, "render-contrast");
+		writeTree(dir, {
+			"index.html": [
+				"<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><style>",
+				":root { --ink: #999999; --paper: #ffffff; }",
+				"html, body { background: var(--paper); color: var(--ink); }",
+				"p { font-size: 16px; line-height: 1.6; }",
+				".note { color: var(--ink); background: #ffffff; }",
+				'</style></head><body><p class="note">这段文字用 CSS 变量上色，对比度实测只有约 2.8:1。</p></body></html>'
+			].join("\n")
+		});
+		const staticRun = await call("review", { ...UI_CALL, root: dir });
+		assert.ok(staticRun.value.findings.some((f) => f.rule === "contrast-invalid"), "静态解析读不到 var()，应给 contrast-invalid 说明");
+		const rendered = await call("review", { ...UI_CALL, root: dir, render: true, width: 640, height: 400 });
+		assert.equal(rendered.value.metrics.renderedContrast.rendered, true, `渲染对比度应真的量过：${JSON.stringify(rendered.value.metrics.renderedContrast)}`);
+		assert.equal(rendered.value.findings.some((f) => f.rule === "contrast-invalid"), false, "量过之后不该再报 contrast-invalid");
+		assert.ok(rendered.text.includes("contrast-invalid") === false, "文本里也不该再出现 contrast-invalid");
+		assert.ok(rendered.value.findings.some((f) => f.rule === "contrast-effective"), "低对比文字应按实测像素报 contrast-effective");
+	}
+);
+/* --------------- 约定俗成的缩小元素不参与最小字号判定（TUI/排版型界面） --------------- */
+
+// sup/sub/small/code 的 .88em 是相对上下文的语义性缩小，不是「最小字号」。
+// 实测 TUI 项目：`.fp-markdown--doc :is(sup, sub){font-size:.88em}`（10.13px/400）
+// 被判 S2 error，而正文是 11.5px——报错文本还会让人去改上标。
+test("S2：sup/sub/small/code 的字号不进阶梯，也不当最小字号", async (t) => {
+	const dir = tempDir(t, "s2-conventional-small");
+	writeTree(dir, {
+		"app.css": [
+			"body { font-size: 11.5px; line-height: 1.6; }",
+			".doc :is(sup, sub) { font-size: 0.88em; }",
+			".doc small { font-size: 0.9em; }",
+			".doc code { font-size: 0.95em; }"
+		].join("\n")
+	});
+	const { value } = await call("review", { action: "source", root: dir, allow: ["structure-touch-too-small"] });
+	const s2 = value.findings.filter((f) => f.rule === "S2");
+	assert.equal(s2.some((f) => /10\.13|0\.88em/.test(f.message)), false, `不该报上标字号：${JSON.stringify(s2.map((f) => f.message))}`);
+	assert.equal(s2.some((f) => f.severity === "error"), false, `不应有 S2 error（正文 11.5px 已过 11px 线）：${JSON.stringify(s2)}`);
+});

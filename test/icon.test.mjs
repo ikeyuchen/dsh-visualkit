@@ -471,3 +471,29 @@ test("容器型：字形真的画出实心像素，而不是一片半透明糊",
 		assert.ok(blend / (pure + blend) < 0.35, `${style}: 过渡色像素占比应 <35%（实测 ${((blend / (pure + blend)) * 100).toFixed(1)}%）`);
 	}
 });
+
+/* --------------------------- 文字标与渐变尾注 --------------------------- */
+
+test("emit text：标题报 text 文字本身，不把占位字形报成 circle (1 nodes)", async () => {
+	const { value, text } = await call("icon", { action: "emit", text: "AI", textSize: 9, size: 24, target: "dsh-plugin" });
+	assert.equal(value.icon.text, "AI", "输出要带文字本身，模型才知道这是文字标");
+	assert.match(text, /text "AI"/, `标题应说明这是文字标：${text.split("\n")[0]}`);
+	assert.equal(text.includes("circle (1 nodes)"), false, "占位 circle 不该出现在对外标题里");
+	assert.ok(text.includes("<text"), "代码里仍应是真的 <text> 元素");
+});
+
+test("emit 渐变：尾注与渐变一致（不再写 fill=none + currentColor）", async () => {
+	const { value, text } = await call("icon", {
+		action: "emit",
+		name: "chart-bar",
+		paint: "stroke",
+		gradient: "linear",
+		stops: ["#0ea5e9", "#22d3ee"],
+		size: 32,
+		target: "raw"
+	});
+	assert.equal(value.style !== undefined, true);
+	assert.match(text, /渐变图标/, "渐变要说明是 linearGradient 引用");
+	assert.match(text, /url\(#/, "要提到字形走 url(#…)");
+	assert.equal(/fill=none \+ currentColor/.test(text), false, "渐变图标不该再说「fill=none + currentColor」");
+});

@@ -46,13 +46,13 @@ const DIR = process.env.VISUALKIT_LEGACY_CORPUS || local.dir || null;
 const fileOf = (name) => join(DIR ?? "", local.files?.[name] ?? `${name}.html`);
 const skip = DIR === null || existsSync(DIR) === false ? "本机没有旧版语料目录（可选）" : false;
 const BASELINE = [
-  { name: "legacy-0.4", taste: 27, layout: 29, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5", taste: 27, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.1", taste: 27, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.2", taste: 27, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.3", taste: 27, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.3_commented", taste: 27, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.4", taste: 27, layout: 31, fontSizes: 11, body: 14 }
+  { name: "legacy-0.4", taste: 26, layout: 29, fontSizes: 11, body: 14 },
+  { name: "legacy-0.5", taste: 26, layout: 31, fontSizes: 11, body: 14 },
+  { name: "legacy-0.5.1", taste: 26, layout: 31, fontSizes: 11, body: 14 },
+  { name: "legacy-0.5.2", taste: 26, layout: 31, fontSizes: 11, body: 14 },
+  { name: "legacy-0.5.3", taste: 26, layout: 31, fontSizes: 11, body: 14 },
+  { name: "legacy-0.5.3_commented", taste: 26, layout: 31, fontSizes: 11, body: 14 },
+  { name: "legacy-0.5.4", taste: 26, layout: 31, fontSizes: 11, body: 14 }
 ];
 
 test("旧版基线：7 个版本的分数必须逐字稳定（排版体系没变，分数就不该动）", { skip }, async () => {

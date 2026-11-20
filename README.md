@@ -102,7 +102,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 |---|---|---|
 | `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口、设备像素比）；两条线都必须显式给 `out` |
-| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
+| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 | `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
 
@@ -117,7 +117,9 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 默认 dry-run，`write=true` 才落盘；注释与字符串里的数字不动，`var()/calc()/%/em/rem/auto` 不碰。规则选型与实测数据见 [css-normalization](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/css-normalization.md)。
 
-`scan` 报越网格间距时直接给就近两侧目标（`10px×2→8/12`），不用自己算；组件里的 Tailwind 任意值字号（`text-[11.5px]`）单独报一行，`action=font` 会连同 CSS 的 `font-size` 一起收敛，`*.test.*` / `*.spec.*` 不动。`root` 指到只有组件的目录也能扫（不会报「没有可处理的 CSS/HTML 文件」），而 `spacing` / `leading` / `radius` 这类纯 CSS 动作会明确说明只处理 CSS/HTML。
+`text` 的两条边界：定位模式的主计数只算**文本节点**里的处数，属性值 / 脚本 / 注释里的同类字符另起一行说明（改那里无效，还可能把 `class="…"` 改坏）；`pairs` 一条都没匹配上时直接报错并列出缺的原文，不返回「改 0 处」。
+
+`scan` 报越网格间距时直接给就近两侧目标（`10px×2→8/12`），不用自己算；组件里的 Tailwind 任意值字号（`text-[11.5px]`）单独报一行，`action=font` 会连同 CSS 的 `font-size` 一起收敛，`*.test.*` / `*.spec.*` 不动。`root` 指到只有组件的目录也能扫（不会报「没有可处理的 CSS/HTML 文件」），而 `spacing` / `leading` / `radius` 这类纯 CSS 动作会明确说明只处理 CSS/HTML；`root` 或 `html` 路径不存在时给中文提示，不是裸 `ENOENT`。
 
 `review action=source` 的 `S1` 命中时附带可直接粘贴的修复模板（5 档 `:root` token + 一条 `tidy action=font` 命令 + 需就近归并的档位），每条 finding 还给出「修完这条 24→18」的分数预期：
 

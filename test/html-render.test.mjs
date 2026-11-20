@@ -13,7 +13,7 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { call, tempDir } from "./helpers.mjs";
+import { call, rejects, tempDir } from "./helpers.mjs";
 import { findBrowser, missingBrowserError, renderHtml } from "../lib/render-html.js";
 
 const browser = findBrowser();
@@ -82,4 +82,35 @@ test("html 渲染：穿过 render 工具也能跑，且输出无 undefined", { s
 	assert.ok(typeof value.browser === "string" && value.browser.length > 0, "应回报用了哪个浏览器");
 	const text = JSON.stringify(value);
 	assert.equal(/undefined|"NaN"/.test(text), false, "输出不得带 undefined/NaN");
+});
+
+test("html 渲染：短页面 fullPage 不得被视口撑高（内容 400 不能截成 705）", { skip }, async (t) => {
+	const dir = tempDir(t, "html-short");
+	// 曾经缺陷：量高直接取 scrollHeight，而无头窗口 800 高的可视区约 705，
+	// 于是 scrollHeight 被撑到 705——短页底部多出一段白，回报高度也虚高。
+	const short = `<!doctype html><html><head><meta charset="utf-8"><style>
+		html,body{margin:0;height:100%} .card{height:120px;margin:0 0 16px;background:#eee}
+		.sheet{padding:24px}
+	</style></head><body><div class="sheet">
+		<div class="card">一</div><div class="card">二</div><div class="card">三</div>
+	</div></body></html>`;
+	const r = renderHtml({ html: short, out: resolve(dir, "short.png"), width: 640, fullPage: true, scale: 1 });
+	// 内容 = 24 + 3×(120+16) ≈ 456；只要求「明显小于视口 705」且不是 705 本身
+	assert.ok(r.height < 620, `短页整页高度应贴近内容高，实测 ${r.height}`);
+	assert.notEqual(r.height, 705, "不能把 705（视口高）当成内容高");
+	const page = resolve(dir, "tall.html");
+	// 长页面仍必须截到底（回归：别为了修短页把量高改小）
+	const { writeFileSync } = await import("node:fs");
+	writeFileSync(page, short.replace("</body>", '<div class="card">四</div><div class="card">五</div><div class="card">六</div></body>'), "utf8");
+	const tall = renderHtml({ html: page, out: resolve(dir, "tall.png"), width: 640, fullPage: true, scale: 1 });
+	assert.ok(tall.height > r.height, `内容变多时高度必须跟着长（${r.height} → ${tall.height}）`);
+});
+
+test("html 渲染：不存在的路径必须报错，不能把路径字符串渲染成文字图", { skip }, async (t) => {
+	const dir = tempDir(t, "html-missing");
+	const ghost = join(dir, "does-not-exist.html");
+	assert.throws(() => renderHtml({ html: ghost, out: resolve(dir, "ghost.png"), width: 400 }), /HTML 文件不存在[\s\S]*does-not-exist/);
+	// 工具层：错误信息要能被模型照着改（带解析后的绝对路径与「改用内联标记」）
+	await rejects(() => call("render", { action: "html", html: ghost, out: resolve(dir, "ghost2.png") }), /HTML 文件不存在[\s\S]*内联标记/);
+	assert.equal(existsSync(resolve(dir, "ghost.png")), false, "报错时不该留下半成品图");
 });

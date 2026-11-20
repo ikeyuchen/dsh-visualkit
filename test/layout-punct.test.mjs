@@ -272,7 +272,10 @@ test("一段中文同时含 5 种问题：正好命中对应的 5 条规则", ()
 		["punct-halfwidth-cjk", "punct-paren-space", "punct-repeated-punct", "punct-straight-quote", "punct-three-dots"],
 		`对应的 5 条规则应全部命中且不多报（实际 ${rulesOf(findings)}）`
 	);
-	assert.equal(findings.length, 6, `直引号成对出现算 2 条、其余各 1 条，共 6 条（实际 ${findings.length}）`);
+	assert.equal(findings.length, 5, `同一句的同类问题合成一条（直引号成对出现也只一条，附「本句共 2 处」），共 5 条（实际 ${findings.length}）`);
+	const quotes = findings.filter((entry) => entry.rule === "punct-straight-quote");
+	assert.equal(quotes.length, 1, `直引号成对出现应合成 1 条（实际 ${quotes.length}）`);
+	assert.match(quotes[0].message, /本句共 2 处/, `合并后要说明这一句里有几处：${quotes[0].message}`);
 	for (const entry of findings) {
 		assert.equal(entry.where, "article.html:1", `${entry.rule} 必须透传段位置`);
 		assert.ok(entry.message.includes("「"), `${entry.rule} 的 message 要带实际片段`);

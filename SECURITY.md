@@ -14,5 +14,5 @@ CHANGELOG 与 advisory 中说明。
 ## 与安全相关的设计约束
 
 - `package.json` 的 `dependencies` 必须为空。第三方能力以 vendored 形式放在 `vendor/`，版本与许可记录在 `THIRD_PARTY.md`。
-- 除 `design_render action=html` 调用本机浏览器外，不启动外部进程；该约束由 `test/contract.test.mjs` 的独立性守卫断言。
+- 除 `render action=html` 调用本机浏览器外，不启动外部进程；该约束由 `test/contract.test.mjs` 的独立性守卫断言。
 - 渲染与体检全部在本地完成，不联网。

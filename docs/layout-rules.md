@@ -43,7 +43,7 @@
 | `S12` 响应式断点 | 同方向差 ≤3px → warn；`max-width: X` 与 `min-width: X` 并存 → warn；两方向各 ≥2 档 → info；767 配 768 的标准互补对不报 |
 | `S11` 阴影层级 | 光源方向不一致 → error；>4 档 → warn；相邻档位倍数 <1.3 → warn |
 | `S10` 混排字号基线 | 阈值 1.8×；22px 大字标 + 16px 标签居中不报；典型场景如 5.42 GiB（72px 数字 + 20px 单位） |
-| `S2` 字号 × 字重 | 有效字号 = 字号 × 字重系数（400→1.0 / 500→1.1 / 600+→1.2）；有效 <11 报 error、<13 报 warn |
+| `S2` 字号 × 字重 | 有效字号 = 字号 × 字重系数（400→1.0 / 500→1.1 / 600+→1.2）；有效 <11 报 error、<13 报 warn。`sup`/`sub`/`small`/`code`/`kbd`/`samp`/`pre` 的 `.88em` 这类语义性缩小不算字号档，也不当最小字号（上标 10px 是排版手法，不是密排正文） |
 
 `punct-*` 的分类参考 [typography-audit](https://github.com/mblode/agent-skills) 的 78 条规则；对比度（WCAG 2 + APCA）与基线网格来自 [typography-skills](https://github.com/thomasguillot/typography-skills)；标题顺序与触摸目标来自 [layout-lint-mcp](https://github.com/LOsioChico/layout-lint-mcp)；覆盖度必须声明来自 [breaklint](https://github.com/godarg/breaklint)。业界常见做法是用 Playwright 量计算样式，本工具零外部进程：源码项解析声明，产物项读 SVG 真实坐标，文字宽度靠 95 字 advance 表（与 HarfBuzz 差 0.02%）。
 
@@ -53,17 +53,21 @@
 
 与审美分同一套语义，一个项目只需一份 `.design-intent.json`，有意偏离时写声明而不是跳过规则：
 
+声明文件的 schema 是 `{ allow: [规则 id 或 S/G/P 码], skin, reason }`。如果项目用的是别的形状（例如 `{ intentional: [{ rule, why }] }`），报告会在审美块后打一行 `⚠ 声明文件里有 …，但不是本工具认识的 allow 数组——本次没有应用任何豁免`：这是提示你把声明改成上面的形状，不是工具没读到文件。
+
 ```json
 { "allow": ["S9", "structure-heading-first"], "reason": "h5/h6 未做组件映射，有意收敛到正文大小" }
 ```
 
 `allow` 里的规则不计分、不进 `findings`，而是进 `metrics.exempted` 与报告的 `intent` 段。`ui` 从扫描根目录读，`svg` 从 `.svg` 文件所在目录读。
 
+同名的 `allow` / `ignore` 参数也可以直接传给 `review`，并且认排版侧的 `S*`、`G*`、`P*` 规则码：`ignore` 把命中的 finding 从结果里删掉并按权重和重算分数与 `counts`；`allow` 不删、只记为「已声明豁免」。审美侧只接受它自己的 21 条规则 id，S 码传进来不会被误当成审美豁免。单个项目长期偏离时仍优先写进 `.design-intent.json`（一次声明、所有工具共用），参数适合一次性排查。
+
 **两份分的分工**：`review action=source` 一次给两份分——可读性（原 `layout_check` 的 S 码，管字体系统、行高、行长、对齐）与审美（原 `taste_check` 的 21 项指标，管风格、文案）。字号塌缩只由可读性的 `S1` 判，审美侧不再重复报同一条（旧版两个工具各报一次、口径还不一致）；审美 findings 的 `file:line` 仍指向具体源码位置。
 
 ## 渲染对比度：`ui` + `render=true`
 
-静态解析 CSS 遇到 `rgba()`、CSS 变量、渐变背景时算不出真实对比度，只能跳过。`review action=source root=page.html render=true width=760 height=420` 在真实像素上量。
+静态解析 CSS 遇到 `rgba()`、CSS 变量、渐变背景时算不出真实对比度，只能跳过：报告给一条 `contrast-invalid`（info，说明「这些对比度检查已跳过」）。`review action=source root=page.html render=true width=760 height=420` 在真实像素上量；量过之后这条 `contrast-invalid` 会撤掉（颜色已被实测，再留着会让人以为还有没验的颜色），分数按实测结果重算，低对比文字改为报 `contrast-effective`。
 
 原理：同一页面渲两遍（A 正常；B 用 `*{color:transparent!important}` 把文字染透明，布局不变）→ A/B 差异大的像素是文字墨迹 → 连通域分组，域内最墨像素给文字色，同位置 B 渲染给真实背景 → 按文字色去重逐种配色报对比度。三条实现约束：不能取最小对比度像素（必然落在抗锯齿边缘）、不能按颜色聚类（边缘中间调自成一簇）、必须关 LCD 子像素渲染（彩边）。
 

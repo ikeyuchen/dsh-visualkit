@@ -46,7 +46,9 @@
 
 ## 文字、渐变与 `stops`
 
-`text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。
+`text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`（不再顶着占位字形的 `circle (1 nodes)`），一眼能看出这是文字而不是画出来的圆。
+
+用 `gradient` 出码时，根壳带 `<linearGradient>`（id 形如 `ak-g-*`），字形走 `stroke=url(#…)` / `fill=url(#…)`；报告末尾的提示会明说这一点，并提醒嵌入页面时同 id 不能重复出现（多个图标同页要各自改 id）。非渐变的填充字形仍提示 `fill=none + currentColor`。
 
 `stops` 数组每项为 `color` 或 `color@offset`（0–1，对齐 SVG 的 `offset`）：
 

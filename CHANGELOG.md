@@ -2,6 +2,31 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.1.0-beta.4] — 2026-11-20
+
+全工具实测（`.tmp/audit/` 脏样本 + 干净样本）暴露的一批「会误导模型」的行为，逐条修复；工具名、参数、动作、注册顺序与两份分的口径都没有变。
+
+
+### Fixed
+
+- `render` 传入看起来像路径但**不存在**的文件时直接报错（`HTML 文件不存在：… 解析为 …`）。以前会把路径字符串当内联 HTML 交给浏览器，截出一张写着路径的图并返回成功。
+- `render` 的 `fullPage` 不再被视口撑高：量高同时取 `scrollHeight`、内容高与 `innerHeight`，`scrollHeight` 与视口齐平（页面写了 `height:100%`）时改取内容高。内容 400px 的页面由 705 高回到 462 高，长页面不受影响。
+- `render` 小于 1KB 的产物按字节显示（`252 B`），不再四舍五入成 `0 KB`。
+- `review` 的 `allow` / `ignore` 现在真的过滤排版侧的 `S*` / `G*` / `P*` 规则码：`ignore` 删掉命中项并按剩余权重重算分数与 `counts`，`allow` 记为「已声明豁免」；审美侧只接受自己的规则 id，S 码不会被误当成审美豁免。
+- `review` 的 `render=true` 量过对比度后撤掉静态解析留下的 `contrast-invalid`（info，「这些对比度检查已跳过」），低对比文字改报实测的 `contrast-effective`，分数按实测结果重算。
+- `tidy action=text` 的定位模式只把**文本节点**里的处数计入主计数，属性值 / 脚本 / 注释里的同类字符另起一行说明；此前一个正文只有 2 处问题的页面会报成 52 处。
+- `tidy action=text` 的 `pairs` 一条都没匹配上时报错并列出缺的原文（附「先跑 scan/probe 看实际有什么」的下一步）；部分匹配时把没找到的原文带回结果。不再静默返回「改 0 处」。
+- `tidy` 的 `root` / `html` 路径不存在时给中文提示（`root 不存在：… 相对路径按会话目录`、`HTML 文件不存在：…`），不再是裸 `ENOENT`。
+- 标点类 finding（直引号、中文标点）带行号（`file:line`），同一句里的同类问题合并成一条并注明「本句共 N 处」；此前同一句报 3 条内容几乎相同、又指不到行的 finding。
+- `icon action=emit text=…` 的报告标题写 `text "AI"`，不再沿用占位字形的 `circle (1 nodes)`；渐变图标的尾注改为说明 `<linearGradient>` 的 id 规则，不再自相矛盾地写 `fill=none + currentColor`。
+- emoji 口径统一：`✏️`（基字符 + VS16）算一个 emoji，`review` 的审美计数与 `tidy action=text kind=emoji` 的种数不再一个报 3 条、一个报 2 种。
+- `tidy` 的计数措辞统一：`scan` 首行同时给出 CSS/HTML 文件数与组件数，改写动作报「检查了 N 个文件、改动 K 处、涉及 P 个文件」，不再把扫描文件数说成改动文件数。
+- `review action=source` 的 `spacing-offgrid` 不再把 `em`/`rem` 等比间距折成 px 判 4px 网格（改在说明里计数）；`ai-copy` 的箭头 CTA 只认 `→`/`➜`/`↦`，面包屑的 `›` 不再误报。
+- `review` 的 S2 不再把 `sup`/`sub`/`small`/`code`/`kbd`/`samp`/`pre` 的语义性缩小算进字号阶梯与最小字号（上标 10px 不再报 error）。
+- 位图 `P7` 的能力边界提示带文件名，文本里不再出现 `@undefined`。
+- `.design-intent.json` 不是 `{ allow: [...] }` 形状时，评审报告在审美块后明说「本次没有应用任何豁免」，并把认不出的键名写出来。
+- 旧版语料基线随 `ai-copy` 的口径变化刷新：7 个历史版本页面的审美分 27 → 26（它们都含 `›` 面包屑，此前被当成箭头 CTA 计入）。判据有意变更，分数随之下降，属预期。
+
 ## [0.1.0-beta.3] — 2026-11-20
 
 ### Changed

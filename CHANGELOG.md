@@ -2,6 +2,28 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0-beta.1] — 2026-11-20
+
+工具面从「按档位加载」改成「固定 5 个全量装载」，图标出码补上 TUI 那套 16 网格约束与整套导入；判据侧修掉两处把测试 fixture 当界面的误报。
+
+### Breaking
+
+- **删掉 `toolsetProfile` 配置键与档位机制**：`minimal` / `standard` / `all` 全部取消，`icon` / `render` / `review` / `tidy` / `style` 任何配置下都注册，顺序固定。配置里留着旧键不会报错，但也不再有任何效果。
+- 常驻预算改为单档上限 **3100 字符**（原来分 2800 / 3100 两档量）。
+
+### Added
+
+- `icon emit` 的 `grid`（`16` / `24`）：手绘 `path` 出码时把 `viewBox` 换成 `0 0 16 16`、坐标不缩放；库图标是 24 网格，传了只说明、不改。
+- `icon emit` 的 `linesOnly`：16 网格直线门禁——只许 `M/H/V/L/Z`、斜线必须 45°、坐标在 0.5 网格、留白 ≥1.5、视觉中心偏差 ≤0.5，违规直接报错并逐条点名，不产半成品。
+- `icon emit path=` 支持整套出码：`.json` 图标集（数组或 `{"icons":[…]}`，取 `name`/`d` 或 `path` 与 `keywords`/`aliases`/`tags`）或 `.svg`（取所有 `<path d>` 合成一枚）。批量时拒收 `outPath`（会互相覆盖），`code` 以【name】分节，`items[].filename` 给建议文件名。
+- `icon find` 的 `set=`：先查项目自带图标集（返回 `pack: "set"`、`hasPath: true`），再用 lucide / tabler 补齐。
+
+### Fixed
+
+- 审美审查不再把 `*.test.tsx` / `*.spec.ts` 里的样本文案算进分数（与排版侧同一口径，靠 `lib/skip.js` 的 `TEST_FILE_RE`）。
+- 排版审查在目录扫描时跳过 `*.test.*` / `*.spec.*` 文件：测试里的长行、字体栈、触摸目标不是界面，不再计入 S4 / S5 / structure-*。把单个测试文件显式当 `root` 传入时仍会审，属有意行为。
+- 语料基线随之刷新：Flow-Pilot 的 `no-breath` 从 80 降到 0（此前全部来自新增的测试文件）。
+
 ## [0.1.0-beta.4] — 2026-11-20
 
 全工具实测（`.tmp/audit/` 脏样本 + 干净样本）暴露的一批「会误导模型」的行为，逐条修复；工具名、参数、动作、注册顺序与两份分的口径都没有变。

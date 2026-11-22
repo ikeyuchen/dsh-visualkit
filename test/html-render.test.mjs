@@ -9,7 +9,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
@@ -48,6 +48,21 @@ test("html 渲染：内联 HTML → PNG，尺寸与像素比正确", { skip }, a
 	// 1× → 400×200；2× → 800×400
 	const r2 = renderHtml({ html: PAGE, out: resolve(dir, "page2x.png"), width: 400, height: 200, scale: 2 });
 	assert.ok(r2.bytes > r.bytes, "2× 的字节数应明显更大");
+});
+
+test("html 渲染：重截同一路径要等这次真的落盘，不能拿旧图当成功", { skip }, async (t) => {
+	// 旧的实现只看 `existsSync(out)`：同一路径被重截时旧图还在，于是浏览器哪怕一张都没写
+	// 也会被判成功、还把旧图的尺寸回填。实测 Flow-Pilot 同一目标连拍 2–4 次很常见。
+	const dir = tempDir(t, "html-rerender");
+	const out = resolve(dir, "same.png");
+	const page = (bg) => `<!doctype html><html><body style="margin:0;background:${bg};width:300px;height:150px"></body></html>`;
+	renderHtml({ html: page("#C00"), out, width: 300, height: 150, scale: 1 });
+	const first = readFileSync(out);
+	const second = renderHtml({ html: page("#00C"), out, width: 300, height: 150, scale: 1 });
+	const after = readFileSync(out);
+	assert.notDeepEqual(after, first, "第二次渲染没覆盖旧图：判定逻辑可能又退回“存在即成功”");
+	assert.equal(second.path, out);
+	assert.ok(second.bytes > 0);
 });
 
 test("html 渲染：fullPage 真的截到底（不是默认 750×485 窗口）", { skip }, async (t) => {

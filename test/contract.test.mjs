@@ -61,7 +61,14 @@ test("参数契约：每个参数都有类型与说明，枚举非空，required
 		const props = def.parameters.properties ?? {};
 		assert.ok(Object.keys(props).length >= 3, `${name}: 参数过少（至少 action + 1 个输入）`);
 		for (const [key, prop] of Object.entries(props)) {
-			assert.ok(typeof prop.type === "string", `${name}.${key}: 缺 type`);
+			// 联合形态（render.html：单个路径或路径数组）用 oneOf 表达，分支各自必须带 type。
+			if (Array.isArray(prop.oneOf)) {
+				assert.ok(prop.oneOf.length >= 2, `${name}.${key}: oneOf 至少 2 个分支`);
+				for (const branch of prop.oneOf) assert.ok(typeof branch.type === "string", `${name}.${key}: oneOf 分支缺 type`);
+				assert.equal(prop.type, undefined, `${name}.${key}: oneOf 不能再带顶层 type`);
+			} else {
+				assert.ok(typeof prop.type === "string", `${name}.${key}: 缺 type`);
+			}
 			assert.ok(typeof prop.description === "string" && prop.description.length > 0, `${name}.${key}: 缺说明`);
 			assert.ok(prop.description.length <= 80, `${name}.${key}: 说明超 80 字符`);
 			if (prop.enum !== undefined) assert.ok(prop.enum.length >= 2, `${name}.${key}: 枚举至少 2 项`);

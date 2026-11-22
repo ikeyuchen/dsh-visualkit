@@ -101,7 +101,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 | 工具 | action | 作用 |
 |---|---|---|
 | `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target |
-| `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口、设备像素比）；两条线都必须显式给 `out` |
+| `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
 | `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 | `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |

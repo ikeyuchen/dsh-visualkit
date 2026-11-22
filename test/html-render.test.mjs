@@ -11,9 +11,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
-import { call, rejects, tempDir } from "./helpers.mjs";
+import { call, rejects, tempDir, writeTree } from "./helpers.mjs";
 import { findBrowser, missingBrowserError, renderHtml } from "../lib/render-html.js";
 
 const browser = findBrowser();
@@ -82,6 +82,55 @@ test("html 渲染：穿过 render 工具也能跑，且输出无 undefined", { s
 	assert.ok(typeof value.browser === "string" && value.browser.length > 0, "应回报用了哪个浏览器");
 	const text = JSON.stringify(value);
 	assert.equal(/undefined|"NaN"/.test(text), false, "输出不得带 undefined/NaN");
+});
+
+test("html 批量：目录一次出整套，文件名按输入名回填", { skip }, async (t) => {
+	const dir = tempDir(t, "html-batch-dir");
+	const pages = join(dir, "pages");
+	writeTree(pages, { "a.html": PAGE, "b.html": PAGE, "c.htm": PAGE, "readme.txt": "不是页面" });
+	const { value, text } = await call("render", { action: "html", html: pages, out: join(dir, "shots"), width: 300, height: 150 });
+	// 实测（Flow-Pilot 11-20～11-22）：39/67 次截图是自己写 foreach 循环一条命令出 4–8 张，
+	// 单张接口赢不了「一次调用出整套」——这条用例守的就是那个形态。
+	assert.equal(value.count, 3, "目录里的 .html/.htm 应全部展开，.txt 跳过");
+	assert.deepEqual(value.paths.map((one) => basename(one)).sort(), ["a.png", "b.png", "c.png"]);
+	for (const one of value.paths) assert.ok(existsSync(one), `应产出 ${one}`);
+	assert.match(text, /3 张/);
+	assert.match(text, /- a\.png 300×150/);
+	assert.equal(/undefined/.test(JSON.stringify(value)), false);
+});
+
+test("html 批量：一张坏不拖整批——其余照出，失败单独列", { skip }, async (t) => {
+	const dir = tempDir(t, "html-batch-partial");
+	writeTree(dir, { "ok.html": PAGE });
+	const { value, text } = await call("render", {
+		action: "html",
+		html: [join(dir, "ok.html"), join(dir, "ghost.html")],
+		out: [join(dir, "ok.png"), join(dir, "ghost.png")],
+		width: 300,
+		height: 150
+	});
+	assert.equal(value.count, 1, "能出的那张必须出");
+	assert.equal(value.failed.length, 1);
+	assert.match(value.failed[0].message, /HTML 文件不存在/);
+	assert.match(text, /失败 1 张/);
+	assert.equal(existsSync(join(dir, "ghost.png")), false, "失败的那张不该留半成品");
+});
+
+test("html 批量：参数错位必须报错，不能把 A 的图写成 B 的名字", async (t) => {
+	const dir = tempDir(t, "html-batch-bad");
+	writeTree(dir, { "a.html": PAGE, "b.html": PAGE });
+	// out 数组与展开后的张数不一致
+	await rejects(
+		() => call("render", { action: "html", html: [join(dir, "a.html"), join(dir, "b.html")], out: [join(dir, "only.png")] }),
+		/数量必须一致/
+	);
+	// 多张却给了 .png 文件路径：不能顺手建一个叫 x.png 的目录
+	await rejects(() => call("render", { action: "html", html: [join(dir, "a.html"), join(dir, "b.html")], out: join(dir, "x.png") }), /out 要给目录/);
+	// 空数组 / 空目录
+	await rejects(() => call("render", { action: "html", html: [], out: join(dir, "s") }), /数组是空的/);
+	const empty = join(dir, "empty");
+	writeTree(empty, { "note.txt": "无页面" });
+	await rejects(() => call("render", { action: "html", html: empty, out: join(dir, "s2") }), /目录里没有 \.html/);
 });
 
 test("html 渲染：短页面 fullPage 不得被视口撑高（内容 400 不能截成 705）", { skip }, async (t) => {

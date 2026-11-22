@@ -70,7 +70,7 @@ icon find query="搜索" limit=5          → 返回图标名、别名与可选�
 icon emit name="search" target="raw"    → 返回可直接粘贴的 SVG 标记
 ```
 
-`target` 取 `raw` 时输出裸 SVG；`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` 时一次出整套，`find set="icons.json"` 先查项目自带词库。9 种视觉预设与逐项参数见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)。
+`target` 取 `raw` 时输出裸 SVG；`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` / `.svg` 目录时一次出整套，`ts="tui"` 直接把整套换成 `name: tui('M…')` 的 TS 条目，`find set="icons.json"` 先查项目自带词库。9 种视觉预设与逐项参数见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)。
 
 ### 2. 定一套风格规格
 

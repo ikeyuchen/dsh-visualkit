@@ -91,11 +91,23 @@ grid=16 的直线约束没通过（1 处）：
 
 ```text
 icon emit path="tui-icons.json" grid=16 linesOnly=true target=raw   → 一次出整套，code 以【name】分节
+icon emit path="icons/" grid=16 linesOnly=true ts="tui"              → 目录里一枚 .svg 一文件，直接产 TS 条目
 icon emit path="logo.svg"                                          → 取 <path d> 合成一枚（名字取文件名）
 icon find query="终端" set="tui-icons.json"                        → 项目图标集排最前，再用 lucide/tabler 补齐
 ```
 
-图标集格式是数组或 `{ "icons": [...] }`，每项取 `name`（或 `id`）+ `d`（或 `path`）+ 可选 `keywords` / `aliases` / `tags`（`find` 用它们匹配）。批量时 `outPath` 会被拒绝——逐枚写盘会互相覆盖；`code` 字段里是拼好的多段 SVG，自行按 `items[].filename` 落盘。
+`path` 与 `set` 都收两种来源：图标集 JSON（数组或 `{ "icons": [...] }`，每项取 `name`（或 `id`）+ `d`（或 `path`）+ 可选 `keywords` / `aliases` / `tags`），或一个「一枚一文件」的 `.svg` 目录（iconoir、Feather 这类包原样可用，文件名即图标名，并把该文件里所有 `<path d>` 合成一枚字形）。目录批量上限 24 枚。
+
+`ts="tui"` 把结果换成可直接粘进字典的 TS 条目，`name: tui('M…')`，多枚时逐行带逗号：
+
+```ts
+term: tui('M2.5 4.5 6 8l-3.5 3.5M9 11.5h3.5'),
+_2nd: tui('M3 8h10M8 3v10'),
+```
+
+`ts` 的值是项目里「一段 `d` 出一枚图标」的包装函数名（只能字母/数字/下划线）；名字不是合法标识符时换成下划线、数字开头补 `_`。库图标没有原始 `d`，从生成的 SVG 里取回再包。
+
+批量时 `outPath` 会被拒绝——逐枚写盘会互相覆盖；不带 `ts` 时 `code` 里是拼好的多段 SVG，自行按 `items[].filename` 落盘。
 
 `find set=` 返回的项目图标带 `pack: "set"` 与 `hasPath: true`，报告里写「先查项目图标集 xxx」——模型会优先用项目自带的字形，而不是从 8331 个通用图标里挑一个近似的。
 

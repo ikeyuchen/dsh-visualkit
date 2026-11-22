@@ -557,3 +557,48 @@ test("find set=：项目图标集排前面，通用图标集补齐", async (t) =
 	assert.equal(value.set, "mine.json");
 	assert.match(text, /先查项目图标集 mine\.json/, "文本应说明先查了项目图标集");
 });
+
+/* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
+
+test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {
+	const dir = tempDir(t, "icon-svgdir");
+	const svgs = join(dir, "iconoir");
+	writeTree(svgs, {
+		"bell.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M4 4h8v8H4z"/></svg>',
+		"clock.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path stroke-width="1.5" d="M8 4v8M4 8h8"/></svg>'
+	});
+	const { value, text } = await call("icon", { action: "emit", path: svgs, grid: "16", linesOnly: true, target: "raw" });
+	assert.equal(value.count, 2, "目录里两枚 .svg 应各出一份码");
+	assert.deepEqual(value.items.map((one) => one.name), ["bell", "clock"], "名字取自文件名，且按文件名排序");
+	assert.match(text, /【bell】/, "批量文本应按文件名分节");
+	// 单枚 .svg 文件也能直接当 path（多路径拼成一枚字形）
+	const single = await call("icon", { action: "emit", path: join(svgs, "clock.svg"), grid: "16", target: "raw" });
+	assert.equal(single.value.name, "clock");
+	assert.match(single.value.code, /viewBox="0 0 16 16"/);
+	await rejects(() => call("icon", { action: "emit", path: join(dir, "nope"), target: "raw" }), /图标集文件不存在/, "不存在的目录应报错");
+});
+
+test("ts=：批量出码直接产 TS 模块条目，粘进字典即可", async (t) => {
+	const dir = tempDir(t, "icon-ts");
+	const set = join(dir, "tui.json");
+	writeTree(dir, {
+		"tui.json": JSON.stringify([
+			{ name: "term", d: "M2.5 4.5 6 8l-3.5 3.5M9 11.5h3.5" },
+			{ name: "2nd", d: "M3 8h10M8 3v10" }
+		])
+	});
+	const { value } = await call("icon", { action: "emit", path: set, grid: "16", linesOnly: true, target: "raw", ts: "tui" });
+	assert.equal(value.ts, "tui", "应回填包装函数名");
+	assert.equal(value.count, 2);
+	assert.equal(
+		value.code,
+		"term: tui('M2.5 4.5 6 8l-3.5 3.5M9 11.5h3.5'),\n_2nd: tui('M3 8h10M8 3v10'),",
+		`TS 条目应逐行可粘：${value.code}`
+	);
+	assert.equal(value.items[0].code, "term: tui('M2.5 4.5 6 8l-3.5 3.5M9 11.5h3.5'),", "items 里也要是 TS 行");
+	assert.ok(value.notes.some((n) => n.includes("ts=tui")), "notes 应说明怎么用");
+	// 单枚库图标：从 raw svg 取回 d 再包
+	const one = await call("icon", { action: "emit", name: "menu", target: "raw", ts: "tui" });
+	assert.match(one.value.code, /^menu: tui\('M/, `库图标应取回 path d 包成条目：${one.value.code}`);
+	await rejects(() => call("icon", { action: "emit", name: "menu", target: "raw", ts: "t-ui" }), /包装函数名/, "ts 不是合法标识符应报错");
+});

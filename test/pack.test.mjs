@@ -28,6 +28,7 @@ const REQUIRED = [
 	"lib/style.js",
 	"lib/render.js",
 	"lib/render-html.js",
+	"lib/review.js",
 	"lib/icon-grid.js",
 	"lib/image-batch.js",
 	"lib/layouts/index.js",
@@ -47,6 +48,7 @@ const REQUIRED = [
 	"locale/en.json",
 	"cordis.patch.yml",
 	"icon.svg",
+	"bin/dsh-visualkit.mjs",
 	"README.md",
 	"LICENSE",
 	"THIRD_PARTY.md"
@@ -238,5 +240,19 @@ test("拆包后的副本能独立工作（不靠工作区里的任何东西）",
 		if (process.platform !== "win32") return; // 只带 win32-x64 绑定，其它平台允许失败
 		throw error;
 	}
+	// CLI 得跟着包走：CI 里就是 `dsh-visualkit review src/ --json`，没有 bin/ 就没有门禁
+	const cli = join(installed, "bin", "dsh-visualkit.mjs");
+	assert.ok(existsSync(cli), "bin/ 没进包：装到 CI 上找不到命令行入口");
+	assert.match(execFileSync(process.execPath, [cli, "--help"], { encoding: "utf8" }), /dsh-visualkit review/);
+	// 坏页面必须真是非零退出（不是「跑了就算」）：拆包副本没有工作区的 node_modules 也要能跑
+	const page = join(root, "smoke.html");
+	writeFileSync(page, `<!doctype html><html><head><meta charset="utf-8"><style>
+body{background:#fff;color:#f2f2f2;font-size:8px}h1{font-size:9px;margin:0}p{margin:0}
+</style></head><body><h1>Settings</h1><p>Body text goes here.</p></body></html>`);
+	assert.throws(
+		() => execFileSync(process.execPath, [cli, "review", page], { stdio: "pipe" }),
+		(error) => error.status === 1,
+		"拆包后的 CLI 应把有 error 级 finding 的页面判成退出码 1"
+	);
 	writeFileSync(join(root, "smoke.txt"), "ok");
 });

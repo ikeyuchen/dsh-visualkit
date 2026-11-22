@@ -161,6 +161,26 @@ review action="image" root="shots/"
 | `iconPacks` | `["tabler"]` | 装载的可选图标包（lucide 始终内置） |
 | `browserPath` | `""` | `action=html` 用的浏览器路径（空 = 自动探测） |
 
+## 命令行：把体检接进 CI
+
+`review` 的判据不只在工具里——需要门禁时不必接模型，直接跑命令行读退出码：
+
+```powershell
+npx dsh-visualkit review src/                # 退出码 1 = 有 error 级问题
+npx dsh-visualkit review shot.png --json     # CI 里自己算门禁
+npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
+```
+
+| 退出码 | 含义 |
+|---|---|
+| `0` | 没有 error 级 finding（warn / info 不影响——门禁不该被噪声顶红） |
+| `1` | 有 error 级 finding，或有读不出来的图 |
+| `2` | 用法错误或执行异常（写错的参数不会伪装成通过） |
+
+选项：`--json`、`--action auto\|source\|image\|svg`、`--profile`、`--allow a,b`、`--ignore a,b`、`--render`、`--width` / `--height`、`--browser`、`--limit n`。
+
+判据与 `review` 工具是同一份代码（`lib/review.js`），不会出现「工具说没问题、CI 说有问题」的两套口径；`--json` 就是工具返回的完整报告。
+
 ## 数据与许可
 
 | 数据 | 内容 | 许可 |

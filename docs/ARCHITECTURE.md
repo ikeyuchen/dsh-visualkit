@@ -4,11 +4,11 @@
 
 ```
 dsh-visualkit/
-├── lib/                          21 个 .js，按职责分八组（分组，非目录）
+├── lib/                          22 个 .js，按职责分八组（分组，非目录）
 │   ├── 入口                      index.js：apply(ctx, config)，注册 5 个工具与系统提示段
 │   ├── 图标                      icondb.js 加载与检索打分 · svg.js 序列化与 checkIcon · emit.js 4 种 target · icon-render.js 9 种 style 预设 · icon-grid.js 16 网格直线门禁（grid / linesOnly）
 │   ├── 形状校验                  morphcore.js 装载 morphicons IIFE，供 icon emit 验引擎级形状
-│   ├── 体检                      rules.js 规则表 · detect.js 判定 · taste.js 评分与返工指令 · taste-image.js 位图判据 · image-batch.js 截图批量（分布 / 离群 / 跨图一致性）
+│   ├── 体检                      rules.js 规则表 · detect.js 判定 · taste.js 评分与返工指令 · taste-image.js 位图判据 · image-batch.js 截图批量（分布 / 离群 / 跨图一致性）· review.js 体检编排（工具与 CLI 共用同一份判据）
 │   ├── 风格                      style.js 8 皮肤 × 6 骨架 · shadow.js box-shadow 图元
 │   ├── 渲染                      render.js resvg 渲染（SVG→PNG、多尺寸、ICO）· render-html.js HTML → PNG · contrast-render.js 渲染对比度
 │   ├── 改写                      html-context.js 命中位置分类 · css-rewrite.js 数值收敛
@@ -16,10 +16,11 @@ dsh-visualkit/
 ├── lib/layouts/                  11 个文件：index.js 三模式门面 · source.js / svg.js / image.js 三模式 · common.js 评分 · intent.js 豁免 · metrics-text.js 字宽 · png.js 解码 · rules-contrast.js / rules-punct.js / rules-structure.js 规则库
 ├── data/                         lucide（2029 图标 · 289 别名 · 43 类目）· tabler 包（6302 图标）
 ├── vendor/                       morphicons（MIT）· resvg-js（MPL-2.0，win32-x64 绑定）；版本见 THIRD_PARTY.md
+├── bin/                          dsh-visualkit.mjs：CLI 入口（review），退出码供 CI 当门禁
 ├── tools/                        release-check.mjs · selfcheck.mjs
 ├── locale/                       zh.json · en.json
-├── test/                         23 个 .test.mjs + helpers.mjs + fixtures/
-│   ├── 契约与发布                contract.test.mjs · pack.test.mjs
+├── test/                         24 个 .test.mjs + helpers.mjs + fixtures/
+│   ├── 契约与发布                contract.test.mjs · pack.test.mjs · cli.test.mjs
 │   ├── 图标与动效                icon.test.mjs · icon-dimensions.test.mjs · primitives.test.mjs
 │   ├── 审美                      taste.test.mjs · taste-image.test.mjs · taste-image-corpus.test.mjs · legacy-baseline.test.mjs
 │   ├── 排版体检                  layout-ui.test.mjs · layout-svg.test.mjs · layout-image.test.mjs · layout-integration.test.mjs · layout-contrast.test.mjs · layout-punct.test.mjs · metrics-structure.test.mjs
@@ -34,7 +35,9 @@ dsh-visualkit/
 └── .github/                      workflows/（ci.yml · release.yml）· ISSUE_TEMPLATE/ · PULL_REQUEST_TEMPLATE.md · dependabot.yml
 ```
 
-工具落到哪一层：`icon find/emit` → `icondb` → `data/lucide-icons.json` + `data/packs/` → `emit.js`（形状校验走 `svg.checkIcon()` 与 `morphcore`）；`render svg` → `render.js`，`render html` → `render-html.js`；`review source/image` → `layouts/` + `taste.js` → `detect.js`（批量走 `image-batch.js`），`review svg` → `layouts/svg.js`；`tidy` 的 CSS 动作 → `css-rewrite.js`，`text` 动作 → `html-context.js`；`style` → `style.js`。
+工具落到哪一层：`icon find/emit` → `icondb` → `data/lucide-icons.json` + `data/packs/` → `emit.js`（形状校验走 `svg.checkIcon()` 与 `morphcore`）；`render svg` → `render.js`，`render html` → `render-html.js`；`review source/image` → `review.js` 编排 → `layouts/` + `taste.js` → `detect.js`（批量走 `image-batch.js`），`review svg` → `layouts/svg.js`；`tidy` 的 CSS 动作 → `css-rewrite.js`，`text` 动作 → `html-context.js`；`style` → `style.js`。
+
+`bin/dsh-visualkit.mjs` 只做参数解析与输出排版，判据一律调 `lib/review.js`：CLI 与工具的分数必须逐项相等，两套口径比没有 CLI 更糟。
 
 工具的模型可见契约（名称、参数、枚举、默认值）只在 `lib/index.js` 的工具定义与 `Config` 里；AI 味规则与阈值只在 `lib/rules.js`。文档只能转述这些定义，核对方式见 `AGENTS.md` 的「事实源」。
 
@@ -48,7 +51,7 @@ dsh-visualkit/
 | 体检 | 21 条规则逐条命中与反例、三档 profile、声明豁免、位图判据、三套排版判据、字符宽度表与规则接线；语料类用例未配置本机语料时自动 skip |
 | 改写 | 文本、属性、脚本、注释分类，`scope` 限定，4px 网格 / 字号 / 行高 / 圆角收敛与幂等 |
 | 风格 | 48 组合 × 3 格式、动效原语约束、去同质化不变量、tailwind 真能执行 |
-| 发布边界 | tarball 必需文件/无泄漏/体积、拆包后只用包内 data+vendor 跑一次工具调用 |
+| 发布边界 | tarball 必需文件/无泄漏/体积、拆包后只用包内 data+vendor 跑一次工具调用，并用拆包后的 `bin/` 跑一次体检、按退出码判定 |
 
 各层对应的文件见上面的测试树。
 

@@ -105,7 +105,7 @@ else bad(`常驻 ${budget.chars} 超过 3100 —— 精简描述，别让每个�
 
 /* 6) 包清单：必需文件在、开发期文件不在 */
 const REQUIRED = ["lib/index.js", "lib/html-context.js", "lib/css-rewrite.js", "lib/image-normalize.js",
-	"lib/icon-grid.js", "lib/image-batch.js",
+	"lib/icon-grid.js", "lib/image-batch.js", "lib/review.js", "bin/dsh-visualkit.mjs",
 	"data/lucide-icons.json", "data/packs/tabler.icons.json", "vendor/resvg", "cordis.patch.yml", "icon.svg",
 	"locale/zh.json", "locale/en.json", "README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY.md"];
 const missing = REQUIRED.filter((f) => existsSync(join(REPO, f)) === false);

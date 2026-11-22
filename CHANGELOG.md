@@ -2,6 +2,29 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0-beta.2] — 2026-11-23
+
+按「真实项目怎么用它」的调研证据逐项补位：批量截图、等落盘、反向说明、整套图标出码、CI 门禁。五个工具名、参数名与两份分的口径都不变。
+
+### Added
+
+- `render action=html` 支持**批量**：`html` 可以是目录（展开其中的 `.html`，按文件名排序）或路径数组，`out` 给目录时按输入名命名，一次最多 24 张；多张时返回 `count` / `paths` / `items`，单张失败不拖累整批（失败项进 `failed`，全失败才报错）。
+- `icon emit path=` 支持**一枚一文件的 `.svg` 目录**（iconoir 这类外部图标集的形态），按文件名排序整体出码。
+- `icon emit ts=` 直接产 **TS 模块条目**：每个图标输出 `name: tui('M…')` 一行，粘进 `ICONS` 字典即可；库图标会自动取出 `path d`。
+- `icon find set=` 也认 `.svg` 目录，不再只认 JSON。
+- **新增命令行** `dsh-visualkit review`：给 CI 用退出码判门禁——`0` 无 error 级 finding、`1` 有 error 级 finding 或有读不出来的图、`2` 用法错误或执行异常；支持 `--json` / `--action` / `--profile` / `--allow` / `--ignore` / `--render` / `--width` / `--height` / `--browser` / `--limit`。判据与 `review` 工具共用 `lib/review.js`，分数逐项相同。
+
+### Fixed
+
+- `render action=html` 截图后**轮询等文件落盘**（最多等 3 秒）再判成功；重截到同一路径时比较 mtime，不再把上一张旧图当这次的结果，也不再误报「浏览器退出码 0 但未产出文件」。等待超时的报错带上已等待毫秒数。
+
+### Changed
+
+- 系统提示段补一句反向说明：静态 HTML→PNG 用 `render`，不要自己拼 `msedge --headless --screenshot`（`render` 会建父目录、等落盘、路径错直接报错）；为守住 3100 字符预算，同时等量精简了若干参数说明，预算上限未放宽。
+- `lib/index.js` 的 review 实现搬到 `lib/review.js`，工具与 CLI 共用；`package.json` 增加 `bin` 入口（`files` 白名单带上 `bin/`）。
+
+
+
 ## [0.2.0-beta.1] — 2026-11-20
 
 工具面从「按档位加载」改成「固定 5 个全量装载」，图标出码补上 TUI 那套 16 网格约束与整套导入；判据侧修掉两处把测试 fixture 当界面的误报。

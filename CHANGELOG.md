@@ -2,7 +2,7 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [0.2.0-beta.3] — 2026-11-26
+## [0.2.0-beta.4] — 2026-11-26
 
 按「模型凭什么选它」重排的两件事：让 `review` 的结论能直接落地（少一次 read、少一次判断），让 `render` 补上元素级截图这个能力缺口。不做任何强制触发（hook / required check），工具名与两份分的口径不变。
 

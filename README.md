@@ -101,8 +101,8 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 | 工具 | action | 作用 |
 |---|---|---|
 | `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target |
-| `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
-| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
+| `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
+| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 | `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
 
@@ -134,6 +134,18 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 ```
 
 套用顺序：写 token → `tidy action=font scale="10.75,12.25,13.5,17.5,20.25" write=true` → 重跑 `review action=source` 看分数变化。
+
+**每条 finding 自带那一行源码与行级补丁**，不用再 read 一次文件去找行：`S1`（字号梯级）给可粘贴的 `:root` token 块，`S2`（最小字号 error）与 `S3`（行高）给 `from → to` 的单行改法——只在那一行里能**唯一**定位到该声明时才给，一行写了两个同名声明、或值走 `var()` 时不猜：
+
+```text
+[ERROR] S3 @page.html:3 — 正文行高过紧：line-height / font-size = 1.28（建议 1.5–1.8）
+    │ body{font-size:13px;line-height:1.28}
+    改这一行 page.html:3：line-height:1.28 → line-height: 1.6
+```
+
+**`changed` 只审刚改过的文件**：模型的工作单元是「我刚改的这几个文件」，不是整个仓库。`changed=true`（60 分钟）或给分钟数，按 mtime 过滤，报告里写明「最近 30 分钟内改过的 1/2 个源码文件」；窗口内没有改动时给 `S0` 说明是没扫到，不是「干净通过」。不走 git，所以非 git 目录也能用。
+
+**元素级截图**：`render action=html html=page.html out=card.png selector=".card"` 只截该选择器命中的第一个元素（同页多个命中会在结果里回报命中数）。实现方式是保持原视口宽截整页、再用 vendored resvg 按盒子 1:1 裁出来——不是改 `--window-size`（那会改变布局宽度，截出来的图与真实页面不一致）。
 
 批量审查：真实一轮 UI 审查拍出来的是一组截图，不是一张。截图目录按文件名排序（最多 24 张），把「逐张看」换成「先看分布与离群，再看单张」：
 
@@ -177,7 +189,9 @@ npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
 | `1` | 有 error 级 finding，或有读不出来的图 |
 | `2` | 用法错误或执行异常（写错的参数不会伪装成通过） |
 
-选项：`--json`、`--action auto\|source\|image\|svg`、`--profile`、`--allow a,b`、`--ignore a,b`、`--render`、`--width` / `--height`、`--browser`、`--limit n`。
+选项：`--json`、`--action auto\|source\|image\|svg`、`--changed [分钟]`、`--profile`、`--allow a,b`、`--ignore a,b`、`--render`、`--width` / `--height`、`--browser`、`--limit n`。
+
+`--changed` 与工具的 `changed` 同一口径（按 mtime 取窗口内的文件，`--changed` 默认 60 分钟、`--changed 30` / `--changed=30` 给分钟数）：本地「改完自检」和 CI 里都少扫一大半文件，输出第一行会写清扫了几个。
 
 判据与 `review` 工具是同一份代码（`lib/review.js`），不会出现「工具说没问题、CI 说有问题」的两套口径；`--json` 就是工具返回的完整报告。
 

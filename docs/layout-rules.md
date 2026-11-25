@@ -61,6 +61,32 @@
 
 `allow` 里的规则不计分、不进 `findings`，而是进 `metrics.exempted` 与报告的 `intent` 段。`ui` 从扫描根目录读，`svg` 从 `.svg` 文件所在目录读。
 
+## 范围收窄：`changed`
+
+`changed=true`（默认 60 分钟）或 `changed=30`（分钟数）只审窗口内改过的源码文件，CLI 同款是 `--changed`。
+
+1. 口径是 **mtime**，不走 git：插件对子进程的承诺只有「出图调浏览器」，而 mtime 恰好就是「刚写完这几个文件」的信号，非 git 项目也能用。代价是 checkout 重置时间戳后可能漏判——所以报告不假装全量：
+2. `metrics.changed = { windowMinutes, kept, total }`，文本第一行写「范围：最近 30 分钟内改过的 1/2 个源码文件」，`total` 是**可体检文件总数**而不是命中数；
+3. 窗口内没有改动时给 `S0`（info）说明「最近 N 分钟内没有改动过的源码文件」，不是「clean 通过」。
+
+动机：全量扫一个大仓库的代价，往往比模型自己看截图还高，它就不调了。把范围压到刚改的那几个文件，调用才变成「更省事」。
+
+## 结论落地：`snippet` 与行级 `patch`
+
+`ui` 报告的每条 finding 带 `snippet`：`where` 指向的那一行源码原文（trim，超 160 字符截断）。模型拿到 `@page.html:8` 不必再 read 一次文件去找行。
+
+可执行补丁（`patch`）只给三类，其余留给 `fix` 文字：
+
+| 规则 | 补丁形态 |
+|---|---|
+| `S1` 字号梯级 | `{css, scale, mapping, apply}`：5 档 `:root` token 块 + 一条 `tidy action=font` 命令 |
+| `S2` 最小字号（仅 error，有效 <11px） | `{file, line, from, to, apply}`：把那一行的 `font-size` 提到 `14px`，**仅当原值是 px**；warn 档（11–13 有效 px）与 `em/rem` 值都**不给**——前者在密排外壳里常常是有意的，后者换成 px 会锁死「相对谁缩放」的语义 |
+| `S3` 行高 | `{file, line, from, to, apply}`：把那一行的 `line-height` 改成 `1.6` |
+
+行号指向**声明那一行**而不是选择器行（`rule.line` 只是块首）：多行 CSS 里两者不是一回事，实测 Flow-Pilot `index.css` 的 S2 因此指到 `[data-footnotes] {`，snippet 贴的是选择器、补丁也生成不出来。查找只在块内进行（遇到含 `}` 的行就停，最多看 12 行），找不到就退回块首。
+
+行级补丁的生成条件很窄：那一行里该声明必须**恰好命中一次**，且值不是 `var()/calc()` 之类。一行写两个 `line-height`、用了 `font:` 简写、字号只以 Tailwind `text-[11px]` 出现时一律不给补丁——错补丁比没有补丁更坏。
+
 同名的 `allow` / `ignore` 参数也可以直接传给 `review`，并且认排版侧的 `S*`、`G*`、`P*` 规则码：`ignore` 把命中的 finding 从结果里删掉并按权重和重算分数与 `counts`；`allow` 不删、只记为「已声明豁免」。审美侧只接受它自己的 21 条规则 id，S 码传进来不会被误当成审美豁免。单个项目长期偏离时仍优先写进 `.design-intent.json`（一次声明、所有工具共用），参数适合一次性排查。
 
 **两份分的分工**：`review action=source` 一次给两份分——可读性（原 `layout_check` 的 S 码，管字体系统、行高、行长、对齐）与审美（原 `taste_check` 的 21 项指标，管风格、文案）。字号塌缩只由可读性的 `S1` 判，审美侧不再重复报同一条（旧版两个工具各报一次、口径还不一致）；审美 findings 的 `file:line` 仍指向具体源码位置。

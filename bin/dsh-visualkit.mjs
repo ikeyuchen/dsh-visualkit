@@ -21,6 +21,7 @@ const USAGE = `用法：dsh-visualkit review <路径> [选项]
 选项
   --json                 输出完整报告 JSON（CI 里自己算门禁用）
   --action <类型>        auto（默认，按后缀判）| source | image | svg
+  --changed [分钟]       只审最近改动过的源码文件（默认 60 分钟，按 mtime；不走 git）
   --profile <档位>       balanced（默认）| strict | structure
   --allow <id,id>        声明为有意为之的规则（不计分，记进 exempted）
   --ignore <id,id>       完全跳过这些规则
@@ -35,7 +36,7 @@ const USAGE = `用法：dsh-visualkit review <路径> [选项]
 
 /** 解析 argv：只认长选项，值紧跟其后。 */
 function parseArgs(argv) {
-	const options = { json: false, action: "auto", profile: undefined, allow: undefined, ignore: undefined, render: false, width: undefined, height: undefined, browser: undefined, limit: 10, target: undefined, help: false };
+	const options = { json: false, action: "auto", profile: undefined, allow: undefined, ignore: undefined, render: false, changed: undefined, width: undefined, height: undefined, browser: undefined, limit: 10, target: undefined, help: false };
 	const list = (value) => value.split(",").map((one) => one.trim()).filter(Boolean);
 	const number = (name, value) => {
 		const parsed = Number(value);
@@ -52,6 +53,15 @@ function parseArgs(argv) {
 		if (arg === "-h" || arg === "--help") options.help = true;
 		else if (arg === "--json") options.json = true;
 		else if (arg === "--render") options.render = true;
+		else if (arg === "--changed") {
+			// 值是可选的：`--changed 30` 收分钟数，`--changed` 单独出现就是默认 60 分钟
+			const peek = argv[i + 1];
+			if (peek !== undefined && /^\d+$/.test(peek)) {
+				i += 1;
+				options.changed = number("--changed", peek);
+			} else options.changed = true;
+		}
+		else if (arg.startsWith("--changed=")) options.changed = number("--changed", arg.slice("--changed=".length));
 		else if (arg === "--action") options.action = next();
 		else if (arg === "--profile") options.profile = next();
 		else if (arg === "--allow") options.allow = list(next());
@@ -95,7 +105,13 @@ function findingLine(finding) {
 	const tag = finding.severity === undefined ? "taste" : finding.severity.toUpperCase();
 	const rule = finding.by === "taste" ? `taste/${finding.rule}` : String(finding.rule ?? "?");
 	const detail = finding.message ?? [finding.what, finding.evidence].filter(Boolean).join(" — ") ?? "";
-	return `  [${tag}] ${rule}${where} — ${detail}` + (finding.fix === undefined ? "" : `\n    fix: ${finding.fix}`);
+	const snippet = typeof finding.snippet === "string" ? `\n    │ ${finding.snippet}` : "";
+	// 行级补丁：一行改完，from → to 直接抄
+	const patch =
+		typeof finding.patch?.from === "string"
+			? `\n    改这一行 ${finding.patch.file}:${finding.patch.line}：${finding.patch.from} → ${finding.patch.to}`
+			: "";
+	return `  [${tag}] ${rule}${where} — ${detail}` + (finding.fix === undefined ? "" : `\n    fix: ${finding.fix}`) + snippet + patch;
 }
 
 /** 人读输出：分数 + findings（按报告分段），够照着改就行，细节走 --json。 */
@@ -104,6 +120,11 @@ function renderText(value, limit) {
 	const action = value.action ?? value.mode ?? "review";
 	const target = value.target ?? "";
 	lines.push(`review [${action}] ${target} — ${headline(value)}`);
+	// changed 模式要把范围说清楚：分数低可能是没改对，也可能这段窗口里只扫到 2 个文件
+	if (value.metrics?.changed !== undefined) {
+		const c = value.metrics.changed;
+		lines.push(`范围：最近 ${c.windowMinutes} 分钟内改过的 ${c.kept}/${c.total} 个源码文件（按 mtime，不走 git）`);
+	}
 	const blocks = [];
 	if (Array.isArray(value.findings) && value.findings.length > 0) blocks.push({ label: "可读性", report: value });
 	if (Array.isArray(value.aesthetic?.findings) && value.aesthetic.findings.length > 0) blocks.push({ label: "审美", report: value.aesthetic });
@@ -146,6 +167,7 @@ async function main(raw) {
 		ignore: options.ignore,
 		profile: options.profile,
 		render: options.render,
+		changed: options.changed,
 		width: options.width,
 		height: options.height,
 		browserPath: options.browser,

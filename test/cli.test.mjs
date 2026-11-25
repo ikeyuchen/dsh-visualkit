@@ -193,3 +193,36 @@ test("读不出来的图：2（审查不了就不能放行），错误写到 std
 	assert.match(out.stderr, /PNG/, "要说清楚期待什么格式");
 	assert.equal(out.stdout, "", "失败时不该往 stdout 写半个报告");
 });
+
+/* ------------------------- --changed：只审刚改过的文件 ------------------------- */
+
+// 这条给 CI 与「改完自检」共用同一口径：模型刚改的 3 个文件，不该为了审它们扫全仓。
+// 用 mtime 判（不走 git），所以在没有 git 的目录里也能用。
+test("--changed：三种写法都认，输出里必须写清扫了几个文件", async (t) => {
+	const dir = tempDir(t, "cli-changed");
+	writeTree(dir, {
+		"old.css": "body{font-size:9px;line-height:1.1}",
+		"new.css": "body{font-size:16px;line-height:1.6;max-width:640px;font-family:'Noto Sans SC',sans-serif}h1{font-size:40px}h2{font-size:26px}p{font-size:16px;line-height:1.6}"
+	});
+	const { utimesSync } = await import("node:fs");
+	const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
+	utimesSync(join(dir, "old.css"), old, old);
+
+	const bare = run(["review", dir, "--changed"]);
+	assert.equal(bare.code, 0, `新的那个文件没问题，退出码应 0（实际 ${bare.code}）：${bare.stderr}`);
+	assert.match(bare.stdout, /范围：最近 60 分钟内改过的 1\/2 个源码文件/);
+
+	const sp = json(["review", dir, "--changed", "30"]);
+	assert.equal(sp.value.metrics.changed.windowMinutes, 30);
+	assert.equal(sp.value.metrics.changed.kept, 1);
+
+	const eq = json(["review", dir, "--changed=30"]);
+	assert.deepEqual(eq.value.metrics.changed, sp.value.metrics.changed, "--changed=30 与 --changed 30 必须等价");
+
+	// 窗口内什么都没改：不能装成「通过」，要给 S0 说明（退出码仍是 0：S0 是 info）
+	utimesSync(join(dir, "new.css"), old, old);
+	const empty = json(["review", dir, "--changed", "30"]);
+	assert.equal(empty.value.findings[0].rule, "S0");
+	assert.equal(empty.code, 0);
+	assert.match(empty.value.findings[0].message, /没有改动过的源码文件/);
+});

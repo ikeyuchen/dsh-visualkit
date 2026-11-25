@@ -896,3 +896,97 @@ test("S2：sup/sub/small/code 的字号不进阶梯，也不当最小字号", as
 	assert.equal(s2.some((f) => /10\.13|0\.88em/.test(f.message)), false, `不该报上标字号：${JSON.stringify(s2.map((f) => f.message))}`);
 	assert.equal(s2.some((f) => f.severity === "error"), false, `不应有 S2 error（正文 11.5px 已过 11px 线）：${JSON.stringify(s2)}`);
 });
+/* --------------------- changed：只审刚改过的文件（mtime 口径） --------------------- */
+
+// 动机：模型的工作单元是「我刚改的这 3 个文件」，不是「整个仓库」。全量扫 200 个文件
+// 与它自己看图相比更贵，于是它不调；把范围压到刚改过的，调用才变成「更省事」。
+// 口径用 mtime 而不是 git：插件对子进程的承诺只有「出图调浏览器」，非 git 项目也要能用。
+test("changed：只审窗口内改过的文件，并如实回报扫了几个", async (t) => {
+	const dir = tempDir(t, "changed-window");
+	writeTree(dir, {
+		"old.css": "body { font-size: 9px; line-height: 1.1; }",
+		"new.css": "body { font-size: 16px; line-height: 1.6; }"
+	});
+	const { utimesSync } = await import("node:fs");
+	const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
+	utimesSync(join(dir, "old.css"), old, old);
+
+	const all = await call("review", { action: "source", root: dir });
+	assert.equal(all.value.metrics.filesScanned, 2, "全量应扫到 2 个文件");
+	assert.equal(all.value.metrics.changed, undefined, "不传 changed 就不该有范围字段");
+
+	const only = await call("review", { action: "source", root: dir, changed: 30 });
+	assert.equal(only.value.metrics.changed.windowMinutes, 30);
+	assert.equal(only.value.metrics.changed.kept, 1, "3 小时前的 old.css 不该进窗口");
+	assert.equal(only.value.metrics.changed.total, 2, "total 报的是「可体检文件总数」，不是命中数");
+	assert.equal(only.value.metrics.filesScanned, 1);
+	assert.match(only.text, /范围：最近 30 分钟内改过的 1\/2 个源码文件/);
+	// 窗口内没有改动时不能装成「clean 通过」：给 S0 说明是没扫到，不是没问题
+	utimesSync(join(dir, "new.css"), old, old);
+	const none = await call("review", { action: "source", root: dir, changed: 30 });
+	assert.equal(none.value.metrics.changed.kept, 0);
+	assert.equal(none.value.findings[0].rule, "S0");
+	assert.match(none.value.findings[0].message, /最近 30 分钟内没有改动过的源码文件/);
+});
+
+/* --------------- 行级上下文与行级补丁：让结论能直接落地（少一次 read） --------------- */
+
+test("每条源码 finding 带那一行原文（snippet），指到哪行就贴哪行", async (t) => {
+	const dir = tempDir(t, "finding-snippet");
+	writeTree(dir, {
+		"page.html": [
+			'<!doctype html><html><head><style>',
+			"body { font-size: 13px; line-height: 1.28; }",
+			"h3 { font-size: 12px; }",
+			"</style></head><body><h1>标题</h1><h3>小节</h3><p>正文段落。</p></body></html>"
+		].join("\n")
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	const s3 = value.findings.find((f) => f.rule === "S3");
+	assert.ok(s3 !== undefined, "样本应报 S3 行高");
+	assert.equal(s3.snippet, "body { font-size: 13px; line-height: 1.28; }", "snippet 必须是那一行的原文（trim 过）");
+	for (const f of value.findings.filter((one) => one.where !== undefined)) {
+		assert.equal(typeof f.snippet === "string", true, `${f.rule} 应带 snippet：${JSON.stringify(f)}`);
+	}
+});
+
+test("行级补丁：S3 给 from→to，且只在那一行唯一命中时才给", async (t) => {
+	const dir = tempDir(t, "finding-patch");
+	writeTree(dir, {
+		"one.css": "body { font-size: 13px; line-height: 1.28; }",
+		// 同一行两条 line-height：定位不唯一，宁可不给补丁，也不能给错行
+		"two.css": "body { line-height: 1.28; } .x { line-height: 1.28; }"
+	});
+	const single = await call("review", { action: "source", root: join(dir, "one.css") });
+	const s3 = single.value.findings.find((f) => f.rule === "S3");
+	assert.equal(s3.patch.from, "line-height: 1.28");
+	assert.equal(s3.patch.to, "line-height: 1.6");
+	assert.equal(s3.patch.line, 1);
+	assert.match(single.text, /改这一行 one\.css:1：line-height: 1\.28 → line-height: 1\.6/);
+
+	const ambiguous = await call("review", { action: "source", root: join(dir, "two.css") });
+	const s3b = ambiguous.value.findings.find((f) => f.rule === "S3");
+	assert.ok(s3b !== undefined, "歧义行仍要报 finding（只是不给补丁）");
+	assert.equal(s3b.patch, undefined, "一行里两条同名声明时不该猜：应留给 fix 文字");
+});
+
+test("S2 行号：多行 CSS 指向 font-size 那一行；em/rem 值不给 14px 补丁", async (t) => {
+	const dir = tempDir(t, "s2-decl-line");
+	writeTree(dir, {
+		// 分行写法：rule.line 是选择器行，补丁必须落在声明行
+		"multi.css": [".tiny {", "  font-size: 10px;", "  line-height: 1.6;", "}"].join("\n"),
+		// 相对单位：换成 14px 会锁死缩放语义，宁可不给补丁
+		"em.css": ["body {", "  font-size: 0.6em;", "  line-height: 1.6;", "}"].join("\n")
+	});
+	const px = await call("review", { action: "source", root: join(dir, "multi.css") });
+	const s2 = px.value.findings.find((f) => f.rule === "S2");
+	assert.equal(s2.where, "multi.css:2", "应指到 font-size 那一行，不是选择器的第 1 行");
+	assert.equal(s2.snippet, "font-size: 10px;");
+	assert.equal(s2.patch.from, "font-size: 10px");
+	assert.equal(s2.patch.to, "font-size: 14px");
+
+	const em = await call("review", { action: "source", root: join(dir, "em.css") });
+	const s2em = em.value.findings.find((f) => f.rule === "S2");
+	assert.equal(s2em.where, "em.css:2");
+	assert.equal(s2em.patch, undefined, "em 值不该给 14px 补丁（语义会变）");
+});

@@ -13,7 +13,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-import { call, rejects, tempDir, writeTree } from "./helpers.mjs";
+import { call, pngOf, px, rejects, tempDir, writeTree } from "./helpers.mjs";
 import { findBrowser, missingBrowserError, renderHtml } from "../lib/render-html.js";
 
 const browser = findBrowser();
@@ -168,6 +168,45 @@ test("html 渲染：短页面 fullPage 不得被视口撑高（内容 400 不能
 	writeFileSync(page, short.replace("</body>", '<div class="card">四</div><div class="card">五</div><div class="card">六</div></body>'), "utf8");
 	const tall = renderHtml({ html: page, out: resolve(dir, "tall.png"), width: 640, fullPage: true, scale: 1 });
 	assert.ok(tall.height > r.height, `内容变多时高度必须跟着长（${r.height} → ${tall.height}）`);
+});
+
+test("html 渲染：selector 只截元素盒子（按真实像素验，不是只看尺寸）", { skip }, async (t) => {
+	const dir = tempDir(t, "html-clip");
+	// 两块同尺寸、位置已知、颜色纯：裁错区域会立刻反映在像素上
+	const page = `<!doctype html><html><head><meta charset="utf-8"><style>
+		body{margin:0;background:#fff}
+		.blk{width:120px;height:60px}
+		.red{background:#ff0000}
+		.blue{background:#0000ff;margin-top:8px}
+	</style></head><body><div class="blk red"></div><div class="blk blue"></div></body></html>`;
+	const out = resolve(dir, "blue.png");
+	const r = renderHtml({ html: page, out, width: 640, selector: ".blue", scale: 2 });
+
+	// 元素盒子的 CSS 尺寸，不是整页
+	assert.equal(r.clipped, true, "元素模式必须自报 clipped");
+	assert.equal(r.clip.selector, ".blue");
+	assert.equal(r.clip.matched, 1);
+	assert.equal(r.clip.y, 68, "两块 60 + 8 间距 → 第二块 y=68");
+	assert.equal(r.width, 120);
+	assert.equal(r.height, 60);
+	assert.equal(r.pixelWidth, 240, "2× 像素比下裁出来的像素宽应是 240");
+	assert.equal(r.pixelHeight, 120);
+
+	// 像素验收：右下角是蓝，不是白（裁到空白）也不是红（裁错块）
+	const img = pngOf(out);
+	assert.equal(img.width, 240);
+	assert.deepEqual([px(img, 230, 110).r, px(img, 230, 110).g, px(img, 230, 110).b], [0, 0, 255], "裁出来的应是蓝块，说明盒子位置对");
+	assert.deepEqual([px(img, 5, 5).r, px(img, 5, 5).g, px(img, 5, 5).b], [0, 0, 255]);
+
+	// 同页多处命中：取第一个并回报命中数（不静默）
+	const multi = renderHtml({ html: page, out: resolve(dir, "first.png"), width: 640, selector: ".blk" });
+	assert.equal(multi.clip.matched, 2);
+	assert.equal(multi.clip.y, 0, "取第一个就是红块");
+
+	// 未命中 / 零尺寸：报错，并说清下一步
+	assert.throws(() => renderHtml({ html: page, out: resolve(dir, "none.png"), width: 640, selector: ".nope" }), /没有匹配到元素[\s\S]*\.nope/);
+	const zero = `<!doctype html><html><body><div class="hidden" style="display:none">x</div></body></html>`;
+	assert.throws(() => renderHtml({ html: zero, out: resolve(dir, "zero.png"), width: 400, selector: ".hidden" }), /尺寸为 0×0|没有匹配到元素/);
 });
 
 test("html 渲染：不存在的路径必须报错，不能把路径字符串渲染成文字图", { skip }, async (t) => {

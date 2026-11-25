@@ -30,6 +30,21 @@
 
 `fullPage` 分两趟：先 `--dump-dom` 量高，再用 `--window-size=W,内容高` 截第二趟。量高一次拿三个数：`scrollHeight`、内容高（`body` 子元素与文本节点包围盒的最大底边 + `body` 的下内边距）、视口高 `innerHeight`。无头窗口的视口高是 705px，页面写 `html,body{height:100%}` 时 `scrollHeight` 会被撑到与视口齐平——此时取内容高，所以短页面不会被截成 705 高、底部多一段白。内容确实超过视口时仍取 `scrollHeight`，长页面不受影响。页面若报 JS 错、拿不到高度，会明确报「需要先量内容高，但页面没有回报高度」而不是截出一张半张图。返回值带 `pixelWidth` / `pixelHeight`，直接从 PNG 的 IHDR 读实测像素；小于 1KB 的文件按字节数显示（`252 B`），不再四舍五入成 `0 KB`。
 
+### 元素级：`selector`
+
+`html=page.html out=card.png selector=".card"` 只截该 CSS 选择器命中的**第一个**元素，按它的盒子出图；同页多个命中时返回值里带 `clip.matched`，不静默挑一个。
+
+实现分两步，**不是**改 `--window-size`：
+
+1. 量高那一趟顺带在页面里量出元素盒子的文档坐标与尺寸（同一段注入脚本，`title` 里多一段 `E:命中数:x:y:w:h`）；未命中 / 尺寸为 0 都直接报错并说明下一步。
+2. 截图仍按**原视口宽**截整页（元素可能比内容高，截高取两者较大值），再用 vendored resvg 把 PNG 嵌进 SVG 的 `viewBox` 按盒子 1:1 裁出来（`lib/render.js` 的 `cropPngFile`）。
+
+为什么不能只调 `--window-size`：窗口尺寸同时决定布局宽度，把窗口设成元素尺寸会让页面在窄视口下重排，截出来的图与真实页面在两个宽度下的样子都不一致。裁剪则完整保留原布局。
+
+实测：900px 视口下 320×180 的卡片（文档坐标 64,162），`pageScale=2` 输出 640×360，四角像素是该卡片的边框与底色，不是周围页面。`clip` 里的坐标是 CSS px，输出像素 = 盒子 × `pageScale`。
+
+`selector` 与 `fullPage` 同给时以 `selector` 为准（盒子自己定义尺寸），返回值 `clipped: true`。
+
 静态解析 CSS 算不出真实对比度时的补救（`review action=source render=true`）见[排版规则](layout-rules.md)。
 
 ## 依赖

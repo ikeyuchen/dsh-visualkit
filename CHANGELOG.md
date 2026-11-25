@@ -2,6 +2,13 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0-beta.5] — 2026-11-26
+
+子代理实测发现的 1px 缺陷：`selector` 量盒子时四舍五入会把带小数的元素切掉最后一行/一列边框（定价页卡片实测 344×351，实际 344×352，模型只好自己再裁一次）。
+
+### Fixed
+
+- `render action=html selector=`：盒子起点向下取整、尺寸向上取整，与元素实际占位一致；盒子贴到页面右下边缘时，裁剪区自动夹回截图内，不再报「裁剪区域超出截图范围」。
 ## [0.2.0-beta.4] — 2026-11-26
 
 按「模型凭什么选它」重排的两件事：让 `review` 的结论能直接落地（少一次 read、少一次判断），让 `render` 补上元素级截图这个能力缺口。不做任何强制触发（hook / required check），工具名与两份分的口径不变。

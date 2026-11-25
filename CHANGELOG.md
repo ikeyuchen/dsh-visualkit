@@ -2,6 +2,22 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0-beta.3] — 2026-11-26
+
+按「模型凭什么选它」重排的两件事：让 `review` 的结论能直接落地（少一次 read、少一次判断），让 `render` 补上元素级截图这个能力缺口。不做任何强制触发（hook / required check），工具名与两份分的口径不变。
+
+### Added
+
+- `render action=html` 支持 **`selector`**：只截该 CSS 选择器命中的第一个元素，按盒子出图（同页多个命中时返回值带 `clip.matched`）。实现是保持原视口宽截整页、再用 vendored resvg 按盒子 1:1 裁出来——不改 `--window-size`，否则页面会在元素宽度下重排，截出来的图与真实页面都不一致。未命中 / 零尺寸直接报错并给下一步。
+- `review action=source` 支持 **`changed`**：`true`（60 分钟）或分钟数，只审窗口内改过的源码文件（按 mtime，不走 git）；报告带 `metrics.changed = { windowMinutes, kept, total }`，文本第一行写「范围：最近 30 分钟内改过的 1/2 个源码文件」。窗口内没有改动时给 `S0` 说明是没扫到，不是「干净通过」。
+- 命令行 `dsh-visualkit review` 增加 **`--changed [分钟]`**（也认 `--changed=30`），与工具同一口径。
+
+### Changed
+
+- `review action=source` 的每条 finding 增加 **`snippet`**：`where` 指向的那一行源码原文（trim，超 160 字截断），模型不必再 read 一次文件去找行。
+- `review action=source` 的 **`S2`（最小字号 error）与 `S3`（行高）** 给行级补丁 `{file, line, from, to, apply}`，`S3` 的文本渲染形如 `改这一行 page.html:3：line-height:1.28 → line-height: 1.6`。补丁只在那一行能唯一命中该声明时生成；一行写两个同名声明、用 `font:` 简写、值是 `var()` 时一律不给——错补丁比没有补丁更坏。`S2` 的 warn 档（11–13 有效 px）与 `em/rem` 值也不给：前者在密排外壳里常常是有意的，后者换成 px 会锁死「相对谁缩放」的语义。行号指向**声明那一行**（多行 CSS 里 `rule.line` 只是选择器行）。
+- 为守住 3100 字符常驻预算，等量精简了 `render` / `review` / `tidy` 的若干参数说明；预算上限未放宽（实测 3081/3100）。
+
 ## [0.2.0-beta.2] — 2026-11-23
 
 按「真实项目怎么用它」的调研证据逐项补位：批量截图、等落盘、反向说明、整套图标出码、CI 门禁。五个工具名、参数名与两份分的口径都不变。

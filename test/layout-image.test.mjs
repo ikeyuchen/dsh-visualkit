@@ -460,3 +460,31 @@ test("P7 能力边界：finding 带 where，文本不出现 @undefined", async (
 	assert.equal(p7.where, "shot.png", `where 应是文件名，实际 ${p7.where}`);
 	assert.equal(/@undefined/.test(text), false, "报告里不该出现 @undefined");
 });
+test("image: 窗口截图顶栏留出 2–4% 仍算满血（四边都贴的老口径太严）", { skip }, async (t) => {
+	// 实测（2026-11-26，编辑器外壳截图 1000×705）：窗口四边都贴，但顶栏文字从 top 2.41% 开始，
+	// 旧口径「四边都 <2%」因此失效，另外三边 0% 被判成 P1 贴边 error → 61/100 bad。
+	// 新口径：≥3 边 <2% 且最松一边 <5%。这张图就是那条口径的最小复现。
+	const dir = tempDir(t, "fullbleed-top-inset");
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
+		<rect width="1000" height="600" fill="#FFFFFF"/>
+		<rect x="0" y="0" width="1000" height="44" fill="#FFFFFF"/>
+		<rect x="16" y="14" width="120" height="14" fill="#0F172A"/>
+		<rect x="0" y="44" width="180" height="556" fill="#E8EAEE"/>
+		<rect x="0" y="44" width="1000" height="1" fill="#D5D8DE"/>
+		<rect x="220" y="80" width="740" height="480" fill="#F2F3F5"/>
+	</svg>`;
+	const file = join(dir, "window-top-inset.png");
+	await renderSvg({ svg, png: file });
+	const report = auditImage(readFileSync(file), { name: "window-top-inset.png" });
+	assert.equal(report.metrics.marginsPct.top >= 2, true, `顶栏应留出 ≥2%（实测 ${report.metrics.marginsPct.top}%）`);
+	assert.equal(report.metrics.fullBleed, true, "三边贴、只让出 2–4% 顶边仍应识别为满血");
+	assert.deepEqual(byRule(report, "P1"), [], "满血版面不报贴边");
+	// 覆盖率低时不能报 warn：窗口截图「浅色外壳 + 细文字」的墨迹占比本来就低，
+	// 报 warn 会让一张正常的界面截图凭空背一条扣分（实测 1.16% 被报到 61 分）。
+	const p3 = byRule(report, "P3");
+	assert.equal(p3.some((f) => f.severity === "warn"), false, `满血版面不得报 P3 warn：${JSON.stringify(p3)}`);
+	for (const f of p3) assert.match(f.message, /墨迹覆盖率/, "满血版面的密度提示应改口径（墨迹覆盖率），不再说「画面几乎是空的」");
+
+	// 反例：三条边贴、右边留 13% —— 不是窗口，是坏版面，仍要按贴边报
+	assert.equal((await audit("bad")).metrics.fullBleed, undefined, "最松一边 13% 不算满血");
+});

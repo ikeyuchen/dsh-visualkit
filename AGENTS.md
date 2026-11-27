@@ -79,6 +79,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 | 内容 | 出处 |
 |---|---|
 | 安装、快速上手、工具总表、常驻预算、配置键、边界 | `README.md` |
+| 能力全景（按任务看能做什么、边界、参数入口） | `docs/features.md` |
 | 图标出码（9 种预设、正交维度、文字与渐变、`shapes`、阴影与虚线） | `docs/icon-emit.md` |
 | 风格 token、机制层与 `format=motion` 定位 | `docs/style-reference.md` |
 | AI 味 21 项指标、位图层判据、分数口径 | `docs/ai-look.md` |

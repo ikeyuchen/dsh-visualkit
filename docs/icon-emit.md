@@ -65,6 +65,28 @@ icon find query="file type" set="src/icons.tsx"                          → 先
 - **几何不兼容时就自绘，但别放弃工具**：给 `path` 你写的 `d`，让它按项目语言出码（`ts=` 直接产字典条目、`linesOnly` 校验直线约束）。四个盲测会话里，四个都最终自绘了 path，其中三个把工具当渲染/校验器用——这是它对这类项目最实在的用法。
 - **品牌字标**：库里没有，也不建议用 `text`（它走系统字体填充，CJK 字重随字体漂，和 1.5 描边图标不等重）；用 `path` 写成同描边的字形。
 
+## 语言体检：`action=check`
+
+把项目里的整套字形按它自己声明的语言过一遍，只读、不改码：
+
+```text
+icon check path="src/icons.tsx" lang={grid:"24", linesOnly:true}   → 项目图标模块，逐枚报
+icon check path="src/icons/" lang={grid:"16"}                      → .svg 目录；16 栅格额外查 0.5 落点
+icon check path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内联 d
+```
+
+| finding | 触发条件 | 严重度 |
+|---|---|---|
+| `curve` | 用了 C / S / Q / T / A（曲线、圆弧） | `linesOnly` 时 error，否则不报 |
+| `diagonal` | 线段既非轴向也非 45° | 同上 |
+| `offgrid` | 坐标不在 0.5 网格（16 栅格手绘的要求） | `grid=16` 时 error，24 时不报 |
+| `bleed` | 墨迹贴边（留白 < 2） | warn |
+| `center` | 视觉中心偏离画布中心 > 1 | warn |
+
+**为什么分档**：`offgrid` 是 16 网格的规矩，套到 24 栅格会把库自己判成大面积违规——实测 lucide 2029 枚里，16 口径严格合规只有 8.4%，只看拓扑是 20.8%。所以 24 栅格只查拓扑，16 才查落点；`linesOnly` 显式给值时优于档位默认（`grid=16` 默认 `linesOnly=true`）。
+
+报告带 `文件:行`；越界时给出口：拓扑不合语言的字形改不动参数，只能 `path` 自绘或换一枚拓扑兼容的字形。它还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名（`mismatch`），不静默放过。
+
 ## 文字、渐变与 `stops`
 
 `text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`（不再顶着占位字形的 `circle (1 nodes)`），一眼能看出这是文字而不是画出来的圆。

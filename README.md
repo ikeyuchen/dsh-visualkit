@@ -104,7 +104,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 | 工具 | action | 作用 |
 |---|---|---|
-| `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target |
+| `icon` | `find` / `emit` / `check` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target；`check` 按声明语言体检整套图标（曲线 / 非 45° / 落点 / 贴边 / 居中），报 `文件:行` |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素** / **同页多视口**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
 | `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 | `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
@@ -169,7 +169,7 @@ review action="image" root="shots/"
 
 5 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`、`tidy`、`style`，顺序固定。
 
-常驻开销合计 **3080 字符 ≈ 770 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
+常驻开销合计 **3048 字符 ≈ 762 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
 
 ## 配置
 
@@ -251,6 +251,7 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 
 | 文档 | 内容 |
 |---|---|
+| [能力全景](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/features.md) | 按任务看：五个工具能做什么、边界、参数入口 |
 | [工作流](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/workflow.md) | 看见 → 判 → 改 → 再看见的完整案例 |
 | [图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md) | 9 种预设、正交维度、文字与渐变、`shapes`、阴影与虚线 |
 | [风格参考](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/style-reference.md) | `style` 的 token 键、机制层与输出变量 |

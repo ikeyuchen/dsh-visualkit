@@ -604,6 +604,67 @@ test("find set=：项目图标集排前面，通用图标集补齐", async (t) =
 	assert.match(text, /先查项目图标集 mine\.json/, "文本应说明先查了项目图标集");
 });
 
+/* ---------------------------- check：图标语言体检 ---------------------------- */
+
+test("check：按声明的语言体检项目图标模块，越界的点名到行，合规的不误报", async (t) => {
+	const dir = tempDir(t, "icon-check");
+	writeTree(dir, {
+		"icons.tsx": `export const GLYPHS = {
+	"panel-left": "M3 5h18v14H3zM9 5v14",
+	"refresh-cw": "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4",
+	"play": "M8 5l11 7-11 7z"
+} as const;
+`
+	});
+	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: true } });
+	assert.equal(value.count, 3, "三枚都要进报告");
+	assert.equal(value.failing, 2, "refresh-cw（曲线）与 play（非 45°）应越界，panel-left 合规");
+	assert.ok(value.counts.error >= 2, `应至少有 2 条 error，实际 ${JSON.stringify(value.counts)}`);
+	const byName = new Map(value.items.map((one) => [one.name, one]));
+	assert.equal(byName.get("panel-left").ok, true, "全直线 45° 兼容的字形不应误报");
+	assert.equal(byName.get("panel-left").findings.length, 0, "合规字形不该有任何 finding");
+	assert.ok(byName.get("refresh-cw").findings.some((one) => one.code === "curve"), "曲线命令必须报 curve");
+	assert.ok(byName.get("play").findings.some((one) => one.code === "diagonal"), "11×7 斜线必须报 diagonal");
+	assert.equal(byName.get("refresh-cw").line, 3, "报告要带行号（glyphs 字典第 3 行）");
+	assert.match(text, /icons\.tsx:3 refresh-cw/, "文本报告要能直接落到 文件:行 名字");
+	assert.match(text, /给 path 自绘/, "越界时要给可执行出口");
+});
+
+test("check：语言里没声明 45° 时，曲线与斜线不算错（只有 warn）", async (t) => {
+	const dir = tempDir(t, "icon-check-loose");
+	writeTree(dir, { "icons.tsx": 'export const G = { "refresh-cw": "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" };\n' });
+	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: false } });
+	assert.equal(value.failing, 0, "没声明只许直线时不该判越界");
+	assert.ok(value.items[0].findings.every((one) => one.severity === "warn"), "曲线降为 warn");
+	assert.match(text, /均未越界/, "全过时也要说清楚没有越界");
+});
+
+test("check：16 栅格口径才开始查 0.5 网格落点", async (t) => {
+	const dir = tempDir(t, "icon-check-grid");
+	writeTree(dir, { "icons.json": JSON.stringify([{ name: "edge", d: "M3.3 3.3h17v17h-17z" }]) });
+	const loose = await call("icon", { action: "check", path: join(dir, "icons.json"), lang: { grid: "24" } });
+	const strict = await call("icon", { action: "check", path: join(dir, "icons.json"), lang: { grid: "16" } });
+	assert.equal(loose.value.items[0].findings.some((one) => one.code === "offgrid"), false, "24 栅格不查 0.5 落点");
+	assert.equal(strict.value.items[0].findings.some((one) => one.code === "offgrid"), true, "16 栅格必须查 0.5 落点");
+	assert.equal(strict.value.lang.linesOnly, true, "grid=16 默认只许直线（TUI 约定）");
+});
+
+test("check：一条内联 d 也能体检；缺 path 报人话", async () => {
+	const one = await call("icon", { action: "check", path: "M4 4h16v16H4z", lang: { grid: "16" } });
+	assert.equal(one.value.count, 1);
+	assert.equal(one.value.ok, true, "整数坐标的方框在 16 栅格下应合规");
+	await rejects(() => call("icon", { action: "check" }), /requires path/, "缺 path 要说清楚要什么");
+});
+
+test("check：文件里声明的描边与 lang 不一致时点名（不静默放过）", async (t) => {
+	const dir = tempDir(t, "icon-check-decl");
+	writeTree(dir, { "icons.tsx": 'const S = { strokeWidth: 1.5, strokeLinejoin: "miter" };\nexport const G = { "box": "M4 4h16v16H4z" };\n' });
+	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "16", stroke: 1.2 } });
+	assert.equal(value.ok, false, "声明 1.5 与 lang 1.2 不一致时不算通过");
+	assert.deepEqual(value.mismatch.map((one) => one.key), ["stroke"], "只报真正不一致的那一项");
+	assert.match(text, /lang\.stroke=1\.2/, "文本要点出期望值");
+});
+
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
 
 test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {

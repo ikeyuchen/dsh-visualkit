@@ -4,19 +4,21 @@
 
 ## [Unreleased]
 
-两件事：按 1032 个会话的图标使用数据改 `icon` 的三个入口（库没动，动的是「模型怎么知道它能干什么」）；把文档与版本阶梯做成门禁，这两类漂移不再靠人记。
+两件事：按 1032 个会话的图标使用数据把 `icon` 从「图标库」改成「图标语言层」（库没动，动的是入口与体检能力）；把文档与版本阶梯做成门禁，这两类漂移不再靠人记。
 
 ### Added
 
+- **`icon action=check`：图标语言体检**。给它项目自己的图标模块（`.tsx` / `.ts` / `.js` 字典）、`.svg` 目录、`.json` 图标集，或一条内联 `d`，它按 `lang` 声明的语言逐枚报：`curve`（曲线/圆弧）、`diagonal`（非轴向非 45°）、`offgrid`（不在 0.5 网格）、`bleed`（贴边）、`center`（视觉中心偏），带 `文件:行`，越界时给出口（拓扑不合语言的字形改不动参数，只能 `path` 自绘）。还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名。
+- **判据分档（有意为之）**：`grid=24` 只查拓扑，`grid=16` 才查 0.5 网格落点。实测依据：同一套 `checkGlyph` 下，lucide 2029 枚在 16 口径「严格合规」只有 8.4%，只看拓扑是 20.8%——不分档会让 24 栅格项目第一次体检就满屏违规。
 - **文档门禁** `tools/check-docs.mjs` + `npm run check:docs`（六项）：`docs/` 下每篇都要在 `AGENTS.md` 登记（反向也查）、相对链接与指向本仓库的绝对链接都要落到真实文件、写到的 `npm run` 脚本与 `node` 入口必须存在、不许出现本机绝对路径、不许出现计划态措辞、CHANGELOG 标题前要有空行且日期降序且首条版本等于 `package.json`。`release:check` 与 CI 的 ubuntu 作业都会跑。
-- **图标集直接读项目自己的图标模块**：`emit path=` 与 `find set=` 除了 `.json` 图标集和 `.svg` 目录，现在也收 `.tsx` / `.ts` / `.js` 里 `"name": "M…"`、`panelLeft: tui('M…')` 这类字典。依据：四个盲测会话里有两个第一反应就是把 `set` 指向 `icons.tsx`，旧实现只认 JSON，回报「不是合法 JSON」。扫不到条目时给的是可执行错误（换 `.json` / `.svg` 目录 / 直接给 name 或 path），不是解析异常。
+- **图标集直接读项目自己的图标模块**：`emit path=`、`check path=` 与 `find set=` 除了 `.json` 图标集和 `.svg` 目录，现在也收 `.tsx` / `.ts` / `.js` 里 `"name": "M…"`、`panelLeft: tui('M…')` 这类字典。依据：四个盲测会话里有两个第一反应就是把 `set` 指向 `icons.tsx`，旧实现只认 JSON，回报「不是合法 JSON」。扫不到条目时给的是可执行错误（换 `.json` / `.svg` 目录 / 直接给 name 或 path），不是解析异常。
 - `release:check` 新增两项：beta 序号连续且未回退（读本地 tag，取不到 tag 时明确提示跳过，不假装通过）、`prepublishOnly` 自身仍是 `release:check && npm test`——推 tag 发布会跳过一切本地自检，只靠它兜底。
 - `CONTRIBUTING.md` 新增「门禁矩阵」：每条规范指向具体的脚本或用例，判不了的显式写「评审」，不假装自动。
 
 ### Changed
 
-- **`icon` 的描述改成讲能力与场景**：库内取一枚 / 整批读 `.svg` 目录或项目图标集 / 按 `caps`、`join`、`strokeWidth` 与预设对齐描边风格 / 自绘时给 `path`。原来只有一句「检索或出码」。依据：11-13 的会话里模型调了 1 次 `find` 就整批自绘，注释写的理由是「lucide 是圆角圆头 2px，与本产品全方角发丝线不是一套几何」——而这三个维度恰好是参数。
-- `path` / `set` 的描述补明用途（整批导入项目图标 / 先查项目词库）；同时压缩纯外观类参数（container / stops / color / dash / `shapes` 子项等）以腾出预算：常驻 3069 → 3066（上限 3100）。
+- **`icon` 的描述改成讲能力与场景**：库内取一枚 / 整批读 `.svg` 目录或项目图标集 / 按 `caps`、`join`、`strokeWidth` 与预设对齐描边风格 / 自绘时给 `path` / `check` 体检。原来只有一句「检索或出码」。依据：11-13 的会话里模型调了 1 次 `find` 就整批自绘，注释写的理由是「lucide 是圆角圆头 2px，与本产品全方角发丝线不是一套几何」——而这三个维度恰好是参数。
+- `path` / `set` 的描述补明用途（整批导入项目图标 / 先查项目词库）；同时压缩纯外观类参数（`container` / `stops` / `color` / `dash` / `shapes` 子项等）给 `lang` 腾预算：常驻 3069 → 3048（上限 3100，净降 21）。
 - **`icon emit` 省略 `target` 时按 `raw` 出码**：旧实现硬报 `action=emit requires target`，StateDeck 那次因此白丢一轮重试；显式给非法值仍由 schema 枚举拦住。
 - CI 的 ubuntu 作业新增 `check:docs` 一步（与 `release:check` 分开跑，坏了能一眼看出是文档还是包元数据）；打包边界用例的泄漏清单补上 `tools/`、`corpus/` 与未列入 `files` 的 `CONTRIBUTING.md` / `SECURITY.md`。
 
@@ -28,7 +30,7 @@
 
 ### Docs
 
-- `docs/icon-emit.md` 新增「适配既有 UI 语言」：明确**能改什么**（描边粗细 / 端点 / 拐角 / 容器 / 栅格）与**改不动什么**（路径拓扑：曲线换折线、比例、语义变体），后者给 `path` 自绘；README 同步这条口径，避免把「能对齐描边」说成「能适配一切风格」；README 的图标小节同步并写明 `target` 默认 `raw`，同时修正常驻字符数与 `npm test` 耗时。
+- `docs/icon-emit.md` 新增两节：「适配既有 UI 语言」（能改什么 / 改不动什么）与「语言体检 `action=check`」（finding 表、分档理由、报告形态）；README 的工具表与图标小节同步，并写明 `target` 默认 `raw`，同时修正常驻字符数与 `npm test` 耗时。
 
 ## [0.2.0-beta.8] — 2026-11-28
 

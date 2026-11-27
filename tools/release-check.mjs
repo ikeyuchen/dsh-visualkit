@@ -71,8 +71,7 @@ const offenders = LIB_FILES.filter((f) => {
 if (offenders.length === 0) ok("除 render-html.js 外无外部进程");
 else bad(`这些文件引入了外部进程：${offenders.join(", ")}`);
 
-/* 5) 常驻预算：工具面固定 5 个、不再分档，单档 ≤3100 */
-const mod = await import("../lib/index.js");
+/* 5) 常驻预算：工具面固定 5 个、不再分档，单档 ≤3100 */const mod = await import("../lib/index.js");
 const measure = () => {
 	const defs = new Map();
 	let section = null;
@@ -103,8 +102,14 @@ const budget = measure();
 if (budget.chars <= 3100) ok(`常驻 ${budget.chars}/3100（${budget.tools} 工具，不分档）`);
 else bad(`常驻 ${budget.chars} 超过 3100 —— 精简描述，别让每个请求都背说明`);
 
-/* 6) 包清单：必需文件在、开发期文件不在 */
-const REQUIRED = ["lib/index.js", "lib/html-context.js", "lib/css-rewrite.js", "lib/image-normalize.js",
+/* 5.5) 样本契约：仓库内样本必须齐（本机覆盖是否可用不参与发版判断） */
+const { resolveTargets } = await import("./corpus.mjs");
+const corpus = resolveTargets({ allowMissingLocal: true });
+const brokenRepo = corpus.targets.filter((one) => one.state === "repo-missing");
+if (brokenRepo.length > 0) bad(`仓库内样本缺失：${brokenRepo.map((one) => `${one.id}（${one.path}）`).join("、")}`);
+else ok(`样本契约：${corpus.targets.filter((one) => one.state === "repo-ok").length} 个仓库内样本齐备（本机覆盖不计）`);
+
+/* 6) 包清单：必需文件在、开发期文件不在 */const REQUIRED = ["lib/index.js", "lib/html-context.js", "lib/css-rewrite.js", "lib/image-normalize.js",
 	"lib/icon-grid.js", "lib/image-batch.js", "lib/review.js", "bin/dsh-visualkit.mjs",
 	"data/lucide-icons.json", "data/packs/tabler.icons.json", "vendor/resvg", "cordis.patch.yml", "icon.svg",
 	"locale/zh.json", "locale/en.json", "README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY.md"];

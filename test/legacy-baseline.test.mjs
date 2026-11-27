@@ -1,81 +1,54 @@
-// test/legacy-baseline.test.mjs — 旧版源码作为「排版体系未变」的阴性基线。
+// test/legacy-baseline.test.mjs — 历史样本的分数必须逐字稳定（排版体系没变，分数就不该动）。
 //
-// 语料：同一产品的 0.4 → 0.5.4 共 7 个历史版本（单文件 HTML）。**不入库**（是用户的产品源码）。
-// 路径来自本机未提交的配置（仓库根 .selfcheck.local.json，格式见 tools/selfcheck.mjs 文件头）：
+// 样本在仓库里（`corpus/legacy/`，合成、脱敏），期望值写在同一份 `corpus/manifest.json` 的
+// `expect` 字段里——这是 2026-11-28 改的：旧实现把样本放在本机 `D:\追放\…`，目录被清理后
+// 两条用例自标 skip、CI 依旧全绿，等于防线消失。现在仓库内样本缺失就是失败。
 //
-//   {
-//     "legacyBaseline": {
-//       "dir": "<语料目录>",
-//       "files": { "legacy-0.4": "<本机实际文件名>.html" }
-//     }
-//   }
-//
-// 目录也可用环境变量 VISUALKIT_LEGACY_CORPUS 覆盖；files 可省略（省略时按 "<键名>.html" 找）。
-// 目录不存在时整组跳过。
-//
-// 为什么值得当基线：这 7 个版本的 <style> 里 font-size 集合完全相同——功能在长、
-// 排版体系没动。所以它们的分数应该**逐字稳定**。任何工具改动只要让这些数字跳动，
-// 就说明改的是判据的稳定性（通常意味着引入了新的误报/漏报），而不是改进了判据。
-//
-// 基线数字来自 2026-11-08 实测，随判据有意变更时同步刷新（并在 CHANGELOG 写明原因）。
+// 为什么值得钉：这三份样本复刻的是历史上真实出现的三种形态（紫渐变看板 / 密排外壳 /
+// 中文报告页），覆盖 S1/S2/S3/S9/punct/contrast 与审美侧的紫渐变、emoji、死按钮。
+// 分数一变动，要么是判据改进（改 expect 并说明），要么是新误报（修判据）。
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 
-import { auditSource } from "../lib/layouts/source.js";
 import { taste } from "../lib/taste.js";
+import { auditSource } from "../lib/layouts/source.js";
+import { resolveTargets } from "../tools/corpus.mjs";
 
-const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
+const resolved = resolveTargets();
+const rows = resolved.targets.filter((target) => target.kind === "html" && target.expect !== undefined);
+const withEmoji = resolved.targets.find((target) => target.id === "legacy-a");
 
-/** 本机语料配置（不入库）；格式见 tools/selfcheck.mjs 文件头。 */
-function localConfig() {
-  const file = join(REPO, ".selfcheck.local.json");
-  if (existsSync(file) === false) return null;
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return null;
-  }
-}
-
-const local = localConfig()?.legacyBaseline ?? {};
-const DIR = process.env.VISUALKIT_LEGACY_CORPUS || local.dir || null;
-/** 中性键名 → 本机实际文件名；配置里没映射时按 "<键名>.html" 找。 */
-const fileOf = (name) => join(DIR ?? "", local.files?.[name] ?? `${name}.html`);
-const skip = DIR === null || existsSync(DIR) === false ? "本机没有旧版语料目录（可选）" : false;
-const BASELINE = [
-  { name: "legacy-0.4", taste: 26, layout: 29, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5", taste: 26, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.1", taste: 26, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.2", taste: 26, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.3", taste: 26, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.3_commented", taste: 26, layout: 31, fontSizes: 11, body: 14 },
-  { name: "legacy-0.5.4", taste: 26, layout: 31, fontSizes: 11, body: 14 }
-];
-
-test("旧版基线：7 个版本的分数必须逐字稳定（排版体系没变，分数就不该动）", { skip }, async () => {
-  for (const row of BASELINE) {
-    const path = fileOf(row.name);
-    if (existsSync(path) === false) continue;
-    const t = await taste(path, {});
-    const l = await auditSource(path);
-    assert.equal(t.score, row.taste, `${row.name}: AI 味分变了（${row.taste} → ${t.score}）——先确认是改进了判据还是引入了新误报`);
-    assert.equal(l.score, row.layout, `${row.name}: 排版分变了（${row.layout} → ${l.score}）`);
-    assert.equal((l.metrics.fontSizes ?? []).length, row.fontSizes, `${row.name}: 字号档数变了`);
-    assert.equal(l.metrics.bodySize, row.body, `${row.name}: 正文字号变了`);
-  }
+test("历史样本：清单里的单文件样本都存在（样本没了就是失败，不是跳过）", () => {
+	assert.ok(rows.length >= 3, `清单里的历史样本太少（${rows.length} 个）：样本被删等于基线被删`);
+	for (const row of rows) {
+		assert.equal(row.state, "repo-ok", `${row.id} 的样本不存在或不可用：${row.path}（state=${row.state}）`);
+		assert.equal(existsSync(row.path), true, `${row.id} 的样本文件不存在：${row.path}`);
+	}
 });
 
-const LAST = fileOf("legacy-0.5.4");
-const skipLast = skip === false && existsSync(LAST) === false ? "本机没有 0.5.4 语料文件（可选）" : skip;
+test("历史样本：分数与字号档数逐字稳定（3 个版本）", async () => {
+	for (const row of rows) {
+		const t = await taste(row.path, {});
+		const l = await auditSource(row.path);
+		assert.equal(t.score, row.expect.taste, `${row.id}: AI 味分变了（${row.expect.taste} → ${t.score}）——先确认是改进了判据还是引入了新误报`);
+		assert.equal(l.score, row.expect.layout, `${row.id}: 排版分变了（${row.expect.layout} → ${l.score}）`);
+		assert.equal((l.metrics.fontSizes ?? []).length, row.expect.fontSizes, `${row.id}: 字号档数变了`);
+		assert.equal(l.metrics.bodySize, row.expect.body, `${row.id}: 正文字号变了`);
+	}
+});
 
-test("旧版基线：emoji 命中必须是真命中（旧版界面确实拿 emoji 当图标）", { skip: skipLast }, async () => {
-  // 与现版 colibri 形成对照：现版 40 个命中里 36 个在注释里（误报），
-  // 旧版 31 个全在非注释区（真命中）。这条守住「剥注释」这一步没被改坏。
-  const t = await taste(LAST, {});
-  const emoji = t.metrics.find((m) => m.id === "emoji-icon");
-  assert.ok(emoji !== undefined, "旧版界面拿 emoji 当图标，必须命中 emoji-icon");
-  assert.ok(emoji.note.includes("emoji"), `note 应说明 emoji 数量：${emoji.note}`);
+test("历史样本：emoji 命中必须是真命中（旧版界面确实拿 emoji 当图标）", async () => {
+	assert.ok(withEmoji !== undefined, "清单里应有 legacy-a（含 emoji 图标的历史样本）");
+	const t = await taste(withEmoji.path, {});
+	const emoji = t.metrics.find((m) => m.id === "emoji-icon");
+	assert.ok(emoji !== undefined, "旧版界面拿 emoji 当图标，必须命中 emoji-icon");
+	assert.ok(emoji.note.includes("emoji"), `note 应说明 emoji 数量：${emoji.note}`);
+
+	// 对照组：注释里的 emoji 一个都不算（corpus/ui/comment-emoji.html）
+	const commentOnly = resolved.targets.find((target) => target.id === "ui-comment-emoji");
+	assert.ok(commentOnly !== undefined, "清单里应有 ui-comment-emoji 回归样本");
+	const plain = await taste(commentOnly.path, {});
+	const hit = plain.metrics.find((m) => m.id === "emoji-icon");
+	assert.equal(hit === undefined || hit.score === 0, true, `注释里的 emoji 不该计分：${JSON.stringify(hit)}`);
 });

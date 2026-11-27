@@ -85,6 +85,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 | 渲染与截图（SVG→PNG、多尺寸与 ICO、HTML→PNG、依赖） | `docs/rendering.md` |
 | `tidy` 的 CSS 动作用法与保留规则 | `README.md`；选型测量见 `docs/css-normalization.md` |
 | 目录与模块职责、三条不变量、vendored 理由 | `docs/ARCHITECTURE.md` |
+| 样本契约（manifest、两种来源、缺失口径、怎么加样本） | `docs/corpus.md` |
 | 定位、与宿主工具的分工、嵌入点、场景矩阵、原语、不做清单 | `docs/positioning.md` |
 | 五步链路案例 | `docs/workflow.md` |
 | 动效原语细节（变量表、JS 钩子） | `docs/interaction-layer.md` |

@@ -443,3 +443,27 @@ test("并发标记：只读 action 才声明安全（否则并行会话会踩文
 	assert.equal(safe("tidy", { action: "spacing", root: ".", write: true }), false, "写回会踩同一个文件");
 	assert.equal(safe("tidy", { action: "text", root: "a.html", out: "b.html" }), false, "text 带 out 会写文件");
 });
+
+/* --------------------------- 5. 样本契约 --------------------------- */
+
+test("样本契约：manifest 合法、lock 一致、没有游离文件、历史样本 ≥3", async () => {
+	// 2026-11-28 之前的教训：样本目录消失时 selfcheck 退出 0、两条用例自标 skip，
+	// 防线静默失效而 CI 全绿。这条把「样本必须齐、内容不得悄悄改」变成 CI 断言。
+	const { loadManifest, resolveTargets, verifyLock } = await import("../tools/corpus.mjs");
+	const manifest = loadManifest();
+	assert.ok(manifest.targets.length >= 8, `manifest 目标太少（${manifest.targets.length}）`);
+
+	const resolved = resolveTargets({ allowMissingLocal: true });
+	const broken = resolved.targets.filter((one) => one.state === "repo-missing").map((one) => `${one.id}→${one.path}`);
+	assert.deepEqual(broken, [], "仓库内样本缺失（样本没了就是失败，不是跳过）");
+
+	assert.deepEqual(verifyLock(), [], "corpus/lock.json 与样本内容不一致（有意修改后跑 npm run corpus:lock）");
+
+	const htmlRows = resolved.targets.filter((one) => one.kind === "html" && one.expect !== undefined);
+	assert.ok(htmlRows.length >= 3, `历史样本太少（${htmlRows.length}）——样本被删等于基线被删`);
+
+	// 基线的键必须在 manifest 里（manifest 删了目标、基线还留着 = 死键，--update 会清，这里提前拦）
+	const baseline = JSON.parse(readFileSync(join(repo, ".selfcheck-baseline.json"), "utf8"));
+	const ids = new Set(manifest.targets.map((one) => one.id));
+	for (const key of Object.keys(baseline)) assert.equal(ids.has(key), true, `基线里有 manifest 不存在的键：${key}`);
+});

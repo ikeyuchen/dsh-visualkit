@@ -1,86 +1,54 @@
 #!/usr/bin/env node
 /**
- * selfcheck.mjs — 在本机的真实项目上跑一遍体检，和基线比对，专门盯**噪声回归**。
+ * selfcheck.mjs — 拿样本跑一遍体检，和基线比对，专门盯**噪声回归**。
  *
- * 为什么需要它：单元测试用的是合成夹具，永远不会出现“注释里的 emoji”“Vue 插值留下的空格”
- * “getElementById 绑定”这类真实项目才有的形态。这一轮清掉的 60 多条假报，全是拿真实项目
- * 跑出来的；但那些项目不在仓库里，不能让 CI 替你盯着——所以放在本地脚本里：
+ * 为什么要它：单元测试用合成夹具，造不出“注释里的 emoji”“Vue 插值留下的空格”
+ * “getElementById 绑定”这类真实形态；这一轮清掉的 60 多条假报全是拿真实项目跑出来的。
  *
- *   npm run selfcheck            # 和基线比，有新增规则命中就非零退出
- *   npm run selfcheck -- --update  # 有意改了判据，刷新基线
- *   npm run selfcheck -- --verbose # 打印每个项目当前的全部命中
+ *   npm run selfcheck              # 和基线比，有新增 error/warn 命中就非零退出
+ *   npm run selfcheck -- --update   # 有意改了判据，刷新基线
+ *   npm run selfcheck -- --verbose  # 打印每个目标的全部命中
+ *   npm run selfcheck -- --allow-missing-local   # 换机器/临时清理磁盘时，忽略本机覆盖的空路径
  *
- * 基线文件：.selfcheck-baseline.json（入库，键 = 下面的 id，不要改键）。
- * 语料目录不在时整项跳过——换台机器也能跑，只是没有可比的样本，脚本会明说。
+ * **样本从哪来**：一律走 `tools/corpus.mjs`（清单 `corpus/manifest.json`，说明见 docs/corpus.md）。
+ *   - 仓库内合成样本（`corpus/`）必须存在，缺了直接判错——CI 靠它；
+ *   - 本机真实项目只是加法覆盖（环境变量或 `.selfcheck.local.json`，均不入库）；
+ *   - 未配置的目标会列出来，不会假装跑过。
  *
- * == 语料配置（不入库，路径属于本机环境）==
- * 优先读环境变量 VISUALKIT_SELFCHECK_CORPUS 指向的 JSON 文件，其次读仓库根的
- * .selfcheck.local.json（已 gitignore）。两者都没有时只剩 self（本插件）一项。
- * 格式（键 = CORPUS 里的 id；tasteRoot / layoutRoot 都是本机绝对路径）：
- *
- *   {
- *     "corpus": {
- *       "colibri":      { "tasteRoot": "/path/to/project",  "layoutRoot": "/path/to/project" },
- *       "echo":         { "tasteRoot": "/path/to/src",      "layoutRoot": "/path/to/src" },
- *       "flow-pilot":   { "tasteRoot": "/path/to/renderer", "layoutRoot": "/path/to/renderer" },
- *       "legacy-0.5.4": { "tasteRoot": "/path/to/page.html","layoutRoot": "/path/to/page.html" }
- *     },
- *     "legacyBaseline": { "dir": "/path/to/legacy-html",
- *                         "files": { "legacy-0.4": "本机实际文件名.html" } },
- *     "imageCorpus": "/path/to/screenshots"
- *   }
- *
- * 后两个键由 test/legacy-baseline.test.mjs 与 test/taste-image-corpus.test.mjs 复用
- * （它们也接受 VISUALKIT_LEGACY_CORPUS / VISUALKIT_IMAGE_CORPUS 覆盖目录）；
- * files 可省略，省略时按 "<键名>.html" 找文件。
+ * 基线文件：`.selfcheck-baseline.json`（入库，键 = manifest 里的 id，不要改键）。
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { auditSource } from "../lib/layouts/source.js";
 import { taste } from "../lib/taste.js";
+import { REPO as CORPUS_REPO, resolveTargets } from "./corpus.mjs";
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const REPO = CORPUS_REPO;
 const BASELINE = join(REPO, ".selfcheck-baseline.json");
-const LOCAL_CONFIG = join(REPO, ".selfcheck.local.json");
 const args = new Set(process.argv.slice(2));
 const UPDATE = args.has("--update");
 const VERBOSE = args.has("--verbose");
 
-/** 读本机语料配置：优先 VISUALKIT_SELFCHECK_CORPUS 指向的 JSON，其次仓库根的
- *  .selfcheck.local.json（gitignored）。两处都没有就只剩 self 一项。格式见文件头。 */
-function loadCorpusConfig() {
-	const fromEnv = process.env.VISUALKIT_SELFCHECK_CORPUS;
-	const file = fromEnv ? resolve(REPO, fromEnv) : LOCAL_CONFIG;
-	if (existsSync(file) === false) return null;
-	try {
-		return JSON.parse(readFileSync(file, "utf8"));
-	} catch (error) {
-		console.error(`selfcheck：语料配置解析失败（${file}）：${error.message}`);
-		return null;
-	}
+/**
+ * 样本一律走 tools/corpus.mjs 的解析结果（清单在 corpus/manifest.json）：
+ *   - 仓库内样本必须存在，缺了直接判错（旧设计在这里静默跳过 → exit 0，等于防线消失）；
+ *   - 本机真实项目只是加法覆盖，配了却不在也判错，除非 --allow-missing-local；
+ *   - 没配置的目标列出来，不假装跑过。
+ */
+const resolved = resolveTargets({ repo: REPO, allowMissingLocal: args.has("--allow-missing-local") });
+const warnings = [...resolved.warnings];
+if (resolved.errors.length > 0) {
+	console.error("selfcheck：样本契约有问题，先修好再跑（`npm run corpus:doctor` 看详情）：");
+	for (const line of resolved.errors) console.error(`  ✗ ${line}`);
+	process.exit(1);
 }
-const LOCAL = loadCorpusConfig();
-
-/** 语料：本机真实项目 + 旧版历史版本（后者是“排版体系未变”的稳定基线）。
- *  路径只来自本机配置——仓库与发布包里不出现任何本机绝对路径。
- *  id 与 .selfcheck-baseline.json 的键一一对应，改 id 就两边一起改。 */
-const TARGETS = [
-	{ id: "colibri", label: "corpus-a（单页应用）" },
-	{ id: "echo", label: "corpus-b（Vue 3 前端）" },
-	{ id: "flow-pilot", label: "corpus-c（React renderer）" },
-	{ id: "self", label: "dsh-visualkit（本插件）", tasteRoot: join(REPO, "lib"), layoutRoot: REPO },
-	{ id: "legacy-0.5.4", label: "legacy 0.5.4（单文件历史版本）" }
-];
-const CORPUS = TARGETS.map((target) => {
-	const local = LOCAL?.corpus?.[target.id];
-	return {
-		...target,
-		tasteRoot: target.tasteRoot ?? local?.tasteRoot,
-		layoutRoot: target.layoutRoot ?? local?.layoutRoot
-	};
-}).filter((target) => typeof target.tasteRoot === "string" && typeof target.layoutRoot === "string");
+const CORPUS = resolved.targets
+	.filter((target) => target.state === "repo-ok" || target.state === "local-ok")
+	// 位图语料喂给 test/taste-image-corpus.test.mjs，不是源码体检的输入
+	.filter((target) => target.kind !== "image-dir")
+	.map((target) => ({ id: target.id, label: target.label, tasteRoot: target.taste, layoutRoot: target.layout }));
+const unconfigured = resolved.targets.filter((target) => target.state === "unconfigured").map((target) => `${target.label}（${target.id}）`);
 
 /** 收集一个目标的「分数 + 每条规则命中次数」。 */
 async function sample(target) {
@@ -104,13 +72,14 @@ const next = {};
 const problems = [];
 const improvements = [];
 const notes = [];
-let skipped = TARGETS.length - CORPUS.length; // 未配置语料的项目直接不算
 let checked = 0;
 
 for (const target of CORPUS) {
 	if (existsSync(target.tasteRoot) === false || existsSync(target.layoutRoot) === false) {
-		skipped += 1;
-		continue;
+		// resolver 已经查过一遍；走到这里说明两次检查之间有文件被删（或大小写/权限差异），
+		// 这属于契约被破坏，不能再"跳过"。
+		console.error(`selfcheck：${target.label} 的样本刚刚消失了：${existsSync(target.tasteRoot) === false ? target.tasteRoot : target.layoutRoot}`);
+		process.exit(1);
 	}
 	checked += 1;
 	const now = await sample(target);
@@ -143,17 +112,21 @@ for (const target of CORPUS) {
 }
 
 if (checked === 0) {
-	console.log("selfcheck：本机没有可用语料（这些项目不在当前机器上），跳过。");
-	console.log("  配置方式见 tools/selfcheck.mjs 文件头：.selfcheck.local.json 或 VISUALKIT_SELFCHECK_CORPUS。");
-	process.exit(0);
+	console.error("selfcheck：一个目标都没跑成——仓库内样本缺失或全部不可读，这不是「跳过」而是防线没了。");
+	console.error("  先跑 `npm run corpus:doctor` 看哪个目标出了问题；仓库内样本在 corpus/ 下，应随仓库存在。");
+	process.exit(1);
 }
 
 if (UPDATE) {
-	// 只把本次真正跑到的目标写回，其余键原样保留：语料缺失的机器上跑 --update
-	// 不会把没跑到的项目从基线里抹掉。
-	const merged = { ...(baseline ?? {}), ...next };
+	// 只把本次真正跑到的目标写回；没跑到的（本机未配置）保留旧键，不会因为换机器被抹掉。
+	// manifest 里已不存在的 id 才是真过期——显式删掉并说出来，避免基线里留死键。
+	const known = new Set(CORPUS.map((target) => target.id));
+	const stale = Object.keys(baseline ?? {}).filter((id) => known.has(id) === false);
+	const kept = Object.fromEntries(Object.entries(baseline ?? {}).filter(([id]) => known.has(id)));
+	const merged = { ...kept, ...next };
 	writeFileSync(BASELINE, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
 	console.log(`selfcheck：基线已刷新（${checked} 个目标）→ ${BASELINE}`);
+	if (stale.length > 0) console.log(`  已移除 manifest 里不存在的键：${stale.join(", ")}`);
 	process.exit(0);
 }
 
@@ -162,7 +135,12 @@ if (baseline === null) {
 	process.exit(1);
 }
 
-console.log(`selfcheck：${checked} 个目标${skipped > 0 ? `（${skipped} 个未配置或目录缺失，跳过）` : ""}\n`);
+console.log(`selfcheck：${checked} 个目标${unconfigured.length > 0 ? `（未配置：${unconfigured.join("、")}）` : ""}\n`);
+if (warnings.length > 0) {
+	// 旧格式配置、manifest 里不存在的 id、被 --allow-missing-local 降级的空路径都在这里
+	for (const warning of warnings) console.log(`  ! ${warning}`);
+	if (unconfigured.length > 0 || warnings.length > 0) console.log("");
+}
 for (const target of CORPUS) {
 	const now = next[target.id];
 	if (now === undefined) continue;

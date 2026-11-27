@@ -5,9 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# 最小权限：CI 只读仓库，不需要写任何东西。
-permissions:
-  contents: read
+# 顶层不给任何权限，作业级只给需要的（vite / biome 的写法）。
+permissions: {}
 
 # 同一 ref 的新推送取消旧 run：连续推送不再各跑一遍完整套件。
 concurrency:
@@ -31,22 +30,35 @@ concurrency:
 
 jobs:
   test:
-    name: Test (${{ matrix.os }})
+    name: Test (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest]
+        node: ['22.x']
+        include:
+          # engines 只给下限（>=22.19），用 ubuntu 补一个 Node 24：下界归 22，上界别裸奔。
+          - os: ubuntu-latest
+            node: '24.x'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ matrix.node }}
           cache: npm
       # 根包声明了 os:["win32"]（vendored resvg 只有 win32-x64 绑定），
       # 在 ubuntu 上 npm ci 会因平台不匹配直接 EBADPLATFORM；--force 只跳过这条平台检查。
       - run: npm ci --force
+      # 样本契约：仓库内样本在 corpus/ 下，缺了 CI 的回归基线就不成立（本机覆盖在 CI 上不存在）
+      - name: Corpus contract (repo samples must exist)
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run corpus:doctor -- --allow-missing-local
       - name: Run functional test suite
         if: matrix.os == 'ubuntu-latest'
         run: npm test
@@ -74,6 +86,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: package.json metadata sanity
         run: |
           node -e "

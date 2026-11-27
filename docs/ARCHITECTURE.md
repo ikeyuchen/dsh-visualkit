@@ -17,7 +17,8 @@ dsh-visualkit/
 ├── data/                         lucide（2029 图标 · 289 别名 · 43 类目）· tabler 包（6302 图标）
 ├── vendor/                       morphicons（MIT）· resvg-js（MPL-2.0，win32-x64 绑定）；版本见 THIRD_PARTY.md
 ├── bin/                          dsh-visualkit.mjs：CLI 入口（review），退出码供 CI 当门禁
-├── tools/                        release-check.mjs · selfcheck.mjs
+├── tools/                        release-check.mjs · selfcheck.mjs · corpus.mjs（样本契约与 doctor）
+├── corpus/                       仓库内合成样本（manifest.json · ui/ · legacy/）；不进发布包，契约见 docs/corpus.md
 ├── locale/                       zh.json · en.json
 ├── test/                         24 个 .test.mjs + helpers.mjs + fixtures/
 │   ├── 契约与发布                contract.test.mjs · pack.test.mjs · cli.test.mjs
@@ -48,7 +49,7 @@ dsh-visualkit/
 | 契约 | 5 工具注册/参数/必填/常驻 token 预算（不分档）、提示段、输出无损、错误消息可行动、确定性、相对路径按会话目录、零依赖与无外部程序守卫、包元数据完整性 |
 | 渲染 | 自解 PNG 看像素：透明底、缩放保比、中文真画得出、多尺寸与 ICO 帧宽；渲染对比度；HTML→PNG 尺寸；JPEG / WebP 尺寸解析 |
 | 图标/动效 | 2029 图标全量契约、9 种预设与正交维度、4 种出码约定、非法 size/strokeWidth、shadow/dash 图元、动效原语约束 |
-| 体检 | 21 条规则逐条命中与反例、三档 profile、声明豁免、位图判据、三套排版判据、字符宽度表与规则接线；语料类用例未配置本机语料时自动 skip |
+| 体检 | 21 条规则逐条命中与反例、三档 profile、声明豁免、位图判据、三套排版判据、字符宽度表与规则接线；样本类用例：仓库内样本缺失即失败；只有 optional 的位图语料未配置时 skip |
 | 改写 | 文本、属性、脚本、注释分类，`scope` 限定，4px 网格 / 字号 / 行高 / 圆角收敛与幂等 |
 | 风格 | 48 组合 × 3 格式、动效原语约束、去同质化不变量、tailwind 真能执行 |
 | 发布边界 | tarball 必需文件/无泄漏/体积、拆包后只用包内 data+vendor 跑一次工具调用，并用拆包后的 `bin/` 跑一次体检、按退出码判定 |

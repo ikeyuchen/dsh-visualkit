@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "comment": "样本契约：仓库内样本必须存在（CI 靠它）；本机真实项目只作加法覆盖。字段说明见 tools/corpus.mjs 文件头。expect 是历史分数的锁，改判据就要重新算并说明原因。",
+  "targets": [
+    {
+      "id": "self",
+      "label": "dsh-visualkit（本插件）",
+      "kind": "source",
+      "taste": "lib",
+      "layout": "lib",
+      "provenance": "本仓库"
+    },
+    {
+      "id": "ui-comment-emoji",
+      "label": "回归样本：注释里的 emoji",
+      "kind": "source",
+      "taste": "corpus/ui/comment-emoji.html",
+      "layout": "corpus/ui/comment-emoji.html",
+      "provenance": "合成：复刻 2026-11-07 真实误报（注释 emoji）"
+    },
+    {
+      "id": "ui-vue-interpolation",
+      "label": "回归样本：Vue 插值空格",
+      "kind": "source",
+      "taste": "corpus/ui/vue-interpolation.html",
+      "layout": "corpus/ui/vue-interpolation.html",
+      "provenance": "合成：复刻 Vue 插值空格误报"
+    },
+    {
+      "id": "ui-bound-button",
+      "label": "回归样本：getElementById 绑定",
+      "kind": "source",
+      "taste": "corpus/ui/bound-button.html",
+      "layout": "corpus/ui/bound-button.html",
+      "provenance": "合成：复刻 getElementById 绑定误报"
+    },
+    {
+      "id": "legacy-a",
+      "label": "历史样本 A：紫渐变看板",
+      "kind": "html",
+      "file": "corpus/legacy/legacy-a.html",
+      "expect": {
+        "taste": 19,
+        "layout": 65,
+        "fontSizes": 7,
+        "body": 12
+      },
+      "provenance": "合成：复刻追放舆情 0.4 形态（2026-11 清理）"
+    },
+    {
+      "id": "legacy-b",
+      "label": "历史样本 B：应用外壳",
+      "kind": "html",
+      "file": "corpus/legacy/legacy-b.html",
+      "expect": {
+        "taste": 34,
+        "layout": 48,
+        "fontSizes": 6,
+        "body": 13.5
+      },
+      "provenance": "合成：复刻追放舆情 0.5 形态"
+    },
+    {
+      "id": "legacy-c",
+      "label": "历史样本 C：中文报告页",
+      "kind": "html",
+      "file": "corpus/legacy/legacy-c.html",
+      "expect": {
+        "taste": 8,
+        "layout": 100,
+        "fontSizes": 5,
+        "body": 14
+      },
+      "provenance": "合成：复刻追放报告页 0.5.3 形态"
+    },
+    {
+      "id": "colibri",
+      "label": "本机：Colibri（单页应用）",
+      "kind": "source",
+      "env": "VISUALKIT_CORPUS_COLIBRI"
+    },
+    {
+      "id": "echo",
+      "label": "本机：Echo（Vue 3 前端）",
+      "kind": "source",
+      "env": "VISUALKIT_CORPUS_ECHO"
+    },
+    {
+      "id": "flow-pilot",
+      "label": "本机：Flow-Pilot（React renderer）",
+      "kind": "source",
+      "env": "VISUALKIT_CORPUS_FLOW_PILOT"
+    },
+    {
+      "id": "image-corpus",
+      "label": "本机：AI 界面截图（位图语料）",
+      "kind": "image-dir",
+      "env": "VISUALKIT_IMAGE_CORPUS",
+      "optional": true
+    }
+  ]
+}

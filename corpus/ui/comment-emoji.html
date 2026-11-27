@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>注释里的 emoji 不算图标（回归样本）</title>
+<!-- 这个文件的 emoji 全部在注释里：📊 🔍 ⚙️ 🚀 ✅ -->
+<!-- 真实项目里注释用来标注 TODO/图例，把它们算成「拿 emoji 当图标」是误报 -->
+<style>
+  body{margin:0;padding:32px 40px;background:#fff;color:#1f2328;font-family:"Noto Sans SC",system-ui;font-size:16px;line-height:1.65}
+  h1{font-size:32px;margin:0 0 8px}
+  h2{font-size:22px;margin:28px 0 8px}
+  p{font-size:16px;line-height:1.65;margin:0 0 12px;max-width:40em}
+  .toolbar{display:flex;gap:8px;margin:16px 0}
+  .toolbar button{font-size:14px;padding:8px 14px;border:1px solid #d0d7de;border-radius:6px;background:#f6f8fa;cursor:pointer}
+  .toolbar button:focus-visible{outline:2px solid #0969da;outline-offset:2px}
+</style>
+</head>
+<body>
+  <h1>图例说明</h1>
+  <p>本页图标一律用内联 SVG（见下方按钮），注释里出现的 emoji 只是写作习惯，不参与渲染，也不该被当成图标用法。</p>
+  <div class="toolbar">
+    <button type="button" aria-label="搜索"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.6"/></svg>搜索</button>
+    <button type="button" aria-label="筛选"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4 8h8M6 12h4" stroke="currentColor" stroke-width="1.6"/></svg>筛选</button>
+  </div>
+  <h2>为什么保留这个样本</h2>
+  <p>2026-11-07 的实测里，真实项目的 emoji 命中里有 90% 落在注释区。剥注释这一步一旦被改坏，这个文件会立刻重新命中 emoji-icon。</p>
+</body>
+</html>

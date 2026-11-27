@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>舆情监测 0.4（历史样本 · 合成）</title>
+<style>
+  body{margin:0;font-family:Inter,Arial;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:12px;line-height:1.2}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px}
+  h1{font-size:28px;margin:0 0 6px}
+  h2{font-size:18px;margin:24px 0 8px}
+  h3{font-size:14px;margin:18px 0 6px}
+  h4{font-size:13px;margin:12px 0 4px}
+  p{font-size:12px;line-height:1.2;text-align:justify;margin:0 0 10px}
+  .kpi{display:flex;gap:12px;margin:16px 0}
+  .card{flex:1;background:rgba(255,255,255,.12);border-radius:8px;padding:14px;box-shadow:0 0 24px rgba(124,58,237,.45)}
+  .num{font-size:34px;font-weight:700}
+  .lbl{font-size:11px;opacity:.85}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.18);font-size:11px;margin-right:6px}
+  .btn{border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#4f46e5;font-size:11px;cursor:pointer}
+  .footer{font-size:11px;opacity:.7;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>舆情监测 · 总览</h1>
+  <p>实时汇总全网公开信息，按主题聚类后给出情绪倾向与传播路径。数据每 5 分钟刷新一次，异常值以红色标记。</p>
+  <div class="kpi">
+    <div class="card"><div class="num">1,284</div><div class="lbl">今日提及</div></div>
+    <div class="card"><div class="num">86%</div><div class="lbl">正面占比</div></div>
+    <div class="card"><div class="num">12</div><div class="lbl">预警主题</div></div>
+  </div>
+  <h2>📊 热点主题</h2>
+  <p>按提及量排序，同一主题下的子事件会折叠显示。点击标题可以展开原始链接与截图。</p>
+  <h3>🔍 情绪分布</h3>
+  <p>正面 62%，中性 24%，负面 14%。负面主要集中在售后响应时长与物流信息更新不及时两类问题。</p>
+  <h4>⚙️ 采集配置</h4>
+  <p>当前采集 38 个信源，包含门户、论坛、短视频与问答社区。信源权重按历史准确率自动调整。</p>
+  <p><span class="tag">门户</span><span class="tag">论坛</span><span class="tag">短视频</span><span class="tag">问答</span></p>
+  <button class="btn" type="button">导出报告</button>
+  <div class="footer">合成样本：用于锁定历史版本的分数，不包含任何真实业务数据。</div>
+</div>
+</body>
+</html>

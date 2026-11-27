@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>事件绑定用 getElementById（回归样本）</title>
+<style>
+  body{margin:0;padding:28px 32px;background:#f7f8fa;color:#1f2328;font-family:"Noto Sans SC",system-ui;font-size:15px;line-height:1.6}
+  h1{font-size:30px;margin:0 0 8px}
+  p{font-size:15px;line-height:1.6;margin:0 0 12px;max-width:40em}
+  .panel{background:#fff;border:1px solid #e6e8ec;border-radius:8px;padding:20px 22px;max-width:560px}
+  label{display:block;font-size:13px;color:#5b6270;margin:0 0 6px}
+  input{width:100%;box-sizing:border-box;padding:9px 10px;font-size:15px;border:1px solid #d8dae0;border-radius:6px}
+  .actions{display:flex;gap:10px;margin:16px 0 0}
+  button{font-size:15px;padding:9px 16px;border-radius:6px;border:1px solid #d8dae0;background:#fff;cursor:pointer}
+  button.primary{background:#2f5bea;border-color:#2f5bea;color:#fff}
+  button:hover{filter:brightness(.97)}
+  button:focus-visible{outline:2px solid #2f5bea;outline-offset:2px}
+</style>
+</head>
+<body>
+  <h1>新建主题</h1>
+  <p>按钮的点击处理写在页面底部的脚本里，用 <code>getElementById</code> 绑定——静态体检看不到事件，但按钮不是死按钮。</p>
+  <div class="panel">
+    <label for="topic">主题名称</label>
+    <input id="topic" name="topic" value="新品发布">
+    <div class="actions">
+      <button class="primary" id="save" type="button">保存</button>
+      <button id="cancel" type="button">取消</button>
+    </div>
+  </div>
+  <script>
+    document.getElementById("save").addEventListener("click", () => {
+      const name = document.getElementById("topic").value.trim();
+      if (name) window.alert(`已保存：${name}`);
+    });
+    document.getElementById("cancel").addEventListener("click", () => window.history.back());
+  </script>
+</body>
+</html>

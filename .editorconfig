@@ -1,0 +1,22 @@
+# 统一基础格式：仓库里 CSS/JS/JSON/Markdown 混排，缩进与换行不统一会让 diff 充满噪声。
+# 值取自仓库现状（lib/ 用 tab、缩进 1 层、LF 换行），不是另立一套风格。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+indent_size = 1
+
+[*.{json,jsonc,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{html,svg}]
+indent_style = space
+indent_size = 2

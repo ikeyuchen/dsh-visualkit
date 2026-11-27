@@ -120,27 +120,124 @@
       "spacing-offgrid": 25
     }
   },
-  "legacy-0.5.4": {
-    "taste": 26,
-    "tasteGrade": "acceptable",
-    "layout": 31,
+  "ui-comment-emoji": {
+    "taste": 13,
+    "tasteGrade": "clean",
+    "layout": 0,
+    "rules": {},
+    "blocking": {},
+    "tasteRules": {
+      "dead-button": 67,
+      "no-states": 70,
+      "type-flat": 5
+    }
+  },
+  "ui-vue-interpolation": {
+    "taste": 6,
+    "tasteGrade": "clean",
+    "layout": 2,
     "rules": {
-      "S2": 1,
+      "contrast-wcag-aaa": 1
+    },
+    "blocking": {},
+    "tasteRules": {
+      "no-states": 70,
+      "spacing-offgrid": 25,
+      "type-flat": 5
+    }
+  },
+  "ui-bound-button": {
+    "taste": 5,
+    "tasteGrade": "clean",
+    "layout": 4,
+    "rules": {
+      "contrast-wcag-aaa": 2
+    },
+    "blocking": {},
+    "tasteRules": {
+      "spacing-offgrid": 50,
+      "no-states": 20,
+      "type-flat": 5
+    }
+  },
+  "legacy-a": {
+    "taste": 19,
+    "tasteGrade": "acceptable",
+    "layout": 65,
+    "rules": {
+      "S3": 1,
+      "S9": 2,
       "S1": 1,
-      "S13": 2,
-      "S8": 1
+      "S2": 1,
+      "S6": 1,
+      "contrast-wcag-aaa": 1
     },
     "blocking": {
-      "S2": 1,
+      "S3": 1,
+      "S9": 2,
       "S1": 1,
+      "S2": 1,
+      "S6": 1
+    },
+    "tasteRules": {
+      "emoji-icon": 60,
+      "purple-gradient": 50,
+      "no-states": 70,
+      "spacing-offgrid": 44,
+      "shadow-glow": 25,
+      "type-flat": 15,
+      "card-uniform": 35
+    }
+  },
+  "legacy-b": {
+    "taste": 34,
+    "tasteGrade": "ai-tinged",
+    "layout": 48,
+    "rules": {
+      "S3": 1,
+      "contrast-wcag-aa": 1,
+      "S2": 1,
+      "S13": 1,
+      "S9": 2,
+      "contrast-wcag-aaa": 1
+    },
+    "blocking": {
+      "S3": 1,
+      "contrast-wcag-aa": 1,
+      "S2": 1,
       "S13": 1
     },
     "tasteRules": {
-      "emoji-icon": 100,
-      "divider-sprawl": 94,
-      "hue-sprawl": 100,
-      "type-flat": 40,
-      "spacing-offgrid": 57
+      "dead-button": 100,
+      "type-flat": 90,
+      "spacing-offgrid": 76,
+      "no-states": 70,
+      "no-breath": 80
+    }
+  },
+  "legacy-c": {
+    "taste": 8,
+    "tasteGrade": "clean",
+    "layout": 100,
+    "rules": {
+      "punct-straight-quote": 3,
+      "punct-halfwidth-cjk": 2,
+      "contrast-wcag-aa": 1,
+      "S2": 1,
+      "punct-dash-spacing": 2,
+      "contrast-wcag-aaa": 1
+    },
+    "blocking": {
+      "punct-straight-quote": 3,
+      "punct-halfwidth-cjk": 2,
+      "contrast-wcag-aa": 1,
+      "S2": 1,
+      "punct-dash-spacing": 2
+    },
+    "tasteRules": {
+      "no-states": 70,
+      "spacing-offgrid": 45,
+      "type-flat": 10
     }
   }
 }

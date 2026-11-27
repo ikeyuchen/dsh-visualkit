@@ -1,10 +1,11 @@
 {
   "name": "dsh-visualkit",
-  "version": "0.2.0-beta.7",
+  "version": "0.2.0-beta.8",
   "description": "视觉设计工具箱（Visual Design Toolkit） — 给工具和框架，不给风格目录：同一套原语（配色/字体/形状/图案/栅格/动效/交互态）可落成 UI、网页、平面、海报与文本版式。含图标检索与出码、视觉审查（可读性 + 审美）、间距/字号/版式批量归一、风格规格、HTML/SVG 出图。零外部进程（resvg vendored，仅出图时调用本机浏览器）。",
   "license": "MIT",
   "author": "ikeyuchen",
   "type": "module",
+  "packageManager": "npm@11.20.0",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -79,7 +80,9 @@
     "pack:dry": "npm pack --dry-run",
     "prepublishOnly": "npm run release:check && npm test",
     "selfcheck": "node tools/selfcheck.mjs",
-    "release:check": "node tools/release-check.mjs"
+    "release:check": "node tools/release-check.mjs",
+    "corpus:doctor": "node tools/corpus.mjs doctor",
+    "corpus:lock": "node tools/corpus.mjs lock"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": ">=0.2.0-rc.2 <0.3.0",

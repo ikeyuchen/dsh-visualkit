@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {
+    "corpus/ui/comment-emoji.html": "127cfb7c7f5a8171939acf126c6b34c8caa3024bd771f53c55afa80bb6a4bbd9",
+    "corpus/ui/vue-interpolation.html": "f244737a4cdfc82fabc87478b72cecd28e02bbbb7ef07667ceb7c70320ff2550",
+    "corpus/ui/bound-button.html": "bf4e72a954032088258960113c12674b6d8058bfc43a9d435e96ecc5731b6361",
+    "corpus/legacy/legacy-a.html": "1e995e1cb8fda47984903573ee4ff2544d7d8000fc2115493073d9f1315aca6f",
+    "corpus/legacy/legacy-b.html": "f752ba4c19a26b921cf0663255610e542e4b978ced32f8308aadebf29f2aa86d",
+    "corpus/legacy/legacy-c.html": "475e35dcc589250011a2d9de0b483c6fd1d16de5b6f4a6bdac0bc6375cbb674b"
+  }
+}

@@ -2,6 +2,28 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0-beta.8] — 2026-11-28
+
+工程化整改：把「样本缺失就静默跳过」这条假绿路径堵掉，并按高星仓库的现行做法补齐仓库元文件与 CI 默认值。插件的行为与工具签名不变。
+
+### Added
+
+- **样本契约** `corpus/manifest.json` + `tools/corpus.mjs`：仓库内合成样本（3 个历史形态 + 3 个回归样本）随仓库存在、CI 必跑；本机真实项目只作加法覆盖。`npm run corpus:doctor` 一眼看清每个目标的来源/状态。
+- **样本锁** `corpus/lock.json`（sha256）：样本被改内容却没刷 lock、lock 里有已删文件、样本没登记，三种都算错；`corpus/` 下未登记的文件也算错（游离样本）。`npm run corpus:lock` 刷新。
+- `test/contract.test.mjs` 新增样本契约用例；`release-check` 校验仓库内样本齐备；CI 的 ubuntu 作业新增 `corpus:doctor` 步骤。
+- `.editorconfig`；`packageManager` 字段（npm@11.20.0）。
+
+### Changed
+
+- `npm run selfcheck`：仓库内样本缺失、本机覆盖指向空路径、或一个目标都没跑成时**非零退出**（旧实现三种情况都 `exit 0`）。`--allow-missing-local` 供换机器/清理磁盘时显式降级；`--update` 会显式移除 manifest 里已不存在的基线键。
+- 历史样本从本机 `D:\追放\…` 改为仓库内合成样本（`corpus/legacy/`）：旧目录已被清理，两条用例此前长期 skip。现在三条历史样本的分数/字号档数/正文大小逐字锁定。
+- 位图语料：**未配置 → skip；配置了但目录不在 → 失败**（旧实现两种都 skip）。
+- 本机配置支持新格式 `{ "overrides": { "<id>": "路径" } }`，旧格式（`corpus.<id>.tasteRoot` / `legacyBaseline`）仍可读并逐条提示迁移；配置里出现 manifest 没有的 id 会提示已忽略。
+- CI：顶层 `permissions: {}`、作业级最小授权；`checkout` 加 `persist-credentials: false`；ubuntu 增加 Node 24 组合（`engines` 只给下限，上界不能裸奔）。
+
+### Fixed
+
+- `CONTRIBUTING.md` 的覆盖率阈值写成 85/80/90（实际 94/86/93），且把覆盖率门禁说成跑在 ubuntu（实际在 windows 全量作业）；一并改正。
 ## [0.2.0-beta.7] — 2026-11-28
 
 按 11-26～11-28 的真实使用数据（RepoDeck 一个 47 小时会话用了 91 次 render）做的三项优化。

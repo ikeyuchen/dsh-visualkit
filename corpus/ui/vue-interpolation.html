@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Vue 插值留下的空格（回归样本）</title>
+<style>
+  body{margin:0;padding:24px 28px;background:#fff;color:#1f2328;font-family:"Noto Sans SC",system-ui;font-size:15px;line-height:1.6}
+  h1{font-size:28px;margin:0 0 8px}
+  p{font-size:15px;line-height:1.6;margin:0 0 10px;max-width:42em}
+  .row{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #eceff3}
+  .row strong{font-size:18px;font-weight:600;min-width:6em}
+  .row span{color:#6b7280;font-size:14px}
+</style>
+</head>
+<body>
+  <h1>采集概览</h1>
+  <p>下面的数字由 Vue 插值渲染。模板里为了可读性写了 {{  count  }} 这样的双空格，渲染结果只有一个数字，不该被当成「中文与数字之间缺空格」或「多余空白」。</p>
+  <div class="row"><strong>{{ total }}</strong><span>今日提及</span></div>
+  <div class="row"><strong>{{ rate }}%</strong><span>正面占比</span></div>
+  <div class="row"><strong>{{ alertCount }}</strong><span>预警主题</span></div>
+  <p>样本来自 2026-11 的真实项目形态：模板文件里的 {{  item.title  }} 与 {{ item.time }} 混写，剥模板标签之后再判排版才是对的。</p>
+</body>
+</html>

@@ -1,9 +1,11 @@
 // test/taste-image-corpus.test.mjs — 用真实语料校验位图层判据（不是合成图）。
 //
-// 语料：用户提供的 20+ 张「真实产品界面」截图（PNG）。**不入库**（截图含产品信息，且体积大）。
-// 路径来自本机未提交的配置（仓库根 .selfcheck.local.json，格式见 tools/selfcheck.mjs 文件头）
-// 的 "imageCorpus" 键，或环境变量 VISUALKIT_IMAGE_CORPUS。目录不存在时整组跳过，
-// 与 html-render 测试在无浏览器时跳过是同一套处理。
+// 语料：用户提供的 20+ 张「真实产品界面」截图（PNG）。**不入库**（截图含产品信息，且体积大），
+// 所以它是 manifest 里的 optional 目标：`corpus/manifest.json` 的 `image-corpus`，
+// 路径来自环境变量 VISUALKIT_IMAGE_CORPUS 或 `.selfcheck.local.json`（均不入库）。
+//
+// 缺失口径（2026-11-28 改）：**没配置** → skip（可选）；**配了但目录不在** → 失败。
+// 旧实现把这两种都当 skip，于是一旦路径失效，这组判据会静默消失而 CI 依旧全绿。
 //
 // 这组语料给出的定论（2026-11-08）：
 //   · 26 张里只有 1 张是模板长相（紫蓝渐变营销页），其余 25 张得 0；
@@ -13,28 +15,23 @@
 //     “AI 套路文案 30 处”。所以本测试钉两件事：位图判据不许在它们身上乱报，
 //     且必须把量不了的维度（blindSpots）随结果交出去。
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 
 import { tasteImage } from "../lib/taste-image.js";
+import { resolveTargets } from "../tools/corpus.mjs";
 
-const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
+const target = resolveTargets().targets.find((one) => one.kind === "image-dir");
+const unconfigured = target === undefined || target.state === "unconfigured";
+const skip = unconfigured ? "本机没有配置位图语料目录（可选，见 docs/corpus.md）" : false;
+const CORPUS = unconfigured ? null : target.path;
 
-/** 本机语料配置（不入库）；格式见 tools/selfcheck.mjs 文件头。 */
-function localConfig() {
-	const file = join(REPO, ".selfcheck.local.json");
-	if (existsSync(file) === false) return null;
-	try {
-		return JSON.parse(readFileSync(file, "utf8"));
-	} catch {
-		return null;
-	}
-}
-
-const CORPUS = process.env.VISUALKIT_IMAGE_CORPUS || localConfig()?.imageCorpus || null;
-const skip = CORPUS === null || existsSync(CORPUS) === false ? `本机没有真实语料目录（可选）` : false;
+// 配了却不在：不许 skip。这条放在 test 里（而不是模块顶层 throw），README/CI 才知道是哪一项。
+test("位图语料：配置了就必须在（配了但目录不在 = 失败，不是跳过）", () => {
+	if (unconfigured) return;
+	assert.equal(target.state, "local-ok", `image-corpus 已配置但不可用：${target.path}（state=${target.state}）`);
+});
 
 test("真实语料：AI 制作的合格产品界面不得被判成模板（25/26 应得 0）", { skip }, async () => {
 	const files = readdirSync(CORPUS).filter((f) => /\.png$/i.test(f));

@@ -113,6 +113,21 @@ icon check path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allo
 
 `allow` 三种写法：`"ai"`（整枚放过）、`"ai:diagonal"`（只放过这一条判据）、`"diagonal"`（整条规则放过）。实测 Flow-Pilot 的 `icons-tui.tsx`（91 枚、自带 lint 与例外登记）：默认 8 枚越界，登记掉 3 枚有理由的例外后剩 5 枚，全是 0.25 坐标不在 0.5 网格上——这类就是该由项目自己决定「改坐标」还是「登记例外」的。
 
+### 项目级声明：`.icon-language.json`
+
+`lang` / `allow` 是**项目事实**，不该每次调用现编。放在项目根（或图标目录旁）即可，`check` 会从 `path` 所在目录往上找，最多 6 层，第一个命中为准：
+
+```json
+{
+  "lang": { "grid": "16", "linesOnly": true, "stroke": 1, "caps": "butt", "join": "miter" },
+  "allow": ["ai", "resume", "aiRuntime", "star:offgrid"]
+}
+```
+
+优先级：**文件打底、调用参数覆盖**——参数里给了的键赢，`allow` 取并集。报告首行会写 `· 语言来自 .icon-language.json`，不会悄悄换口径。文件里出现未知键会在报告里点名并忽略；JSON 坏了直接说是哪个文件。
+
+`path` 指到文件时按扩展名分工：`.json` → 图标集，`.svg` → 单枚字形，`.ts` / `.tsx` / `.js` 等模块 → 扫字典；**其它类型（HTML / CSS / Markdown）直接说不认**——HTML 里的内联 `<svg>` 也是「M…」字面量，扫进去会把 `stroke-width` 这种属性名当成图标名。
+
 ## 文字、渐变与 `stops`
 
 `text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`（不再顶着占位字形的 `circle (1 nodes)`），一眼能看出这是文字而不是画出来的圆。

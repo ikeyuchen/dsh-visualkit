@@ -5,7 +5,7 @@
  * 为什么要它：单元测试用合成夹具，造不出“注释里的 emoji”“Vue 插值留下的空格”
  * “getElementById 绑定”这类真实形态；这一轮清掉的 60 多条假报全是拿真实项目跑出来的。
  *
- *   npm run selfcheck              # 和基线比，有新增 error/warn 命中就非零退出
+ *   npm run selfcheck              # 和基线比，有新增 error/warn 命中（含图标体检）就非零退出
  *   npm run selfcheck -- --update   # 有意改了判据，刷新基线
  *   npm run selfcheck -- --verbose  # 打印每个目标的全部命中
  *   npm run selfcheck -- --allow-missing-local   # 换机器/临时清理磁盘时，忽略本机覆盖的空路径
@@ -50,6 +50,47 @@ const CORPUS = resolved.targets
 	.map((target) => ({ id: target.id, label: target.label, tasteRoot: target.taste, layoutRoot: target.layout }));
 const unconfigured = resolved.targets.filter((target) => target.state === "unconfigured").map((target) => `${target.label}（${target.id}）`);
 
+/**
+ * 图标体检：把目标目录交给 icon action=check（默认口径，项目有 .icon-language.json 就用它）。
+ * 扫不到图标不是错误——大多数样本是单文件 HTML，本来就没有图标模块。
+ * 这里存的是「edo 默认口径下的告警分布」，用来盯「以前不报、现在报」。
+ */
+let iconDef = null;
+async function iconTool() {
+	if (iconDef !== null) return iconDef;
+	const mod = await import("../lib/index.js");
+	const defs = new Map();
+	mod.apply(
+		{
+			tools: { register: (def) => defs.set(def.name, def), get: (name) => defs.get(name) },
+			systemPrompt: { section: () => {} },
+			effect: () => () => {},
+			get: (name) => (name === "workingDirectory" ? { ensure: async () => REPO } : undefined),
+			logger: { warn() {} }
+		},
+		mod.Config({})
+	);
+	iconDef = defs.get("icon");
+	return iconDef;
+}
+
+async function sampleIcons(root) {
+	const def = await iconTool();
+	let value;
+	try {
+		value = await def.execute({ action: "check", path: root }, { agent: { id: "selfcheck" }, signal: undefined });
+	} catch {
+		return { glyphs: 0, failing: 0, codes: {} };
+	}
+	const codes = {};
+	for (const item of value.items ?? []) {
+		for (const finding of item.findings ?? []) {
+			if (finding.severity === "error" || finding.severity === "warn") codes[finding.code] = (codes[finding.code] ?? 0) + 1;
+		}
+	}
+	return { glyphs: value.count ?? 0, failing: value.failing ?? 0, codes };
+}
+
 /** 收集一个目标的「分数 + 每条规则命中次数」。 */
 async function sample(target) {
 	const t = await taste(target.tasteRoot, {});
@@ -64,7 +105,8 @@ async function sample(target) {
 	}
 	const tasteRules = {};
 	for (const m of t.metrics) tasteRules[m.id] = m.score;
-	return { taste: t.score, tasteGrade: t.grade, layout: l.score, rules, blocking, tasteRules };
+	const icons = await sampleIcons(target.layoutRoot);
+	return { taste: t.score, tasteGrade: t.grade, layout: l.score, rules, blocking, tasteRules, icons };
 }
 
 const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : null;
@@ -98,6 +140,18 @@ for (const target of CORPUS) {
 			notes.push(`${target.label}: 新增 info 级 ${rule}×${count}（不拦，看一眼即可）`);
 		}
 	}
+	// 图标体检：新出现的 finding 类别、或越界枚数变多，都算噪声回归
+	const nowIcons = now.icons ?? { glyphs: 0, failing: 0, codes: {} };
+	const beforeIcons = before.icons;
+	if (beforeIcons !== undefined) {
+		for (const [code, count] of Object.entries(nowIcons.codes ?? {})) {
+			if ((beforeIcons.codes?.[code] ?? 0) === 0) problems.push(`${target.label}: 图标新出现 ${code}×${count}（以前 0）`);
+		}
+		if (nowIcons.failing > (beforeIcons.failing ?? 0)) {
+			problems.push(`${target.label}: 图标越界从 ${beforeIcons.failing ?? 0} 枚变成 ${nowIcons.failing} 枚`);
+		}
+	}
+
 	for (const [rule, score] of Object.entries(now.tasteRules)) {
 		const prev = before.tasteRules[rule] ?? 0;
 		if (prev === 0 && score > 0) problems.push(`${target.label}: AI 味新命中 ${rule}=${score}（以前 0）`);
@@ -149,6 +203,7 @@ for (const target of CORPUS) {
 	const hits = Object.entries(now.rules).map(([k, n]) => `${k}×${n}`).join(" ") || "无";
 	console.log(`  ${target.label.padEnd(28)} ${String(now.taste).padStart(3)} / ${String(now.layout).padStart(3)} ${delta}`);
 	if (VERBOSE) console.log(`      命中：${hits}`);
+	if (VERBOSE) console.log(`      图标：${now.icons.glyphs} 枚 / 越界 ${now.icons.failing} 枚`);
 }
 
 if (notes.length > 0) {

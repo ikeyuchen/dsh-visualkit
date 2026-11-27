@@ -739,6 +739,46 @@ test("check：allow 按「图标名」或「图标名:code」放过，报告里�
 	assert.equal(byRule.value.failing, 0, "按 code 放过整条规则");
 });
 
+test("check：项目级 .icon-language.json 打底，调用参数覆盖", async (t) => {
+	const dir = tempDir(t, "icon-language-file");
+	writeTree(dir, {
+		".icon-language.json": JSON.stringify({ lang: { grid: "16", linesOnly: true, stroke: 1.5 }, allow: ["play"] }),
+		"src/icons.tsx": 'export const G = {\n\t"box": "M4 4h16v16H4z",\n\t"play": "M8 5l11 7-11 7z",\n\t"dot": "M3.3 3.3h2v2h-2z"\n};\n'
+	});
+	const fromFile = await call("icon", { action: "check", path: join(dir, "src", "icons.tsx") });
+	assert.equal(fromFile.value.language.file.endsWith(".icon-language.json"), true, "应从 path 往上找到项目声明");
+	assert.equal(fromFile.value.lang.grid, 16, "文件里的 grid 生效");
+	assert.equal(fromFile.value.lang.linesOnly, true, "文件里的 linesOnly 生效");
+	assert.equal(fromFile.value.failing, 1, "文件里 allow 掉的 play 不再算越界；dot 的 0.5 落点仍是 error");
+	assert.deepEqual(
+		fromFile.value.items.filter((one) => one.ok === false).map((one) => one.name),
+		["dot"],
+		"剩下的越界应只有 dot"
+	);
+	assert.deepEqual([...new Set(fromFile.value.allowed.map((one) => one.by))], ["play"]);
+	assert.match(fromFile.text, /语言来自 \.icon-language\.json/, "报告要说明语言来自哪里");
+
+	// 调用参数覆盖文件：grid 给 24 时不查 0.5 落点，dot 的 offgrid 不再报
+	const overridden = await call("icon", { action: "check", path: join(dir, "src", "icons.tsx"), lang: { grid: "24", linesOnly: false } });
+	assert.equal(overridden.value.lang.grid, 24, "参数覆盖文件");
+	assert.equal(overridden.value.failing, 0, "覆盖后 dot 的 offgrid 不成立");
+
+	// 参数里的 allow 与文件里的 allow 是并集
+	const union = await call("icon", { action: "check", path: join(dir, "src", "icons.tsx"), allow: ["dot"] });
+	assert.deepEqual([...new Set(union.value.allowed.map((one) => one.by))].sort(), ["dot", "play"]);
+	assert.equal(union.value.failing, 0, "文件 allow + 参数 allow 合起来就都放过了");
+
+	// 坏 JSON 要说清是哪个文件，而不是裸 SyntaxError
+	writeTree(dir, { ".icon-language.json": "{ not json" });
+	await rejects(() => call("icon", { action: "check", path: join(dir, "src", "icons.tsx") }), /\.icon-language\.json 不是合法 JSON/, "坏 JSON 要指名文件");
+});
+
+test("check：不认识的文件类型直接说不认（不把内联 svg 的属性名当图标名）", async (t) => {
+	const dir = tempDir(t, "icon-check-ext");
+	writeTree(dir, { "page.html": '<svg stroke-width="1.5" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>' });
+	await rejects(() => call("icon", { action: "check", path: join(dir, "page.html") }), /不认这种文件做图标集/, "HTML 不该被当图标模块来扫");
+});
+
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
 
 test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {

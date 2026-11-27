@@ -8,7 +8,7 @@
 
 | 用途 | 消费方 | 失败条件 |
 |---|---|---|
-| **噪声回归**：以前不报的规则现在报了 | `npm run selfcheck`（对比 `.selfcheck-baseline.json`） | 出现新的 error/warn 命中 |
+| **噪声回归**：以前不报的规则现在报了 | `npm run selfcheck`（对比 `.selfcheck-baseline.json`） | 出现新的 error/warn 命中（排版 / AI 味 / 图标体检三类都算） |
 | **分数稳定**：同一份样本的分数不该漂 | `test/legacy-baseline.test.mjs`（读 `corpus/manifest.json` 的 `expect`） | 分数/字号档数/正文变了 |
 
 ## 两种来源，一条契约
@@ -86,6 +86,8 @@
 | `npm run selfcheck -- --verbose` | 打印每个目标的全部命中 |
 
 `release-check` 只校验**仓库内**样本齐备（`--allow-missing-local` 语义），发版不依赖任何本机项目；CI 在 ubuntu 作业里跑 `corpus:doctor`，windows 作业跑全量用例（含历史样本与位图语料）。
+
+`selfcheck` 每个目标跑三项：AI 味、排版、**图标体检**（`icon action=check` 打目标目录，默认口径；项目里有 `.icon-language.json` 就用它声明的语言）。扫不到图标记 0 枚，不算错——多数样本是单文件 HTML，本来没有图标模块。基线里每目标多一个 `icons` 键（`glyphs` / `failing` / `codes`），新出现的 finding 类别或越界枚数变多都算噪声回归。
 
 ## 加一个新样本
 

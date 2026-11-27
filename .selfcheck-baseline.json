@@ -35,6 +35,14 @@
       "gradient-text": 100,
       "type-flat": 35,
       "spacing-offgrid": 34
+    },
+    "icons": {
+      "glyphs": 13,
+      "failing": 0,
+      "codes": {
+        "bleed": 13,
+        "center": 13
+      }
     }
   },
   "echo": {
@@ -67,6 +75,11 @@
       "glassmorphism": 67,
       "no-breath": 80,
       "spacing-offgrid": 18
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "flow-pilot": {
@@ -97,6 +110,11 @@
       "type-flat": 50,
       "glassmorphism": 67,
       "spacing-offgrid": 16
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "self": {
@@ -118,6 +136,11 @@
       "fake-stat": 67,
       "no-breath": 80,
       "spacing-offgrid": 25
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "ui-comment-emoji": {
@@ -130,6 +153,11 @@
       "dead-button": 67,
       "no-states": 70,
       "type-flat": 5
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "ui-vue-interpolation": {
@@ -144,6 +172,11 @@
       "no-states": 70,
       "spacing-offgrid": 25,
       "type-flat": 5
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "ui-bound-button": {
@@ -158,6 +191,11 @@
       "spacing-offgrid": 50,
       "no-states": 20,
       "type-flat": 5
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "legacy-a": {
@@ -187,6 +225,11 @@
       "shadow-glow": 25,
       "type-flat": 15,
       "card-uniform": 35
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "legacy-b": {
@@ -213,6 +256,11 @@
       "spacing-offgrid": 76,
       "no-states": 70,
       "no-breath": 80
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   },
   "legacy-c": {
@@ -238,6 +286,11 @@
       "no-states": 70,
       "spacing-offgrid": 45,
       "type-flat": 10
+    },
+    "icons": {
+      "glyphs": 0,
+      "failing": 0,
+      "codes": {}
     }
   }
 }

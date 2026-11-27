@@ -1,6 +1,6 @@
 {
   "name": "dsh-visualkit",
-  "version": "0.2.0-beta.6",
+  "version": "0.2.0-beta.7",
   "description": "视觉设计工具箱（Visual Design Toolkit） — 给工具和框架，不给风格目录：同一套原语（配色/字体/形状/图案/栅格/动效/交互态）可落成 UI、网页、平面、海报与文本版式。含图标检索与出码、视觉审查（可读性 + 审美）、间距/字号/版式批量归一、风格规格、HTML/SVG 出图。零外部进程（resvg vendored，仅出图时调用本机浏览器）。",
   "license": "MIT",
   "author": "ikeyuchen",

@@ -217,3 +217,36 @@ test("html 渲染：不存在的路径必须报错，不能把路径字符串渲
 	await rejects(() => call("render", { action: "html", html: ghost, out: resolve(dir, "ghost2.png") }), /HTML 文件不存在[\s\S]*内联标记/);
 	assert.equal(existsSync(resolve(dir, "ghost.png")), false, "报错时不该留下半成品图");
 });
+test("html 多视口：width 数组一次出多档，文件名带档位、每档独立重排", { skip }, async (t) => {
+	const dir = tempDir(t, "html-views");
+	const page = resolve(dir, "page.html");
+	const { writeFileSync } = await import("node:fs");
+	writeFileSync(
+		page,
+		`<!doctype html><html><head><meta charset="utf-8"><style>
+		body{margin:0;font:400 14px/1.5 sans-serif}
+		p{margin:0;max-width:100%}
+		</style></head><body><p>${"响应式排版需要在窄视口下换行，所以这段话足够长，用来制造不同视口下的高度差。".repeat(4)}</p></body></html>`,
+		"utf8"
+	);
+	const { value, text } = await call("render", { action: "html", html: page, out: join(dir, "views"), width: [640, 360], fullPage: true, pageScale: 2 });
+
+	assert.equal(value.count, 2, "两档宽度应出两张");
+	assert.deepEqual(value.paths.map((one) => basename(one)).sort(), ["page-360w.png", "page-640w.png"]);
+	assert.deepEqual(value.items.map((one) => one.viewportWidth), [640, 360], "逐张回填视口宽");
+	// 像素宽 = 视口宽 × 像素比：证明是「按每档视口各渲一遍」，不是缩放同一张
+	const pixels = value.paths.map((one) => pngOf(one).width);
+	assert.deepEqual(pixels, [1280, 720]);
+	// 窄视口换行更多 → 高度不同（布局真的重排了）
+	const [wide, narrow] = value.items;
+	assert.ok(narrow.height > wide.height, `窄视口应更高，实测 ${wide.height} vs ${narrow.height}`);
+	assert.match(text, /2 张/);
+
+	// 错误路径：给文件路径不给目录、多页 × 多宽、svg 用了数组
+	await rejects(() => call("render", { action: "html", html: page, out: join(dir, "one.png"), width: [640, 360] }), /out 要给目录/);
+	await rejects(() => call("render", { action: "html", html: [page, page], out: join(dir, "v"), width: [640, 360] }), /一次只展开一种维度/);
+	await rejects(
+		() => call("render", { action: "svg", svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24"/></svg>', out: join(dir, "i.png"), width: [16, 32] }),
+		/svg 的多尺寸用 sizes/
+	);
+});

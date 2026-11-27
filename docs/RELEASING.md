@@ -57,6 +57,10 @@ git push origin main --tags
 
 一次性配置：仓库 Settings → Secrets and variables → Actions 添加 `NPM_TOKEN`（npm 网站 → Access Tokens → Granular，权限 `read-write`，仅限本包）。`--provenance` 要求 workflow 有 `id-token: write` 权限，`release.yml` 已声明。
 
+**发完不等于立刻可装**：npm 有传播延迟，`npm view dsh-visualkit@beta` 可能几分钟到十几分钟才返回新版本号，期间 `npm i` 装到的仍是上一版；registry 的 dist-tags 也会晚一步刷新。判断发布是否成功看 `npm publish` 的退出码与 `+ dsh-visualkit@X.Y.Z` 那行输出，不要用「立刻装一遍」当验证手段。排查时加 `--prefer-online` 绕过本地缓存。
+
+npm 11 起默认**分阶段发布**：`npm publish` 先 stage（返回 stage-id），approve 需要浏览器 2FA 且要等自动化审核完成（审核未完成时报 `409 ... automated review hasn't finished`，等几分钟重试即可）。命令行路径：`npm stage publish --tag beta` → `npm stage approve <stage-id>`。
+
 ## 回滚
 
 npm 不允许删除已发布的版本，72 小时内可 unpublish，之后只能 deprecate。线上问题应发新的 patch 版本，确需标记废弃用 `npm deprecate dsh-visualkit@X.Y.Z "…"`。

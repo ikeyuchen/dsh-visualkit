@@ -990,3 +990,38 @@ test("S2 行号：多行 CSS 指向 font-size 那一行；em/rem 值不给 14px 
 	assert.equal(s2em.where, "em.css:2");
 	assert.equal(s2em.patch, undefined, "em 值不该给 14px 补丁（语义会变）");
 });
+
+test("S1：应用外壳下展示级字号（≥1.5× 正文）不计入「档位过多」，文档页仍计", async (t) => {
+	// 实测（RepoDeck，2026-11-26）：7 档里 11/12/13/14/16 是密排界面、28/34 是展示级，
+	// 一律报「档位过多」等于给每个正经桌面应用一条不可执行的建议。
+	const sizes = [
+		"body { font-size: 14px; line-height: 1.6; }",
+		".t11{font-size:11px}.t12{font-size:12px}.t13{font-size:13px}.t14{font-size:14px}.t16{font-size:16px}",
+		".d28{font-size:28px}.d34{font-size:34px}"
+	].join("\n");
+	const shell = tempDir(t, "s1-shell-tiers");
+	writeTree(shell, { "app.css": ["html, body { height: 100%; overflow: hidden; }", ".app { display: flex; }", sizes].join("\n") });
+	const s = await call("review", { action: "source", root: shell });
+	const shellWarn = s.value.findings.find((f) => f.rule === "S1" && /档位过多/.test(f.message));
+	assert.equal(shellWarn, undefined, `外壳下 5 档界面字号不该报档位过多：${JSON.stringify(s.value.findings.filter((f) => f.rule === "S1"))}`);
+
+	// 文档页没有展示级/界面级的区分：7 档就是多，照旧报
+	const doc = tempDir(t, "s1-doc-tiers");
+	writeTree(doc, { "page.css": sizes });
+	const d = await call("review", { action: "source", root: doc });
+	const docWarn = d.value.findings.find((f) => f.rule === "S1" && /档位过多/.test(f.message));
+	assert.ok(docWarn !== undefined, "文档页 7 档应报档位过多");
+	assert.match(docWarn.message, /7 档/);
+});
+
+test("review 文本：扫了 ≥8 个文件又没限定范围时，提一句 changed（已限定就不再提）", async (t) => {
+	const dir = tempDir(t, "changed-hint");
+	const files = {};
+	for (let i = 0; i < 9; i += 1) files[`f${i}.css`] = "body { font-size: 16px; line-height: 1.6; }";
+	writeTree(dir, files);
+	const wide = await call("review", { action: "source", root: dir });
+	assert.match(wide.text, /changed=true/, "扫了 9 个文件却没限定范围，应提一句");
+	const scoped = await call("review", { action: "source", root: dir, changed: 60 });
+	assert.equal(/changed=true/.test(scoped.text), false, "已经用 changed 时不该再提示");
+	assert.match(scoped.text, /范围：最近 60 分钟/);
+});

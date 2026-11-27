@@ -2,6 +2,22 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0-beta.7] — 2026-11-28
+
+按 11-26～11-28 的真实使用数据（RepoDeck 一个 47 小时会话用了 91 次 render）做的三项优化。
+
+### Added
+
+- `render action=html` 支持**同页多视口**：`width` 可给数组，一张页面按多档宽度各出一张（`page-1440w.png` / `page-1024w.png` …）。每档按自己的视口重新布局，不是缩放同一张；`items[].viewportWidth` 回填视口宽。`out` 给目录或等长数组；多页 × 多宽会在一次调用里报错让分开。
+
+### Changed
+
+- `review action=source` 的 `S1「档位过多」`：**应用外壳下展示级字号（≥1.5× 正文）不计入档位统计**。实测 RepoDeck 的 7 档里 28/34 是展示级、11–16 是界面梯级，混算会让每个正经桌面应用第一次调用就背一条不可执行的建议（该仓库 22 → 16 分，4 条 finding 全部可执行）。
+- `review action=source` 扫到 ≥8 个文件又没给 `changed` 时，报告末尾提一句「只关心本次改动时可加 changed=true」。实测连续长会话最需要它却一次没用过；单文件体检不会出现这句。
+
+### Docs
+
+- README 与 `docs/RELEASING.md` 写明 **npm 传播延迟**：发布成功不等于立刻能装，`npm view` 与 dist-tags 会晚几分钟到十几分钟；判断发布成败看 `npm publish` 输出，不要用「立刻装一遍」验证。同时记录 npm 11 的分阶段发布（stage → approve，approve 需 2FA 且要等自动化审核）。
 ## [0.2.0-beta.6] — 2026-11-26
 
 子代理实测发现的误报：编辑器外壳截图（1000×705）被 `review action=image` 判成 **61/100 bad**，四条 error 全是假的——三条 `P1 贴边` + 一条 `P3 覆盖率 1.16%`。

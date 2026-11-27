@@ -44,6 +44,8 @@ dsh plugin --profile <profile> add dsh-visualkit
 
 `--profile` 必填，值为目标 profile 名（例如 `desktop`）；不传会直接报错。测试版用 `@beta`：`dsh plugin --profile <profile> add dsh-visualkit@beta`，切回正式版用 `@latest`。
 
+**刚发布的版本不会立刻可装**：npm 有传播延迟，`npm view dsh-visualkit@beta` 可能要过几分钟到十几分钟才返回新版本号，期间装到的仍是上一版。遇到「版本明明发了却装到旧的」，等一会儿重试，或在命令前加 `--prefer-online` 绕过本地缓存；不要以为发版失败。
+
 **方式三：源码**（开发或未发布版本）
 
 ```bash
@@ -101,7 +103,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 | 工具 | action | 作用 |
 |---|---|---|
 | `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target |
-| `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
+| `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素** / **同页多视口**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
 | `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 | `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
@@ -146,6 +148,8 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 **`changed` 只审刚改过的文件**：模型的工作单元是「我刚改的这几个文件」，不是整个仓库。`changed=true`（60 分钟）或给分钟数，按 mtime 过滤，报告里写明「最近 30 分钟内改过的 1/2 个源码文件」；窗口内没有改动时给 `S0` 说明是没扫到，不是「干净通过」。不走 git，所以非 git 目录也能用。
 
 **元素级截图**：`render action=html html=page.html out=card.png selector=".card"` 只截该选择器命中的第一个元素（同页多个命中会在结果里回报命中数）。实现方式是保持原视口宽截整页、再用 vendored resvg 按盒子 1:1 裁出来——不是改 `--window-size`（那会改变布局宽度，截出来的图与真实页面不一致）。
+
+**同页多视口**：`width` 给数组就是「一张页面按多档宽度各出一张」——`render action=html html=page.html out=.tmp/views width=[1440,1024,390] fullPage=true` 会得到 `page-1440w.png` / `page-1024w.png` / `page-390w.png`。每档都按自己的视口重新布局（不是缩放同一张），窄档换行更多、图更高。`out` 给目录（文件名带档位）或给等长数组；一页 × 多宽与多页 × 多宽不能同一次调用里混（会报错让分开）。
 
 批量审查：真实一轮 UI 审查拍出来的是一组截图，不是一张。截图目录按文件名排序（最多 24 张），把「逐张看」换成「先看分布与离群，再看单张」：
 

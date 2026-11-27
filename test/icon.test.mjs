@@ -665,6 +665,36 @@ test("check：文件里声明的描边与 lang 不一致时点名（不静默放
 	assert.match(text, /lang\.stroke=1\.2/, "文本要点出期望值");
 });
 
+test("check：报告带原行与可机械替换的行级补丁；替换点不唯一时明确不给建议", async (t) => {
+	const dir = tempDir(t, "icon-check-patch");
+	writeTree(dir, {
+		"icons.tsx": `const S = { strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" };
+export const G = {
+	"box": "M4 4h16v16H4z",
+	"play": "M8 5l11 7-11 7z"
+};
+`,
+		"dup.tsx": `const S = { strokeWidth: 1.5, padding: 1.5 };
+export const G = { "box": "M4 4h16v16H4z" };
+`
+	});
+	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: true, stroke: 1.2 } });
+	const stroke = value.patches.find((one) => one.from === "1.5");
+	assert.ok(stroke !== undefined, `声明不一致要给补丁，实际 ${JSON.stringify(value.patches)}`);
+	assert.equal(stroke.line, 1, "补丁要落在声明那一行");
+	assert.equal(stroke.to, "1.2");
+	assert.equal(stroke.unique, true, "该行「1.5」只出现一次，可以直接替换");
+	assert.match(text, /改这一行 icons\.tsx:1：1\.5 → 1\.2/, "文本要给可直接落地的替换");
+	const playItem = value.items.find((one) => one.name === "play");
+	assert.match(playItem.snippet ?? "", /play/, "越界字形要带原行（否则还得自己去搜）");
+	assert.match(text, /↳ 原行：/, "文本里也要显示原行");
+
+	// 同一行里同一个数值出现两次：不给替换建议，说明为什么
+	const dup = await call("icon", { action: "check", path: join(dir, "dup.tsx"), lang: { grid: "16", stroke: 1.2 } });
+	assert.equal(dup.value.patches[0].unique, false, "替换点不唯一时不能标成可替换");
+	assert.match(dup.text, /出现 2 次，替换点不唯一/, "要说清为什么没给补丁");
+});
+
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
 
 test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {

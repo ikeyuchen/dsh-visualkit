@@ -85,7 +85,14 @@ icon check path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内
 
 **为什么分档**：`offgrid` 是 16 网格的规矩，套到 24 栅格会把库自己判成大面积违规——实测 lucide 2029 枚里，16 口径严格合规只有 8.4%，只看拓扑是 20.8%。所以 24 栅格只查拓扑，16 才查落点；`linesOnly` 显式给值时优于档位默认（`grid=16` 默认 `linesOnly=true`）。
 
-报告带 `文件:行`；越界时给出口：拓扑不合语言的字形改不动参数，只能 `path` 自绘或换一枚拓扑兼容的字形。它还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名（`mismatch`），不静默放过。
+报告带 `文件:行` 与**该行原文**；越界时给出口：拓扑不合语言的字形改不动参数，只能 `path` 自绘或换一枚拓扑兼容的字形。它还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名（`mismatch`），并在能机械替换时给出**行级补丁**：
+
+```text
+! icons.tsx 里声明 stroke=1.5，与 lang.stroke=1.2 不一致
+   → 改这一行 icons.tsx:33：1.5 → 1.2
+```
+
+补丁只在「该行里这个值只出现一次」时给（`patches[].unique`）；出现多次时只报行号并说明「替换点不唯一」，不猜。`check` 全程只读，不写项目文件。
 
 ## 文字、渐变与 `stops`
 

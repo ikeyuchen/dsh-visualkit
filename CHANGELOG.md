@@ -9,6 +9,7 @@
 ### Added
 
 - **`icon action=check`：图标语言体检**。给它项目自己的图标模块（`.tsx` / `.ts` / `.js` 字典）、`.svg` 目录、`.json` 图标集，或一条内联 `d`，它按 `lang` 声明的语言逐枚报：`curve`（曲线/圆弧）、`diagonal`（非轴向非 45°）、`offgrid`（不在 0.5 网格）、`bleed`（贴边）、`center`（视觉中心偏），带 `文件:行` 与**该行原文**；越界时给出口（拓扑不合语言的字形改不动参数，只能 `path` 自绘）。还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名，并在能机械替换时给**行级补丁**（`改这一行 icons.tsx:33：1.5 → 1.2`）；该行里同一个值出现多次时只报行号并说明替换点不唯一，不猜。`check` 全程只读，不写项目文件。
+- `check` 支持**目录**：只扫 `.svg` 与文件名带 `icon` 的模块，跳过 `node_modules` / `dist` / `out` / `build` / `*.test.*` / `__tests__` / `fixtures`，报告首行写清扫文件数。收得紧是因为实测：扫真实仓库的 `src/` 会把图表路径与测试夹具当图标，45 枚「图标」全是普通代码字符串。
 - **判据分档（有意为之）**：`grid=24` 只查拓扑，`grid=16` 才查 0.5 网格落点。实测依据：同一套 `checkGlyph` 下，lucide 2029 枚在 16 口径「严格合规」只有 8.4%，只看拓扑是 20.8%——不分档会让 24 栅格项目第一次体检就满屏违规。
 - **文档门禁** `tools/check-docs.mjs` + `npm run check:docs`（六项）：`docs/` 下每篇都要在 `AGENTS.md` 登记（反向也查）、相对链接与指向本仓库的绝对链接都要落到真实文件、写到的 `npm run` 脚本与 `node` 入口必须存在、不许出现本机绝对路径、不许出现计划态措辞、CHANGELOG 标题前要有空行且日期降序且首条版本等于 `package.json`。`release:check` 与 CI 的 ubuntu 作业都会跑。
 - **图标集直接读项目自己的图标模块**：`emit path=`、`check path=` 与 `find set=` 除了 `.json` 图标集和 `.svg` 目录，现在也收 `.tsx` / `.ts` / `.js` 里 `"name": "M…"`、`panelLeft: tui('M…')` 这类字典。依据：四个盲测会话里有两个第一反应就是把 `set` 指向 `icons.tsx`，旧实现只认 JSON，回报「不是合法 JSON」。扫不到条目时给的是可执行错误（换 `.json` / `.svg` 目录 / 直接给 name 或 path），不是解析异常。
@@ -25,6 +26,7 @@
 ### Fixed
 
 - `icon emit` 在 `filename` 为空时仍把键带进输出，文本印成「建议文件名：null」；现在不带该键。
+- 图标模块扫描按「字符串以 m 开头」判字形会把普通代码当图标（`ambience: "master"`、`value: 'mac 快捷键'` 全都命中）。改为校验路径字符集与数字个数（至少 4 个数字、只含 path 命令）；实测扫 Flow-Pilot 的 `components/` 从「45 枚全越界」回到「0 枚、明确报扫描范围」。
 - `find` 命中 0 的引导从「换个词再搜」改为可执行出口：明说品牌/商标类通常不在库里，并给 `set`（项目图标集）、`text`（1-4 字符字形）、`path`（自带 d）三条路。实测模型在 `github`、`whale` 搜不到时转去联网抓图。
 - 文档漂移四处：`CHANGELOG.md` 四个版本标题前缺空行（渲染时上一节会并进下一节）；`docs/corpus.md` 的本机覆盖示例写着真实绝对路径（含用户名），改为 `<…>` 占位；`docs/RELEASING.md` 还写着旧的两档常驻预算（2800/3100），实际早已是单档 3100；`AGENTS.md` 说 `selfcheck` 语料缺失会跳过，实际已改为非零退出。
 

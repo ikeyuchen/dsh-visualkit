@@ -695,6 +695,28 @@ export const G = { "box": "M4 4h16v16H4z" };
 	assert.match(dup.text, /出现 2 次，替换点不唯一/, "要说清为什么没给补丁");
 });
 
+test("check：目录模式只认 .svg 与 icon 模块，图表路径与其它的源码不参与", async (t) => {
+	// 实测教训：早先扫整个 src/ 会把图表路径（M10 80 C…）与测试夹具当图标，
+	// 45 枚「图标」全是普通代码字符串。目录模式因此收得很紧。
+	const dir = tempDir(t, "icon-check-dir");
+	writeTree(dir, {
+		"src/icons.tsx": 'export const G = { "box": "M4 4h16v16H4z" };\n',
+		"src/kind-icons.ts": 'export const KIND = {};\n',
+		"src/chart.test.tsx": 'const p = { path: "M10 80 C30 80 30 40 50 40" };\n',
+		"src/data.ts": 'const x = { path: "M0 0 L100 0 L100 100 Z" };\n',
+		"src/logo.svg": '<svg xmlns="http://www.w3.org/2000/svg"><path d="M2 2h20v20H2z"/></svg>\n',
+		"README.md": "# 说明\n"
+	});
+	const { value } = await call("icon", { action: "check", path: join(dir, "src"), lang: { grid: "16" } });
+	assert.deepEqual(value.items.map((one) => one.name).sort(), ["box", "logo"], "只应收到 icons.tsx 与 logo.svg 里的字形");
+	assert.deepEqual(value.scanned, { files: 3 }, "报告要说清扫了几个文件（icons.tsx / kind-icons.ts / logo.svg；kind-icons 没有字典条目，贡献 0 枚）");
+	assert.ok(value.items.every((one) => one.file !== undefined), "目录模式下每枚都要带相对路径");
+
+	const empty = tempDir(t, "icon-check-empty");
+	writeTree(empty, { "data.ts": 'const x = { path: "M0 0 L100 0 L100 100 Z" };\n' });
+	await rejects(() => call("icon", { action: "check", path: empty }), /目录模式只认/, "扫不到时要说明目录模式的扫描范围");
+});
+
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
 
 test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {

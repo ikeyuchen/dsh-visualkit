@@ -717,6 +717,28 @@ test("check：目录模式只认 .svg 与 icon 模块，图表路径与其它的
 	await rejects(() => call("icon", { action: "check", path: empty }), /目录模式只认/, "扫不到时要说明目录模式的扫描范围");
 });
 
+test("check：allow 按「图标名」或「图标名:code」放过，报告里明示放过了什么", async (t) => {
+	const dir = tempDir(t, "icon-check-allow");
+	writeTree(dir, {
+		"icons.tsx": 'export const G = {\n\t"box": "M4 4h16v16H4z",\n\t"play": "M8 5l11 7-11 7z"\n};\n'
+	});
+	const path = join(dir, "icons.tsx");
+	const lang = { grid: "24", linesOnly: true };
+	const raw = await call("icon", { action: "check", path, lang });
+	assert.equal(raw.value.failing, 1, "play 的斜线默认越界");
+
+	const byCode = await call("icon", { action: "check", path, lang, allow: ["play:diagonal"] });
+	assert.equal(byCode.value.failing, 0, "allow 后不再算越界");
+	assert.deepEqual([...new Set(byCode.value.allowed.map((one) => one.by))], ["play:diagonal"]);
+	assert.match(byCode.text, /已按 allow 放过 \d+ 条：play:diagonal/, "放过也要写出来，不能静默");
+
+	const byName = await call("icon", { action: "check", path, lang, allow: ["play"] });
+	assert.deepEqual([...new Set(byName.value.allowed.map((one) => one.by))], ["play"], "按图标名放过整枚");
+
+	const byRule = await call("icon", { action: "check", path, lang, allow: ["diagonal"] });
+	assert.equal(byRule.value.failing, 0, "按 code 放过整条规则");
+});
+
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
 
 test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {

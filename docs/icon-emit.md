@@ -96,6 +96,23 @@ icon check path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内
 
 `path` 给**目录**时只扫两类来源：`.svg` 文件，以及文件名里带 `icon` 的模块（`icons.tsx`、`kind-icons.ts`）；跳过 `node_modules` / `dist` / `out` / `build` / `*.test.*` / `__tests__` / `fixtures`，报告首行写清扫了几个文件。为什么收得这么紧：实测扫真实仓库的 `src/` 会把图表路径（`path: 'M 10 80 C …'`）和测试夹具里的大矩形当成图标——45 枚「图标」全是普通代码字符串。项目若用常量拼字形（`const FILE_PAGE = 'M…'`）而不是字典，直接把那个文件指给 `path`。
 
+图标模块的三种写法都认：
+
+```ts
+"panel-left": "M3 5h18v14H3zM9 5v14",          // 字典条目 → 名字取键
+close: tui('M6 6l12 12'),                      // 键调助手 → 名字取键
+const plus = tui({ stroke: ['M8 3v10', 'M4 7h8'] })   // 常量 + 数组 → 名字取常量，多条路径合成一枚
+```
+
+**登记例外**：有些字形故意破例（播放三角约 36°、AI 星芒是 2:1 尖角）。用 `allow` 放过，报告会写清放过了什么，不静默：
+
+```text
+icon check path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allow=["ai","resume","aiRuntime"]
+→ · 已按 allow 放过 23 条：ai, resume, aiRuntime
+```
+
+`allow` 三种写法：`"ai"`（整枚放过）、`"ai:diagonal"`（只放过这一条判据）、`"diagonal"`（整条规则放过）。实测 Flow-Pilot 的 `icons-tui.tsx`（91 枚、自带 lint 与例外登记）：默认 8 枚越界，登记掉 3 枚有理由的例外后剩 5 枚，全是 0.25 坐标不在 0.5 网格上——这类就是该由项目自己决定「改坐标」还是「登记例外」的。
+
 ## 文字、渐变与 `stops`
 
 `text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`（不再顶着占位字形的 `circle (1 nodes)`），一眼能看出这是文字而不是画出来的圆。

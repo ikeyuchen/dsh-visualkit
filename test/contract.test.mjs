@@ -367,7 +367,6 @@ test("错误路径：每个工具的缺参/未知枚举都是「人话」错误"
 	const cases = [
 		["icon", { action: "find" }, /query/],
 		["icon", { action: "find", query: "   " }, /query/],
-		["icon", { action: "emit", name: "menu" }, /target/],
 		["icon", { action: "emit", name: "no-such-icon-zzz", target: "raw" }, /no-such-icon-zzz|未知|not found|unknown/i],
 		["review", { action: "source" }, /root/],
 		["review", { action: "source", root: join(dir, "nope") }, /not found|不存在/i],

@@ -73,7 +73,11 @@ test("find: 空 query 报错；无结果返回 count=0 且不抛", async () => {
 	const none = await call("icon", { action: "find", query: "zzzqqqxxx" });
 	assert.equal(none.value.count, 0, "无结果时 count 应为 0");
 	assert.deepEqual(none.value.results, [], "无结果时 results 应为空数组");
-	assert.match(none.text, /try broader/, "无结果文本应给出下一步建议");
+	// 空结果时给的是「下一步动作」，不是「换个词再搜」：实测品牌图标（github / whale）
+	// 永远搜不到，模型于是去联网抓；真正的出口是项目图标集、text 字形、自带 d。
+	assert.match(none.text, /brand\/logo/, "无结果应说明品牌图标通常不在库里");
+	assert.match(none.text, /`set`/, "无结果应指向项目图标集");
+	assert.match(none.text, /`text`/, "无结果应提示可用 text 造字形");
 });
 
 test("find: camelCase / PascalCase 归一化后等价于 kebab 检索", async () => {
@@ -181,6 +185,18 @@ test("emit: raw 格式与 size / strokeWidth / color 生效", async () => {
 	const whale = (await call("icon", { action: "emit", name: "menu", target: "whale" })).value;
 	assert.match(whale.code, /width="16" height="16"/, "whale 缺省尺寸应为 16");
 	assert.ok(whale.code.startsWith("el.innerHTML = '"), "whale 应是单行 JS 字符串");
+});
+
+test("emit: 省略 target 按 raw 出码（旧实现硬要求 target，实测白报错一轮）", async () => {
+	const { value, text } = await call("icon", { action: "emit", name: "menu" });
+	assert.equal(value.target, "raw", "缺省 target 应回填 raw 并回显");
+	assert.ok(value.code.startsWith("<svg"), "应直接给可用 SVG，而不是要求先猜输出约定");
+	assert.match(text, /^icon \(emit\) \[raw/, "首行应回显实际使用的 target");
+	// raw 没有建议文件名：旧实现把 filename:null 原样带出，文本里印成「建议文件名：null」
+	assert.equal(Object.hasOwn(value, "filename"), false, "没有文件名时不该带 filename 键");
+	assert.ok(!/建议文件名：null|undefined/.test(text), "文本不应出现 null/undefined 文件名");
+	// 给了非法值仍要在 schema 层被拒（默认值不能顺手放宽枚举）
+	await rejects(() => call("icon", { action: "emit", name: "menu", target: "bogus" }), /"target" must be one of/, "非法 target 仍应被拒");
 });
 
 test("emit: outPath 按会话目录落盘，内容与返回 code 一致", async (t) => {
@@ -541,6 +557,36 @@ test("批量出码：path 传 .json 图标集，逐枚出码且不写盘", async
 		() => call("icon", { action: "emit", path: set, grid: "16", linesOnly: true, target: "raw", outPath: join(dir, "out.svg") }),
 		/outPath/,
 		"批量不接受 outPath"
+	);
+});
+
+test("图标集也可以是项目自己的图标模块（.tsx 字典）：path 与 set 都收", async (t) => {
+	// 实测两轮盲测里，模型第一反应都是把 set 指向项目里的 icons.tsx，然后拿到「不是合法 JSON」。
+	// 项目里最常见的恰恰是这种「键 : 路径字面量」字典，而不是 .json。
+	const dir = tempDir(t, "icon-tsx-set");
+	writeTree(dir, {
+		"icons.tsx": `import type { JSX } from "react";
+export const GLYPHS = {
+	"panel-left": "M3 5h18v14H3zM9 5v14",
+	"refresh-cw": "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4",
+	bell: tui('M5 7h6l2 3v6H5z')
+} as const;
+`,
+		"empty.tsx": "export const nothing = 1;\n"
+	});
+	const file = join(dir, "icons.tsx");
+	const { value } = await call("icon", { action: "emit", path: file, target: "raw" });
+	assert.equal(value.count, 3, `三种写法（双引号键 / 无引号键 / tui('…')）都应扫到：${value.items.map((one) => one.name).join(",")}`);
+	assert.deepEqual(value.items.map((one) => one.name), ["panel-left", "refresh-cw", "bell"]);
+
+	const found = await call("icon", { action: "find", query: "bell", set: file, limit: 3 });
+	assert.equal(found.value.results[0].name, "bell", "项目图标模块里的条目应排第一");
+	assert.equal(found.value.results[0].pack, "set");
+
+	await rejects(
+		() => call("icon", { action: "emit", path: join(dir, "empty.tsx"), target: "raw" }),
+		/没从这个文件里扫到图标/,
+		"扫不到条目时要给可执行错误，而不是 JSON 解析报错"
 	);
 });
 

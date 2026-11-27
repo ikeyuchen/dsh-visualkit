@@ -72,7 +72,9 @@ icon find query="搜索" limit=5          → 返回图标名、别名与可选�
 icon emit name="search" target="raw"    → 返回可直接粘贴的 SVG 标记
 ```
 
-`target` 取 `raw` 时输出裸 SVG；`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` / `.svg` 目录时一次出整套，`ts="tui"` 直接把整套换成 `name: tui('M…')` 的 TS 条目，`find set="icons.json"` 先查项目自带词库。9 种视觉预设与逐项参数见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)。
+`target` 省略时按 `raw` 出码；`raw` 输出裸 SVG，`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` 目录时一次出整套，`ts="tui"` 直接把整套换成 `name: tui('M…')` 的 TS 条目，`find set="icons.json"` 先查项目自带词库。
+
+**图标要长得像你的界面**：库给的是语义与路径，能拉齐的是描边粗细、端点/拐角、容器与栅格（`caps` / `join` / `strokeWidth` / `container` / `inset`）；「曲线换折线」「改比例」改不动，那种情况给 `path` 自绘、让工具负责出码与 `linesOnly` 校验。项目已有图标集就先指向它（`path` / `set` 收 `.json`、`.svg` 目录和项目自己的 `icons.tsx` 字典）。边界与四条经验见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)的「适配既有 UI 语言」。
 
 ### 2. 定一套风格规格
 
@@ -167,7 +169,7 @@ review action="image" root="shots/"
 
 5 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`、`tidy`、`style`，顺序固定。
 
-常驻开销合计 **3069 字符 ≈ 767 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
+常驻开销合计 **3080 字符 ≈ 770 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
 
 ## 配置
 
@@ -265,3 +267,4 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 [MIT](https://github.com/ikeyuchen/dsh-visualkit/blob/main/LICENSE)
 
 包内第三方资产（图标数据、vendored 引擎）的许可与署名逐项见 [THIRD_PARTY.md](https://github.com/ikeyuchen/dsh-visualkit/blob/main/THIRD_PARTY.md)。
+

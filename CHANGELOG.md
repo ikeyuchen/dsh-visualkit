@@ -4,22 +4,31 @@
 
 ## [Unreleased]
 
-仓库侧工程化整改，不影响运行时行为与工具签名：把「文档说得比代码多」的几类漂移变成门禁，并补上版本阶梯与发布钩子两项静态检查。
+两件事：按 1032 个会话的图标使用数据改 `icon` 的三个入口（库没动，动的是「模型怎么知道它能干什么」）；把文档与版本阶梯做成门禁，这两类漂移不再靠人记。
 
 ### Added
 
-- `tools/check-docs.mjs` + `npm run check:docs`：文档门禁，六项——`docs/` 下每篇都要在 `AGENTS.md` 登记（反向也查）、相对链接与指向本仓库的绝对链接都要落到真实文件、写到的 `npm run` 脚本与 `node` 入口必须存在、不许出现本机绝对路径、不许出现计划态措辞、CHANGELOG 标题前要有空行且日期降序且首条版本等于 `package.json`。`release:check` 与 CI 的 ubuntu 作业都会跑。
-- `release:check` 新增两项：beta 序号连续且未回退（读本地 tag，取不到 tag 时明确提示跳过，不假装通过）、`prepublishOnly` 自身仍是 `release:check && npm test`。
+- **文档门禁** `tools/check-docs.mjs` + `npm run check:docs`（六项）：`docs/` 下每篇都要在 `AGENTS.md` 登记（反向也查）、相对链接与指向本仓库的绝对链接都要落到真实文件、写到的 `npm run` 脚本与 `node` 入口必须存在、不许出现本机绝对路径、不许出现计划态措辞、CHANGELOG 标题前要有空行且日期降序且首条版本等于 `package.json`。`release:check` 与 CI 的 ubuntu 作业都会跑。
+- **图标集直接读项目自己的图标模块**：`emit path=` 与 `find set=` 除了 `.json` 图标集和 `.svg` 目录，现在也收 `.tsx` / `.ts` / `.js` 里 `"name": "M…"`、`panelLeft: tui('M…')` 这类字典。依据：四个盲测会话里有两个第一反应就是把 `set` 指向 `icons.tsx`，旧实现只认 JSON，回报「不是合法 JSON」。扫不到条目时给的是可执行错误（换 `.json` / `.svg` 目录 / 直接给 name 或 path），不是解析异常。
+- `release:check` 新增两项：beta 序号连续且未回退（读本地 tag，取不到 tag 时明确提示跳过，不假装通过）、`prepublishOnly` 自身仍是 `release:check && npm test`——推 tag 发布会跳过一切本地自检，只靠它兜底。
 - `CONTRIBUTING.md` 新增「门禁矩阵」：每条规范指向具体的脚本或用例，判不了的显式写「评审」，不假装自动。
 
 ### Changed
 
-- CI 的 ubuntu 作业新增 `check:docs` 一步。与 `release:check` 分开跑，坏了能一眼看出是文档还是包元数据。
-- 打包边界用例的泄漏清单补上 `tools/`、`corpus/`，以及未列入 `files` 的 `CONTRIBUTING.md` / `SECURITY.md`：`files` 写错时会在用例里当场红，而不是等用户装到一个带开发期文件的包。
+- **`icon` 的描述改成讲能力与场景**：库内取一枚 / 整批读 `.svg` 目录或项目图标集 / 按 `caps`、`join`、`strokeWidth` 与预设对齐描边风格 / 自绘时给 `path`。原来只有一句「检索或出码」。依据：11-13 的会话里模型调了 1 次 `find` 就整批自绘，注释写的理由是「lucide 是圆角圆头 2px，与本产品全方角发丝线不是一套几何」——而这三个维度恰好是参数。
+- `path` / `set` 的描述补明用途（整批导入项目图标 / 先查项目词库）；同时压缩纯外观类参数（container / stops / color / dash / `shapes` 子项等）以腾出预算：常驻 3069 → 3066（上限 3100）。
+- **`icon emit` 省略 `target` 时按 `raw` 出码**：旧实现硬报 `action=emit requires target`，StateDeck 那次因此白丢一轮重试；显式给非法值仍由 schema 枚举拦住。
+- CI 的 ubuntu 作业新增 `check:docs` 一步（与 `release:check` 分开跑，坏了能一眼看出是文档还是包元数据）；打包边界用例的泄漏清单补上 `tools/`、`corpus/` 与未列入 `files` 的 `CONTRIBUTING.md` / `SECURITY.md`。
 
 ### Fixed
 
-- 文档漂移四处：`CHANGELOG.md` 有四个版本标题前缺空行（渲染时上一节会并进下一节）；`docs/corpus.md` 的本机覆盖示例写了真实绝对路径（含用户名），改为 `<…>` 占位；`docs/RELEASING.md` 还写着旧的两档常驻预算（2800/3100），实际早已是单档 3100；`AGENTS.md` 说 `selfcheck` 语料缺失会跳过，实际已改为非零退出。
+- `icon emit` 在 `filename` 为空时仍把键带进输出，文本印成「建议文件名：null」；现在不带该键。
+- `find` 命中 0 的引导从「换个词再搜」改为可执行出口：明说品牌/商标类通常不在库里，并给 `set`（项目图标集）、`text`（1-4 字符字形）、`path`（自带 d）三条路。实测模型在 `github`、`whale` 搜不到时转去联网抓图。
+- 文档漂移四处：`CHANGELOG.md` 四个版本标题前缺空行（渲染时上一节会并进下一节）；`docs/corpus.md` 的本机覆盖示例写着真实绝对路径（含用户名），改为 `<…>` 占位；`docs/RELEASING.md` 还写着旧的两档常驻预算（2800/3100），实际早已是单档 3100；`AGENTS.md` 说 `selfcheck` 语料缺失会跳过，实际已改为非零退出。
+
+### Docs
+
+- `docs/icon-emit.md` 新增「适配既有 UI 语言」：明确**能改什么**（描边粗细 / 端点 / 拐角 / 容器 / 栅格）与**改不动什么**（路径拓扑：曲线换折线、比例、语义变体），后者给 `path` 自绘；README 同步这条口径，避免把「能对齐描边」说成「能适配一切风格」；README 的图标小节同步并写明 `target` 默认 `raw`，同时修正常驻字符数与 `npm test` 耗时。
 
 ## [0.2.0-beta.8] — 2026-11-28
 
@@ -282,3 +291,5 @@
 - `html_edit`：`scan` 判定命中落在文本 / 属性 / 脚本 / 注释的位置，`rewrite` 按 `scope=text|text+attr|all` 限定范围。
 - `css_edit`：`scan` / `snap` / `scale` / `leading` / `radius`，默认 dry-run，`write=true` 才落盘。
 - 运行：零运行时依赖；resvg-js 2.6.2（MPL-2.0）与 morphicons 2.0.2（MIT）vendored 到 `vendor/`；常驻预算默认档 3600 / 全量档 4200 字符；平台 win32-x64；许可 MIT，版本要求见 `package.json` 的 `engines`，第三方许可见 `THIRD_PARTY.md`。
+
+

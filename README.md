@@ -167,7 +167,7 @@ review action="image" root="shots/"
 
 5 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`、`tidy`、`style`，顺序固定。
 
-常驻开销合计 **3100 字符 ≈ 775 token**（5 个工具描述 + 全部参数说明 + 提示段），由 `npm run release:check` 卡上限，超了就不能发版。
+常驻开销合计 **3069 字符 ≈ 767 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
 
 ## 配置
 
@@ -213,7 +213,7 @@ npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
 ## 测试
 
 ```powershell
-npm test               # 全套功能测试（node:test），约 22 秒
+npm test               # 全套功能测试（node:test），本机 windows 约 30 秒
 npm run test:spec      # 同上，spec 风格逐条列出
 npm run test:coverage  # 同上，量 lib/ 覆盖率并校验阈值（行 94 / 分支 86 / 函数 93，需全量用例）
 npm run test:pack      # 只跑发布边界（真 npm pack → 解包 → 用拆包副本跑一遍）

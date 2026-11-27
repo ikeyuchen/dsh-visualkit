@@ -55,8 +55,16 @@ const REQUIRED = [
 ];
 
 /** 不允许进包的东西（开发期文件 / 大体积产物）。 */
-const FORBIDDEN_PREFIXES = ["test/", "docs/", ".github/", ".test-out/", ".git/"];
-const FORBIDDEN_FILES = new Set(["selftest.mjs", "package-lock.json", ".gitignore", ".gitattributes", "AGENTS.md"]);
+const FORBIDDEN_PREFIXES = ["test/", "docs/", "tools/", "corpus/", ".github/", ".test-out/", ".git/"];
+const FORBIDDEN_FILES = new Set([
+	"selftest.mjs",
+	"package-lock.json",
+	".gitignore",
+	".gitattributes",
+	"AGENTS.md",
+	"CONTRIBUTING.md",
+	"SECURITY.md"
+]);
 
 /** 跑 npm pack。Windows 上 npm 是 .cmd，必须过 shell；为了无 DeprecationWarning，shell 模式下传完整命令串。
  *  **必须剥掉 npm_config_dry_run**：`npm publish --dry-run` 会把它带进 prepublishOnly，

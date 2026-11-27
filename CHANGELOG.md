@@ -15,6 +15,7 @@
 ### Changed
 
 - CI 的 ubuntu 作业新增 `check:docs` 一步。与 `release:check` 分开跑，坏了能一眼看出是文档还是包元数据。
+- 打包边界用例的泄漏清单补上 `tools/`、`corpus/`，以及未列入 `files` 的 `CONTRIBUTING.md` / `SECURITY.md`：`files` 写错时会在用例里当场红，而不是等用户装到一个带开发期文件的包。
 
 ### Fixed
 

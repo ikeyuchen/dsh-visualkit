@@ -64,11 +64,13 @@
 ```json
 {
   "overrides": {
-    "flow-pilot": "D:/AI/Flow-Pilot/apps/desktop/src/renderer"
+    "flow-pilot": "<Flow-Pilot 仓库>/apps/desktop/src/renderer"
   },
-  "imageCorpus": "C:/Users/ikeyu/Pictures/AI制作的UI界面"
+  "imageCorpus": "<截图目录>"
 }
 ```
+
+`<…>` 换成该项目的真实绝对路径（这个文件不入库，写本机路径是正常的）。
 
 旧格式（`corpus.<id>.tasteRoot` / `legacyBaseline` / `imageCorpus`）仍能读，但会逐条提示迁移；`legacyBaseline` 已废弃（历史样本改为仓库内合成，仍可用 `corpus/legacy/` 作参照）。配置里出现 manifest 没有的 id 会提示「已忽略」，不会静默丢。
 

@@ -2,12 +2,14 @@
 /**
  * release-check.mjs — 发布前静态检查（不改任何文件，只判定）。
  *
- * 为什么不用人记清单：这份清单里有 6 项是**机器能判的**，而人最容易漏的恰恰是它们
- * （版本号三处不一致、CHANGELOG 没写、常驻预算爆了、依赖被偷偷加上）。
- * 动态那部分（测试、真实语料回归、真打包）明确列成“必须另跑”，不在这里悄悄跳过。
+ * 为什么不用人记清单：这里的每一项都是**机器能判的**，而人最容易漏的恰恰是它们
+ * （版本号三处不一致、CHANGELOG 没写或日期乱序、常驻预算爆了、依赖被偷偷加上、
+ * 文档链接指着已改名的文件）。动态那部分（测试、真实语料回归、真打包）明确列成
+ * “必须另跑”，不在这里悄悄跳过。
  *
  *   npm run release:check      # 全过 exit 0；任一不过 exit 1
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,6 +43,33 @@ else bad(`CHANGELOG.md 缺 ## [${VERSION}] —— 发布前把 Unreleased 的内
 const [major, minor] = VERSION.split(".").map(Number);
 if (major === 0 && minor === 0) {
 	soft("当前处于 0.0.x：只允许“不改变模型契约”的修复；动工具名/参数/枚举/分数口径要升 0.x.0");
+}
+
+/* 2.5) 版本阶梯：beta 序号不回退、不跳号（本地 tag 是事实源；取不到 tag 就明说跳过，不假装通过） */
+const betaMatch = /^\d+\.\d+\.\d+-beta\.(\d+)$/.exec(VERSION);
+if (betaMatch === null) {
+	soft(`非 -beta.N 版本（${VERSION}）：跳过序号阶梯校验，发布前自己确认没有重复发布`);
+} else {
+	let tags = null;
+	try {
+		tags = execFileSync("git", ["tag", "--list", "v*"], { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+			.split(/\r?\n/)
+			.filter(Boolean);
+	} catch {
+		tags = null;
+	}
+	if (tags === null || tags.length === 0) {
+		soft("取不到本地 tag：跳过 beta 阶梯校验（npm pack 的干净副本里正常；CI 需要 fetch-depth: 0）");
+	} else {
+		const base = VERSION.slice(0, VERSION.indexOf("-beta."));
+		const pattern = new RegExp(`^v${base.replace(/\./g, "\\.")}-beta\\.(\\d+)$`);
+		const numbers = tags.map((tag) => pattern.exec(tag)?.[1]).filter((n) => n !== undefined).map(Number);
+		const current = Number(betaMatch[1]);
+		const highest = numbers.length === 0 ? 0 : Math.max(...numbers);
+		if (current < highest) bad(`beta.${current} 低于已存在的最高 tag beta.${highest}：版本号只能往前走`);
+		else if (current > 1 && tags.includes(`v${base}-beta.${current - 1}`) === false) bad(`缺 v${base}-beta.${current - 1} 的 tag：序号必须连续，跳号说明有一版没落地`);
+		else ok(`beta 阶梯：beta.${current} 连续且未回退（本地 tag 最高 ${highest}）`);
+	}
 }
 
 /* 3) 零运行时依赖（硬规矩：pnpm 会删 link 包主包，实测过） */
@@ -120,6 +149,18 @@ const filesField = pkg.files ?? [];
 if (filesField.some((f) => f.startsWith("test") || f.startsWith("docs") || f.includes(".test-out"))) {
 	bad("package.json 的 files 里混进了 test/ 或 docs/（开发期文件不该进包）");
 } else ok("files 白名单不含开发期文件");
+
+/* 6.5) 发布钩子：tag 触发的发布会跳过一切本地自检，只靠 prepublishOnly 兜底 */
+const prepublish = pkg.scripts?.prepublishOnly ?? "";
+if (prepublish.includes("release:check") && prepublish.includes("npm test")) ok(`prepublishOnly = ${prepublish}`);
+else bad("prepublishOnly 必须同时跑 release:check 与 npm test，否则推送 tag 就绕过了全部门禁");
+
+/* 7) 文档：登记 / 链接 / 命令 / 措辞 / CHANGELOG 结构，判据在 check-docs.mjs（单独跑用 npm run check:docs） */
+const { checkDocs } = await import("./check-docs.mjs");
+const docs = checkDocs();
+docs.pass.forEach(ok);
+docs.warn.forEach(soft);
+docs.fail.forEach(bad);
 
 /* 输出 */
 console.log("release-check");

@@ -15,7 +15,7 @@ concurrency:
 
 # 三个作业并行：
 #   Test (windows-latest)  全量用例（像素/渲染用例只在 win32 可执行），跑覆盖率门禁，并上传渲染产物
-#   Test (ubuntu-latest)   同一套用例（像素用例自标 skip），跑静态发布检查
+#   Test (ubuntu-latest)   同一套用例（像素用例自标 skip），跑文档门禁与静态发布检查
 #   Package metadata       包元数据与 locale 标题
 #
 # 为什么 ubuntu 不跳过整个作业：纯 JS 部分（图标/滤镜/风格/素材/打包边界）一样能跑，
@@ -62,6 +62,10 @@ jobs:
       - name: Run functional test suite
         if: matrix.os == 'ubuntu-latest'
         run: npm test
+      # 文档门禁单独一步：release:check 也含这一项，但分开跑能一眼看出是文档挂了还是包元数据挂了。
+      - name: Doc gates (registration / links / commands / wording / changelog)
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run check:docs
       - name: Static release checks (version / budget / pack whitelist)
         if: matrix.os == 'ubuntu-latest'
         run: npm run release:check

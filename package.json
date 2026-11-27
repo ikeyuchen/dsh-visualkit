@@ -81,6 +81,7 @@
     "prepublishOnly": "npm run release:check && npm test",
     "selfcheck": "node tools/selfcheck.mjs",
     "release:check": "node tools/release-check.mjs",
+    "check:docs": "node tools/check-docs.mjs",
     "corpus:doctor": "node tools/corpus.mjs doctor",
     "corpus:lock": "node tools/corpus.mjs lock"
   },

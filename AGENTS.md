@@ -7,8 +7,9 @@
 ```powershell
 npm test              # 全套功能测试（node:test，含独立性守卫与发布边界），改完必跑
 npm run test:coverage # 同一套用例，量 lib/ 覆盖率并校验阈值（CI 的 windows 全量作业跑这条）
-npm run selfcheck     # 拿本机真实项目跑一遍，盯误报回归（语料不在则跳过）
-npm run release:check # 发布前静态检查（版本三处一致/预算/依赖/必需文件），发版前必跑
+npm run selfcheck     # 拿本机真实项目与仓库内样本跑一遍，盯误报回归（目标缺失或一个都没跑成则非零退出）
+npm run release:check # 发布前静态检查（版本三处一致/beta 阶梯/预算/依赖/必需文件/文档），发版前必跑
+npm run check:docs    # 只跑文档门禁（登记/坏链/命令/措辞/CHANGELOG 结构），改完文档必跑
 npm run test:pack     # 只跑发布边界（真 npm pack → 解包 → 拆包副本跑一次），发版前必跑
 npm pack --dry-run    # 看打包清单
 ```
@@ -67,7 +68,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 改完必须给出可核对的交付说明，缺任一项视为未完成：
 
 1. 改动文件清单，每个文件一句原因。
-2. 实际执行的命令与结果（`npm test` / `npm run release:check` / `npm run test:coverage`），不接受「已测试」。
+2. 实际执行的命令与结果（`npm test` / `npm run release:check` / `npm run test:coverage` / 动过文档时 `npm run check:docs`），不接受「已测试」。
 3. 文档改动额外说明核对来源：对照了哪个代码文件或命令；无法核实的数字显式标注。
 4. PR 场景按 `.github/PULL_REQUEST_TEMPLATE.md` 填「验证方式」，不得留空。
 
@@ -97,6 +98,8 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 
 新增或改名文档时先登记本表；未登记的文档视为没有出处归属。
 
+上面这些能机器判的部分由 `npm run check:docs` 兜住（`release:check` 与 CI 的 ubuntu 作业都会跑）：`docs/` 下每篇都要在本文件出现、文档里的相对链接与指向本仓库的绝对链接都要落到真实文件、写到的 npm 脚本与 node 入口必须存在、不许出现本机绝对路径与计划态措辞、CHANGELOG 标题前要有空行且日期降序、首条版本等于 `package.json`。判不了的（说法准不准、数字还有没有意义）仍靠评审。
+
 文档只写当前事实：不写过程叙事、不写已废方案、不预留「即将支持」。数字必须能由仓库内命令复现；不能复现的案例数据必须标注「语料不入库」。改能力时同步改文档。
 
 ## 提交与推送
@@ -119,3 +122,4 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 2. 若动了 `lib/`：连跑两次 `npm test` 确认没有不确定性
 3. 若动了工具签名：`test/contract.test.mjs` 的常驻预算会报数字；同步 README 的常驻数字与 CHANGELOG 的破坏性说明
 4. 若动了数据或许可：`THIRD_PARTY.md` 与 `README.md` 同步
+5. 若动了文档：`npm run check:docs`（`release:check` 已含这一项，单跑一次能看清是哪条挂了）

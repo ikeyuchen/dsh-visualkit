@@ -17,7 +17,7 @@ dsh-visualkit/
 ├── data/                         lucide（2029 图标 · 289 别名 · 43 类目）· tabler 包（6302 图标）
 ├── vendor/                       morphicons（MIT）· resvg-js（MPL-2.0，win32-x64 绑定）；版本见 THIRD_PARTY.md
 ├── bin/                          dsh-visualkit.mjs：CLI 入口（review），退出码供 CI 当门禁
-├── tools/                        release-check.mjs · selfcheck.mjs · corpus.mjs（样本契约与 doctor）
+├── tools/                        release-check.mjs · check-docs.mjs（文档门禁）· selfcheck.mjs · corpus.mjs（样本契约与 doctor）
 ├── corpus/                       仓库内合成样本（manifest.json · ui/ · legacy/）；不进发布包，契约见 docs/corpus.md
 ├── locale/                       zh.json · en.json
 ├── test/                         24 个 .test.mjs + helpers.mjs + fixtures/

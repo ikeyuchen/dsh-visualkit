@@ -219,9 +219,10 @@ npm run test:coverage  # 同上，量 lib/ 覆盖率并校验阈值（行 94 / �
 npm run test:pack      # 只跑发布边界（真 npm pack → 解包 → 用拆包副本跑一遍）
 npm run corpus:doctor  # 样本契约：仓库内样本在不在、lock 一不一致、有没有游离文件
 npm run selfcheck      # 拿样本跑一遍，只报「以前不报、现在报」的规则（防误报回归）
+npm run check:docs     # 文档门禁：登记/链接/命令/措辞/CHANGELOG 结构（约 0.1 秒）
 ```
 
-CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip。测试分层与文件映射见[架构文档](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md)。
+CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip。文档门禁与静态发布检查在 ubuntu 作业里跑，覆盖率门禁在 windows 全量作业里跑。测试分层与文件映射见[架构文档](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md)。
 
 **样本从哪来**：仓库内 `corpus/` 放合成、脱敏的单文件样本（历史形态与回归样本），本机真实项目只作为可选覆盖；样本缺失、内容被悄悄改、或文件没登记，都会让 `corpus:doctor` 与 `npm test` 直接失败，不会静默跳过。契约、字段与「怎么加一个样本」见[样本契约](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/corpus.md)。
 

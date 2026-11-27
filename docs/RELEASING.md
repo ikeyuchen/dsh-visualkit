@@ -28,7 +28,7 @@
 
 ## 发布前检查
 
-静态项与全套测试由 `prepublishOnly` 执行：`npm run release:check && npm test`。`release:check` 逐项判定：版本号三处一致（`package.json` / `package-lock.json` / `CHANGELOG.md`）· 无运行时依赖 · 递归扫描 `lib/`（除 `render-html.js`）无外部进程 · 默认档 ≤2800 / 全量档 ≤3100 常驻预算 · 必需文件齐备 · `files` 白名单不含开发期文件。
+静态项与全套测试由 `prepublishOnly` 执行：`npm run release:check && npm test`。`release:check` 逐项判定：版本号三处一致（`package.json` / `package-lock.json` / `CHANGELOG.md`，且 CHANGELOG 首条就是当前版本）· beta 序号连续且未回退（读本地 tag，取不到 tag 时明确提示跳过而不是假装通过）· 无运行时依赖 · 递归扫描 `lib/`（除 `render-html.js`）无外部进程 · 常驻预算 ≤3100 · 仓库内样本齐备 · 必需文件齐备 · `files` 白名单不含开发期文件 · `prepublishOnly` 自身仍是 `release:check && npm test` · 文档门禁（登记 / 坏链 / 命令 / 措辞 / CHANGELOG 结构，判据在 `tools/check-docs.mjs`，单跑用 `npm run check:docs`）。
 
 `release:check` 不覆盖的两项单独跑：
 

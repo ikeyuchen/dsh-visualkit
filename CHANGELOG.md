@@ -2,7 +2,7 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.3.0] — 2026-11-28
 
 两件事：按 1032 个会话的图标使用数据把 `icon` 从「图标库」改成「图标语言层」（库没动，动的是入口与体检能力）；把文档与版本阶梯做成门禁，这两类漂移不再靠人记。
 

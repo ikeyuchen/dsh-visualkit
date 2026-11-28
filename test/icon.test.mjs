@@ -779,6 +779,21 @@ test("check：不认识的文件类型直接说不认（不把内联 svg 的属�
 	await rejects(() => call("icon", { action: "check", path: join(dir, "page.html") }), /不认这种文件做图标集/, "HTML 不该被当图标模块来扫");
 });
 
+test("check：语法错的 d 在没声明 45° 的语言下也算 error（数据坏了不是风格问题）", async (t) => {
+	const dir = tempDir(t, "icon-check-syntax");
+	writeTree(dir, {
+		"set.json": JSON.stringify([
+			{ name: "bad-command", d: "M4 4 B 8 8" },
+			{ name: "ok", d: "M4 4h16v16H4z" }
+		])
+	});
+	const { value } = await call("icon", { action: "check", path: join(dir, "set.json"), lang: { grid: "24", linesOnly: false } });
+	const bad = value.items.find((one) => one.name === "bad-command");
+	assert.equal(bad.ok, false, "不认识的命令必须判越界，不能被 linesOnly=false 放过");
+	assert.ok(bad.findings.some((one) => one.code === "command" && one.severity === "error"));
+	assert.equal(value.items.find((one) => one.name === "ok").ok, true, "正常字形不受影响");
+});
+
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */
 
 test("path 传 .svg 目录：一枚一文件的外部图标集（iconoir 形态）直接批量出码", async (t) => {

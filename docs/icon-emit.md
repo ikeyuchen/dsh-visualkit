@@ -1,6 +1,6 @@
 # 图标出码：`icon emit`
 
-范围：`icon emit` 的 9 种视觉预设、正交参数、文字与渐变、`shapes` 图层、阴影与虚线，以及出码 `target` 的差异。检索用 `icon find`，见 README 的「快速上手」。
+范围：`icon emit` 的 9 种视觉预设、正交参数、文字与渐变、`shapes` 图层、阴影与虚线，以及出码 `target` 的差异。检索用 `icon find`，见 [README 的「快速上手」](../README.md#快速上手)。
 
 ## 9 种风格预设
 
@@ -16,7 +16,7 @@
 | `knockout` | 正圆底色 + 反白字形 | app icon 语言、头像位 | 最佳 |
 | `gradient` | 渐变描边（`color` 起色，末色自动导） | 营销位、大尺寸展示 | 勉强 |
 
-同一 heart 在 96px 画布上与 `outline` 的像素差异：`badge` 74% · `knockout` 61% · `solid`/`duotone` 43% · `hairline` 14% · `bold` 12% · `gradient` 6% · `sharp` 0%。`sharp` 只改线端与拐角，曲线封闭字形本就无可见端点，0% 是正确行为；直线型图标（menu/plus/x）有 7–11% 差异。
+同一 heart 在 96px 画布上与 `outline` 的像素差异（用 `render` 出图后逐像素比对）：`badge` 74% · `knockout` 61% · `solid`/`duotone` 43% · `hairline` 14% · `bold` 12% · `gradient` 6% · `sharp` 0%。`sharp` 只改线端与拐角，曲线封闭字形本就无可见端点，0% 是正确行为；直线型图标（menu/plus/x）有 7–11% 差异。
 
 其他能力：`strokeWidth` 1–64 任意字重；tabler 的 411 个 `brand-*` 品牌 logo（含微信、淘宝、github，商标仅供平台指示用途，可用 `icon find "微信"`）。多色与渐变字形本体不支持，渐变只作用于描边，需要时用浏览器截图合成。
 
@@ -62,7 +62,7 @@ icon find query="file type" set="src/icons.tsx"                          → 先
 
 - **语言是参数，不是库**：圆头 vs 方角、2px vs 1.5 落在 `caps` / `join` / `strokeWidth`；但「曲线换折线」不在参数里。
 - **项目已有图标集时先指向它**：`path` / `set` 收 `.json`、`.svg` 目录，以及项目自己的图标模块（`.tsx` / `.ts` / `.js` 里 `"name": "M…"` 或 `name: tui('M…')` 的字典）；批量会用同一套参数重出，尺寸与描边才统一。
-- **几何不兼容时就自绘，但别放弃工具**：给 `path` 你写的 `d`，让它按项目语言出码（`ts=` 直接产字典条目、`linesOnly` 校验直线约束）。四个盲测会话里，四个都最终自绘了 path，其中三个把工具当渲染/校验器用——这是它对这类项目最实在的用法。
+- **几何不兼容时就自绘，但别放弃工具**：给 `path` 你写的 `d`，让它按项目语言出码（`ts=` 直接产字典条目、`linesOnly` 校验直线约束）。这类项目里它最实在的用法是当出码器与校验器：形状自己画，参数与体检交给它。
 - **品牌字标**：库里没有，也不建议用 `text`（它走系统字体填充，CJK 字重随字体漂，和 1.5 描边图标不等重）；用 `path` 写成同描边的字形。
 
 ## 语言体检：`action=check`
@@ -130,7 +130,7 @@ icon check path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allo
 
 ## 文字、渐变与 `stops`
 
-`text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`（不再顶着占位字形的 `circle (1 nodes)`），一眼能看出这是文字而不是画出来的圆。
+`text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`，一眼能看出这是文字而不是画出来的圆。
 
 用 `gradient` 出码时，根壳带 `<linearGradient>`（id 形如 `ak-g-*`），字形走 `stroke=url(#…)` / `fill=url(#…)`；报告末尾的提示会明说这一点，并提醒嵌入页面时同 id 不能重复出现（多个图标同页要各自改 id）。非渐变的填充字形仍提示 `fill=none + currentColor`。
 

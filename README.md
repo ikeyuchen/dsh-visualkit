@@ -44,7 +44,7 @@ dsh plugin --profile <profile> add dsh-visualkit
 
 `--profile` 必填，值为目标 profile 名（例如 `desktop`）；不传会直接报错。测试版用 `@beta`：`dsh plugin --profile <profile> add dsh-visualkit@beta`，切回正式版用 `@latest`。
 
-**刚发布的版本不会立刻可装**：npm 有传播延迟，`npm view dsh-visualkit@beta` 可能要过几分钟到十几分钟才返回新版本号，期间装到的仍是上一版。遇到「版本明明发了却装到旧的」，等一会儿重试，或在命令前加 `--prefer-online` 绕过本地缓存；不要以为发版失败。
+**刚发布的版本不会立刻可装**：npm 有传播延迟，`npm view dsh-visualkit@beta` 可能要过几分钟到十几分钟才返回新版本号，期间装到的仍是上一版。遇到「版本明明发了却装到旧的」，等一会儿重试；查版本时可用 `npm view dsh-visualkit@beta --prefer-online` 绕过本地缓存。不要以为发版失败。
 
 **方式三：源码**（开发或未发布版本）
 
@@ -55,7 +55,7 @@ dsh plugin --profile <profile> add ./dsh-visualkit
 
 源码方式安装的是本地 link，切换或卸载前先在插件页卸载，不要直接对 link 安装执行 `dsh plugin remove`（见 `AGENTS.md`）。
 
-运行环境：Windows x64；Node 版本见 `.nvmrc`，其余要求见 `package.json` 的 `engines` / `os` / `cpu`。改本地代码后触发一次 profile 重组合即可，不必重装。
+运行环境：Windows x64；Node 版本见 `.nvmrc`，其余要求见 `package.json` 的 `engines` / `os` / `cpu`。改本地代码后重启 DSH（或重载 profile）即可，不必重装。
 
 可选依赖：`render action=html` 与 JPEG / WebP 图片输入需要本机 Chromium 系浏览器（自动探测）；其余能力完全自包含。
 
@@ -104,10 +104,10 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 | 工具 | action | 作用 |
 |---|---|---|
-| `icon` | `find` / `emit` / `check` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码，`style` 有 9 种预设、4 个 target；`check` 按声明语言体检整套图标（曲线 / 非 45° / 落点 / 贴边 / 居中），报 `文件:行` |
+| `icon` | `find` / `emit` / `check` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码（`target` 4 种、`style` 参数 9 种预设）；`check` 按声明语言体检整套图标（曲线 / 非 45° / 落点 / 贴边 / 居中），报 `文件:行` |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素** / **同页多视口**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
 | `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图体检（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
-| `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | 前五个是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
+| `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | `spacing` / `font` / `leading` / `radius` 是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
 
 `tidy` 的四个收敛动作分别保留什么：
@@ -123,23 +123,9 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 `text` 的两条边界：定位模式的主计数只算**文本节点**里的处数，属性值 / 脚本 / 注释里的同类字符另起一行说明（改那里无效，还可能把 `class="…"` 改坏）；`pairs` 一条都没匹配上时直接报错并列出缺的原文，不返回「改 0 处」。
 
-`scan` 报越网格间距时直接给就近两侧目标（`10px×2→8/12`），不用自己算；组件里的 Tailwind 任意值字号（`text-[11.5px]`）单独报一行，`action=font` 会连同 CSS 的 `font-size` 一起收敛，`*.test.*` / `*.spec.*` 不动。`root` 指到只有组件的目录也能扫（不会报「没有可处理的 CSS/HTML 文件」），而 `spacing` / `leading` / `radius` 这类纯 CSS 动作会明确说明只处理 CSS/HTML；`root` 或 `html` 路径不存在时给中文提示，不是裸 `ENOENT`。
+`scan` 报越网格间距时直接给就近两侧目标（`10px×2→8/12`），组件里的 Tailwind 任意值字号（`text-[11.5px]`）单独报一行，`action=font` 会连同 CSS 的 `font-size` 一起收敛，`*.test.*` / `*.spec.*` 不动。`root` 指到只有组件的目录也能扫；`spacing` / `leading` / `radius` 只处理 CSS/HTML，报告里会写明；路径不存在时给中文提示，不是裸 `ENOENT`。
 
-`review action=source` 的 `S1` 命中时附带可直接粘贴的修复模板（5 档 `:root` token + 一条 `tidy action=font` 命令 + 需就近归并的档位），每条 finding 还给出「修完这条 24→18」的分数预期：
-
-```css
-:root {
-  --fs-xs: 10.75px;
-  --fs-sm: 12.25px;
-  --fs-base: 13.5px;
-  --fs-md: 17.5px;
-  --fs-xl: 20.25px;
-}
-```
-
-套用顺序：写 token → `tidy action=font scale="10.75,12.25,13.5,17.5,20.25" write=true` → 重跑 `review action=source` 看分数变化。
-
-**每条 finding 自带那一行源码与行级补丁**，不用再 read 一次文件去找行：`S1`（字号梯级）给可粘贴的 `:root` token 块，`S2`（最小字号 error）与 `S3`（行高）给 `from → to` 的单行改法——只在那一行里能**唯一**定位到该声明时才给，一行写了两个同名声明、或值走 `var()` 时不猜：
+`review action=source` 给三件能直接落地的东西：**那一行源码**、**可执行补丁**、**修完的分数预期**。`S2`（最小字号 error）与 `S3`（行高）只在那一行里能唯一命中时给 `from → to`，一行写两个同名声明或值走 `var()` 时不猜；`S1`（字号梯级）的模板与套用顺序见[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。
 
 ```text
 [ERROR] S3 @page.html:3 — 正文行高过紧：line-height / font-size = 1.28（建议 1.5–1.8）
@@ -149,18 +135,11 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 **`changed` 只审刚改过的文件**：模型的工作单元是「我刚改的这几个文件」，不是整个仓库。`changed=true`（60 分钟）或给分钟数，按 mtime 过滤，报告里写明「最近 30 分钟内改过的 1/2 个源码文件」；窗口内没有改动时给 `S0` 说明是没扫到，不是「干净通过」。不走 git，所以非 git 目录也能用。
 
-**元素级截图**：`render action=html html=page.html out=card.png selector=".card"` 只截该选择器命中的第一个元素（同页多个命中会在结果里回报命中数）。实现方式是保持原视口宽截整页、再用 vendored resvg 按盒子 1:1 裁出来——不是改 `--window-size`（那会改变布局宽度，截出来的图与真实页面不一致）。
-
-**同页多视口**：`width` 给数组就是「一张页面按多档宽度各出一张」——`render action=html html=page.html out=.tmp/views width=[1440,1024,390] fullPage=true` 会得到 `page-1440w.png` / `page-1024w.png` / `page-390w.png`。每档都按自己的视口重新布局（不是缩放同一张），窄档换行更多、图更高。`out` 给目录（文件名带档位）或给等长数组；一页 × 多宽与多页 × 多宽不能同一次调用里混（会报错让分开）。
-
-批量审查：真实一轮 UI 审查拍出来的是一组截图，不是一张。截图目录按文件名排序（最多 24 张），把「逐张看」换成「先看分布与离群，再看单张」：
+`render` 的 `selector` 只截一个元素，`width` 给数组按多档视口各出一张，`html` 给目录或数组一次出整套（最多 24 张）；`review action=image` 收目录时先看分布与离群，再看单张。细节见[渲染与截图](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/rendering.md)与[AI 味](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ai-look.md)。
 
 ```text
-# 一组截图的审美分布 + 跨图一致性（背景 / 列栅格）+ 离群图
-review action="auto" root="shots/"
-
-# 一组截图的构图均分 + 离群 + 跨图栅格一致性
-review action="image" root="shots/"
+review action="auto" root="shots/"    # 一组截图的审美分布 + 跨图一致性 + 离群图
+review action="image" root="shots/"   # 构图均分 + 离群 + 跨图栅格一致性
 ```
 
 读不了的图只跳过并点名，不中断整批；批量仍是位图口径，字号体系 / 间距网格 / 图标成套性要看源码。
@@ -169,7 +148,7 @@ review action="image" root="shots/"
 
 5 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`、`tidy`、`style`，顺序固定。
 
-常驻开销合计 **3048 字符 ≈ 762 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
+常驻开销合计 **3064 字符 ≈ 766 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
 
 ## 配置
 
@@ -230,7 +209,7 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 
 ## 边界
 
-- **不做像素级图像处理**：没有裁剪、滤镜、调色，也没有图层合成与图差。需要这类能力用 `dsh-imagekit`（造新图）；`dsh-visualkit` 管「让图和界面好看」。
+- **不做像素级图像处理**：没有滤镜、调色、图层合成与图差（元素级截图按盒子裁切属于定位，不是图像编辑）。需要这类能力用 `dsh-imagekit`（造新图）；`dsh-visualkit` 管「让图和界面好看」。
 - **不联网**：除 `action=html` 调用本机浏览器外，所有产物都在本地生成。
 - **审查只报可核实的**：`image` 模式无 OCR，不量字号；`svg` 模式不量 `<g transform>` 内的文字（计入 `unmeasured` 并提示）。
 - **`review` 的 emoji 规则按字符扫描**：注释、文案、状态标记里的 emoji 也会报；测试与样本目录默认跳过。
@@ -260,7 +239,7 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 | [排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md) | 三套模式的规则集、应用外壳分档、阈值与豁免 |
 | [渲染与截图](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/rendering.md) | SVG→PNG、多尺寸与 ICO、HTML→PNG |
 | [定位](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/positioning.md) | 命名依据、场景矩阵、原语清单、能力边界 |
-| [架构](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md) | 目录与模块职责、三条不变量 |
+| [架构](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md) | 目录与模块职责、四条不变量 |
 | [发布流程](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/RELEASING.md) | 版本策略、发布通道、回滚 |
 
 ## 许可证
@@ -268,4 +247,3 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 [MIT](https://github.com/ikeyuchen/dsh-visualkit/blob/main/LICENSE)
 
 包内第三方资产（图标数据、vendored 引擎）的许可与署名逐项见 [THIRD_PARTY.md](https://github.com/ikeyuchen/dsh-visualkit/blob/main/THIRD_PARTY.md)。
-

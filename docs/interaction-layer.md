@@ -2,7 +2,7 @@
 
 范围：`format=motion` 的 8 个原语、变量、JS 钩子与无障碍兜底。
 
-```
+```text
 style skin=swiss-minimal tokens="dur=90;press=scale(.9)" format=motion
 ```
 

@@ -16,9 +16,9 @@
 
 `latest` 只指向正式版，`beta` 指向最近一次预发布。**不指定 tag 安装会拿到 `latest`**，所以长期不转正的直接后果是：`npm i dsh-visualkit` 装到的是很老的版本，新能力只在 beta 通道上。
 
-契约判定沿用旧口径：改阈值算契约变更（用户会跨版本比分数，口径变了就不可比）；新增规则也算（分母变了，分数随之变化）。只改描述文案不算契约变更，但文案占常驻 token，改完要重跑发布检查确认预算。
+契约判定：改阈值算契约变更（用户会跨版本比分数，口径变了就不可比）；新增规则也算（分母变了，分数随之变化）。只改描述文案不算契约变更，但文案占常驻 token，改完要重跑发布检查确认预算。
 
-当前状态：`0.3.0` 是第一个正式版——`latest` 从 `0.0.3` 挪过来，`beta` 仍指向 `0.2.0-beta.8`。此后：修 bug / 改文档走 `0.3.x`（patch 位终于有意义了）；契约变更开 `0.4.0-beta.N`，契约定稿后转正成 `0.4.0`。
+通道状态随发布变化，用 `npm view dsh-visualkit dist-tags --json` 查 `latest` 与 `beta` 各指向哪个版本（本地缓存旧时加 `--prefer-online`）。发版后若 `latest` 没动，说明只发了包、没换默认版本，按晋级步骤补 `npm dist-tag add`。
 
 ## 发布通道
 
@@ -40,13 +40,13 @@
 `release:check` 不覆盖的两项单独跑：
 
 ```powershell
-npm run selfcheck   # 本机真实项目的误报回归，只在"以前不报、现在报"时失败
+npm run selfcheck   # 本机真实项目的误报回归，只在「以前不报、现在报」时失败
 npm run test:pack   # 真 npm pack → 解包 → 拆包副本跑一次
 ```
 
 覆盖率门禁（`npm run test:coverage`）只在 CI 的 windows 全量作业执行——ubuntu 作业跳过渲染与位图用例，覆盖率不代表全量，只跑 `npm test` 与 `release:check`；门禁不进入 `prepublishOnly`，发布作业本身在 windows 上跑 `release:check && npm test`，渲染用例不会跳过。
 
-人工项：新工具与新参数在 `README.md` 里有位置；有意变更的判据在 `docs/` 里记了原因；按 `README.md` 任一方式安装并重启 DSH 冒烟，CLI 必须带 `--profile`，缺了直接报错。
+人工项：新工具与新参数在 `README.md` 里有位置；有意变更的判据在 `docs/` 里记了原因；按 `README.md` 任一方式装一遍并重启 DSH 冒烟。用命令行安装时 `--profile` 必填，缺了直接报错。
 
 ## 发布
 
@@ -66,7 +66,7 @@ git push origin main --tags
 
 **发完不等于立刻可装**：npm 有传播延迟，`npm view dsh-visualkit@beta` 可能几分钟到十几分钟才返回新版本号，期间 `npm i` 装到的仍是上一版；registry 的 dist-tags 也会晚一步刷新。判断发布是否成功看 `npm publish` 的退出码与 `+ dsh-visualkit@X.Y.Z` 那行输出，不要用「立刻装一遍」当验证手段。排查时加 `--prefer-online` 绕过本地缓存。
 
-npm 11 起默认**分阶段发布**：`npm publish` 先 stage（返回 stage-id），approve 需要浏览器 2FA 且要等自动化审核完成（审核未完成时报 `409 ... automated review hasn't finished`，等几分钟重试即可）。命令行路径：`npm stage publish --tag beta` → `npm stage approve <stage-id>`。
+npm 11 提供分阶段发布：`npm stage publish --tag beta` 先 stage（返回 stage-id），再用 `npm stage approve <stage-id>` 批准——这一步需要浏览器 2FA，且要等自动化审核完成（未完成时报 `409 ... automated review hasn't finished`，等几分钟重试）。直接 `npm publish` 仍可用，凭 token 发布、不必 2FA；两条路按账号的 2FA 设置选。
 
 ## 回滚
 

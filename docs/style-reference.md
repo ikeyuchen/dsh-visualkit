@@ -33,7 +33,7 @@ style skin=quiet-luxe    tokens='ground=#0E0B08;accent=#C9A227;radius=0;font="Ge
 | 字距 / 流体字号 | `tracking=.14em`；`display=clamp(32px,6vw,72px)` | 紧排、杂志 |
 | 动效档位 | `dur=180ms;ease=cubic-bezier(…)` | 全局过渡节奏 |
 | 栅格配方 | `grid=repeat(4,1fr) / repeat(3,64px)` | Bento 不等宽、杂志图文穿插 |
-| 交互态 | `format=motion` + `press/lift/focus/ripple/stagger/reveal/shimmer` | 按压、悬停、焦点、波纹、错峰入场、滚动显现 |
+| 交互态 | `format=motion` + `press/lift/focus/ripple/enter/stagger/reveal/shimmer` | 按压、悬停、焦点、波纹、单元素入场、错峰、滚动显现 |
 
 输出为 `--pattern` / `--clip` / `--radius-organic` / `--double-line` / `--text-stroke` / `--tracking` / `--dur` / `--ease` / `--grid` / `--press` / `--lift` / `--focus-ring` / `--ripple` / `--stagger` / `--reveal` / `--shimmer`，由使用方写到 CSS 里消费；`css` 与 `json` 两种格式都带这些钩子。
 

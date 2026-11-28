@@ -67,7 +67,7 @@ DSH 自己已经有一套完整的工作方式。本包不接管其中任何一�
 | 曾经的重复 | 后果 | 现在 |
 |---|---|---|
 | `taste_check` 与 `layout_check` 都报字号塌缩，判据还各自维护 | 同一个页面两个分、两条建议，模型先纠结听谁的 | `review action=source`：字号只由 `S1` 判，审美不再重复；两个分并列上报、不互相折算 |
-| `html_edit` 与 `css_edit` 都是「按上下文安全地改文本」 | 模型要先判断改的是 HTML 还是 CSS，才选得对工具 | `tidy`：五个动作按「改什么」命名（`spacing` / `font` / `leading` / `radius` / `text`） |
+| `html_edit` 与 `css_edit` 都是「按上下文安全地改文本」 | 模型要先判断改的是 HTML 还是 CSS，才选得对工具 | `tidy`：`scan` 先看现状，五个改动动作按「改什么」命名（`spacing` / `font` / `leading` / `radius` / `text`） |
 | `design_render` 同时装出图、图层合成、素材检索、图差 | 一个工具五个动词，参数 33 个，说明自己就吃掉常驻预算 | `render` 只回答「把内容落成像素」；合成、素材、图差交给浏览器与 `dsh-imagekit` |
 | `morph` 只服务自家 morphicons 引擎 | 外部项目用的是别的图标体系，用不上 | 删除工具；引擎仍服务 `icon emit` 的形状校验 |
 

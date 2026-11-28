@@ -1,8 +1,8 @@
 # 架构
 
-范围：仓库结构、模块职责、三条不变量与扩展点。
+范围：仓库结构、模块职责、四条不变量与扩展点。
 
-```
+```text
 dsh-visualkit/
 ├── lib/                          22 个 .js，按职责分八组（分组，非目录）
 │   ├── 入口                      index.js：apply(ctx, config)，注册 5 个工具与系统提示段
@@ -51,12 +51,12 @@ dsh-visualkit/
 | 图标/动效 | 2029 图标全量契约、9 种预设与正交维度、4 种出码约定、非法 size/strokeWidth、shadow/dash 图元、动效原语约束 |
 | 体检 | 21 条规则逐条命中与反例、三档 profile、声明豁免、位图判据、三套排版判据、字符宽度表与规则接线；样本类用例：仓库内样本缺失即失败；只有 optional 的位图语料未配置时 skip |
 | 改写 | 文本、属性、脚本、注释分类，`scope` 限定，4px 网格 / 字号 / 行高 / 圆角收敛与幂等 |
-| 风格 | 48 组合 × 3 格式、动效原语约束、去同质化不变量、tailwind 真能执行 |
+| 风格 | 48 组合 × 3 格式（css / json / tailwind）、动效原语约束、去同质化不变量、tailwind 真能执行 |
 | 发布边界 | tarball 必需文件/无泄漏/体积、拆包后只用包内 data+vendor 跑一次工具调用，并用拆包后的 `bin/` 跑一次体检、按退出码判定 |
 
 各层对应的文件见上面的测试树。
 
-## 三条不变量
+## 四条不变量
 
 **规则与检测同源**：`lib/rules.js` 一份定义供两处使用，`style` 的约束文案取 `ban` 字段，`review` 的审美检测器由 `detect.js` 按 `id` 查实现。新增规则必须同时提供 `scope` / `ban` / `fix`，并在 `detect.js` 的 `DETECTORS` 里实现，否则模型拿到的约束和验收标准会打架。
 
@@ -84,7 +84,7 @@ dsh-visualkit/
 |---|---|---|
 | 新图标集 | `data/packs/` 放 `<名>.icons.json`，并在配置 `iconPacks` 里加该名字 | 需 24×24；fill 集可形变 |
 | 新 AI 味规则 | `rules.js` 加条目 + `detect.js` 的 `DETECTORS` 加实现 | 必须给 `scope` / `ban` / `fix` |
-| 新排版规则 | `lib/layouts/` 对应模式加规则与阈值 | 先确认现有五条不变量没被破坏 |
+| 新排版规则 | `lib/layouts/` 对应模式加规则与阈值 | 先确认现有四条不变量没被破坏 |
 | 新皮肤 / 骨架 | `style.js` 的 `SKINS` / `SKELETONS` | 皮肤必须自带 4 档字号且最大跳变 ≥1.6× |
 | 新出码 target | `emit.js` 的 `TARGETS` + emitter 函数 | 要过注入面白名单校验 |
 

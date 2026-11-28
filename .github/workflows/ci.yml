@@ -22,7 +22,7 @@ concurrency:
 # 能提前发现路径大小写与 symlink 差异。渲染用例用 { skip: !CAN_RENDER } 自标。
 #
 # 覆盖率门禁放在 windows：ubuntu 会跳过渲染与位图相关用例，render.js / taste-image.js /
-# diff.js / layouts-png.js 只剩 12–37%，分母与阈值都不具可比性。windows 上是全量口径，
+# layouts/png.js 只剩 12–37%，分母与阈值都不具可比性。windows 上是全量口径，
 # 阈值按该结果校准（行 94 / 分支 86 / 函数 93）。windows 作业直接用 test:coverage
 # 一次跑完用例与覆盖率，不再重复跑一遍 npm test。
 #

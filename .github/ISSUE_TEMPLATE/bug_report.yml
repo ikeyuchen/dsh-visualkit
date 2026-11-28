@@ -5,17 +5,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        请先确认：`npm run check` 是否通过、DSH 版本是否在 `engines.dsh` 范围内。
-        Please confirm `npm run check` passes and your DSH version is within `engines.dsh`.
+        请先确认：`npm view dsh-visualkit version` 是否已是最新版、DSH 版本是否在 `engines.dsh` 范围内。
+        Please confirm you are on the latest `dsh-visualkit` and your DSH version is within `engines.dsh`.
   - type: dropdown
     id: tool
     attributes:
       label: 受影响的工具 / Affected tool
       options:
-        - icon (find / emit)
+        - icon (find / emit / check)
         - render (svg / html)
-        - review (source / image / svg)
-        - edit (spacing / font / leading / radius / text)
+        - review (auto / source / image / svg)
+        - tidy (scan / spacing / font / leading / radius / text)
         - style (css / json / tailwind / motion)
         - 插件加载 / plugin loading
         - 其他 / other
@@ -38,7 +38,7 @@ body:
     id: versions
     attributes:
       label: 版本 / Versions
-      description: "dsh-visualkit / DSH / 操作系统（如 0.1.0 / 0.2.2-rc.1 / Windows 11 x64）"
+      description: "dsh-visualkit 版本 / DSH 版本 / 操作系统（如 0.3.0 / 0.2.2-rc.2 / Windows 11 x64）"
     validations:
       required: true
   - type: checkboxes
@@ -46,7 +46,7 @@ body:
     attributes:
       label: 已确认 / Checklist
       options:
-        - label: 已运行 `npm run check` 且通过
+        - label: 已用最新版复现过（`npm view dsh-visualkit version`）
           required: true
         - label: 已搜索过现有 issue
           required: true

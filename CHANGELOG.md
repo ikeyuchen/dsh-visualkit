@@ -6,7 +6,8 @@
 
 ### Docs
 
-- 文档审计（逐项对照 `lib/index.js`、`package.json`、`tools/release-check.mjs` 与 `data/`）：常驻预算改回实测 3064 字符；`tidy` 的动作计数、`style` 预设归属、`selector` 与 `fullPage` 的关系、皮肤与骨架的中文名、参数入口缺的 `allow` 逐条对齐实现。
+- 文档审计（逐项对照 `lib/index.js`、`package.json`、`tools/release-check.mjs` 与 `data/`）：常驻预算按实测更新（3064 → 3094，仍低于 3100）；`tidy` 的动作计数、`style` 预设归属、`selector` 与 `fullPage` 的关系、皮肤与骨架的中文名、参数入口缺的 `allow` 逐条对齐实现。
+- 描述文案审计：`package.json` 与中英 locale 的插件介绍改成正向表述并写清边界（渲染本地完成，仅 HTML→PNG 调本机浏览器），不再出现「零外部进程」与「需要浏览器」自相矛盾；`icon` 描述补上 `check`，`review` 描述写明只有 source/shot 给两份分；`allow`、`pairs`、`size`、`linesOnly` 等参数说明改到能照着用。
 - 删掉已废方案与过程叙事（`composite` / `asset` / `diff`、旧工具名、旧阈值口径）；README 的元素截图、多视口与批量审查细节改由 `docs/rendering.md` 与 `docs/layout-rules.md` 承接，同一件事只留一个出处。
 - `docs/RELEASING.md` 纠正发布通道说法：`npm publish` 仍可直接发布，`npm stage publish` → `npm stage approve` 才需要浏览器 2FA；通道状态改为用 dist-tags 现查，不写死在文档里。
 - CHANGELOG 日期分隔符改为 Keep a Changelog 的 ` - `，清掉多余空行；议题模板里的旧工具名 `edit` 改为 `tidy`，包体积按实测（tarball 约 3 MB / 解包约 8 MB）。

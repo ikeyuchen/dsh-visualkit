@@ -33,7 +33,7 @@
 |---|---|---|
 | `review action=source` | 源码里的排版与「AI 味」：字号档位、行高、行宽、间距网格、对比度、圆角/阴影/渐变/emoji/文案句式等 | 可读性分 + 审美分两份，findings 带 `文件:行`、代码片段与行级补丁，可直接落地 |
 | `review action=image` | 位图界面：贴边、留白、墨迹覆盖率、对齐等版面判据 | 同样两份分 + findings |
-| `review action=svg` | SVG 画布内的文字与版面（`<g transform>` 内的文字计入 `unmeasured` 并提示） | 同上 |
+| `review action=svg` | SVG 画布内的文字与版面（`<g transform>` 内的文字计入 `unmeasured` 并提示） | 排版分 + findings（不含审美分） |
 | `changed` | 只审最近 N 分钟改过的文件，报告写明「最近的 k/n」 | 长会话里避免全量重扫 |
 | `profile` / `allow` / `ignore` | 严格度档位、按规则 id 放行或跳过 | 与项目既有技术债共存 |
 | `render` | 源码审查时按真实渲染量对比度（渐变/图片底才准） | 关闭时用估算口径 |

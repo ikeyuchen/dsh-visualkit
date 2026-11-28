@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Visual Design Toolkit",
-    "description": "A plugin that fills DSH's visual gap, taking visual work all the way to deliverable: search 8000+ icons with zh/en keywords and emit project-ready code, review source, screenshots or SVG (two 0-100 scores — readability and aesthetic — with a fix and expected score for every finding), normalize spacing and type mechanically, get skin x skeleton style and interaction tokens, and render locally with multi-size and ICO export. Core features are fully offline; only HTML-to-PNG needs a local browser."
+    "description": "A DSH plugin filling the visual gap: icon search and icon-language audit, readability and aesthetic review, mechanical spacing/type/leading/radius normalization, skin x skeleton style specs, and local SVG/HTML rendering. One set of primitives for UI, web, print and editorial layout. Fully offline except HTML-to-PNG, which uses a local browser."
   }
 }

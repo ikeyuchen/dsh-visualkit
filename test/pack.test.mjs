@@ -5,7 +5,7 @@
 // 所以这里真的 `npm pack` → 解开 → 用拆包后的副本跑一次工具调用。
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { after, test } from "node:test";
@@ -141,7 +141,19 @@ function extractTarball(tgz, dest) {
 }
 
 const PACK_DIR = join(REPO, ".test-out", "pack", String(process.pid));
-// 整个文件共用一个打包目录：两个 test 都依赖它，所以清理放在文件级 after 而不是 test.after
+const PACK_ROOT = join(REPO, ".test-out", "pack");
+// 整文件共用一个打包目录：两个 test 都依赖它，所以清理放在文件级 after 而不是 test.after
+mkdirSync(PACK_ROOT, { recursive: true });
+// 收掉往次运行留下的解包目录：Windows 上 `.node` 会被杀毒/索引器短暂占用，after 的删除常留下
+// 单个 4.5 MB 的绑定文件，日积月累就是几百 MB。只扫一小时前的，避免误删并发运行的目录。
+for (const name of readdirSync(PACK_ROOT)) {
+	const dir = join(PACK_ROOT, name);
+	try {
+		if (Date.now() - statSync(dir).mtimeMs > 3600_000) rmSync(dir, { recursive: true, force: true, maxRetries: 2 });
+	} catch {
+		/* 占用中就算了，下次再收 */
+	}
+}
 rmSync(PACK_DIR, { recursive: true, force: true });
 mkdirSync(PACK_DIR, { recursive: true });
 after(() => {

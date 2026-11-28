@@ -72,6 +72,25 @@ if (betaMatch === null) {
 	}
 }
 
+/* 2.6) 转正提醒：这一 train 连续多个 beta 却没发过正式版——`npm i` 装的是 latest（老版本） */
+if (betaMatch !== null && Number(betaMatch[1]) >= 3) {
+	const [trainMajor, trainMinor] = VERSION.split(".");
+	let trainTags = null;
+	try {
+		trainTags = execFileSync("git", ["tag", "--list", "v*"], { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+			.split(/\r?\n/)
+			.filter(Boolean);
+	} catch {
+		trainTags = null;
+	}
+	const stable = new RegExp("^v" + trainMajor + "\\." + trainMinor + "\\.\\d+$");
+	if (trainTags !== null && trainTags.length > 0 && trainTags.some((tag) => stable.test(tag)) === false) {
+		soft(
+			trainMajor + "." + trainMinor + ".0 只发过 -beta.N、从未转正：不指定 tag 安装拿到的是 latest（老版本）。契约定型后按 docs/RELEASING.md 转正，并 npm dist-tag add 挪 latest"
+		);
+	}
+}
+
 /* 3) 零运行时依赖（硬规矩：pnpm 会删 link 包主包，实测过） */
 if (Object.keys(pkg.dependencies ?? {}).length === 0) ok("无运行时依赖");
 else bad(`package.json 出现了 dependencies：${Object.keys(pkg.dependencies).join(", ")}——需要的能力应 vendored 到 vendor/`);

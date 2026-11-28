@@ -21,6 +21,8 @@
 
 ### Changed
 
+- `review` / `tidy` 的描述补上领域词（`UI review` / `CSS + text edits`），保持「做什么 + 返回什么」的写法，不加否定句。
+- `release:check` 新增**转正提醒**：同一 train 发过 ≥3 个 beta 却没发过正式版时提示一句（读本地 tag，不联网）。当前 `0.2.0` 就会触发——`latest` 仍是 `0.0.3`，不指定 tag 安装装到的是老版本。
 - **`icon` 的描述改成讲能力与场景**：库内取一枚 / 整批读 `.svg` 目录或项目图标集 / 按 `caps`、`join`、`strokeWidth` 与预设对齐描边风格 / 自绘时给 `path` / `check` 体检。原来只有一句「检索或出码」。依据：11-13 的会话里模型调了 1 次 `find` 就整批自绘，注释写的理由是「lucide 是圆角圆头 2px，与本产品全方角发丝线不是一套几何」——而这三个维度恰好是参数。
 - `path` / `set` 的描述补明用途（整批导入项目图标 / 先查项目词库）；同时压缩纯外观类参数（`container` / `stops` / `color` / `dash` / `shapes` 子项等）给 `lang` 腾预算：常驻 3069 → 3048（上限 3100，净降 21）。
 - **`icon emit` 省略 `target` 时按 `raw` 出码**：旧实现硬报 `action=emit requires target`，StateDeck 那次因此白丢一轮重试；显式给非法值仍由 schema 枚举拦住。
@@ -37,6 +39,7 @@
 
 ### Docs
 
+- `docs/RELEASING.md` 的版本策略重写：三位数字各管什么（train / beta 计数 / patch）· **patch 只在该 train 转正之后才有意义** · `latest` 的归属与「不转正就等于 `npm i` 装老版本」的后果 · 转正要 `npm dist-tag add` 挪 latest。同时删掉过时的「当前处于 0.0.x」。
 - `docs/icon-emit.md` 新增两节：「适配既有 UI 语言」（能改什么 / 改不动什么）与「语言体检 `action=check`」（finding 表、分档理由、报告形态）；README 的工具表与图标小节同步，并写明 `target` 默认 `raw`，同时修正常驻字符数与 `npm test` 耗时。
 
 ## [0.2.0-beta.8] — 2026-11-28

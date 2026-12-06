@@ -100,6 +100,8 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 `auto` 按路径判介质：目录 / 源码 → `source`，`.png|.jpg|.webp` → `image`，`.svg` → `svg`。分数越低越好：先修 `error`，`clean` 区间停止优化。判据与阈值见[AI 味](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ai-look.md)、[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。完整改造案例见[工作流](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/workflow.md)。
 
+原生应用没有 HTML 源码时，把运行截图交给 `review action="image" root="shot.png"`，改完再截一张复验：构图、留白、卡片栅格它量得出来；字号与对比度仍看源码（`action=source`）或 SVG（`action=svg`）。
+
 ## 五个工具
 
 | 工具 | action | 作用 |

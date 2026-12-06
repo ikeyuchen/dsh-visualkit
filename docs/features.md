@@ -38,6 +38,8 @@
 | `profile` / `allow` / `ignore` | 严格度档位、按规则 id 放行或跳过 | 与项目既有技术债共存 |
 | `render` | 源码审查时按真实渲染量对比度（渐变/图片底才准） | 关闭时用估算口径 |
 
+原生应用没有前端源码可审时，走 `action=image`：截图 → review → 改 → 再截图；这一层只量构图与像素事实，字号/对比度用 `action=source` / `action=svg`。
+
 判据清单、21 项指标与分数口径见 [AI 味与位图层判据](ai-look.md)、[排版规则](layout-rules.md)。
 
 ## 四、批量规整

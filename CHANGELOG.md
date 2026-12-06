@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `review action=image` 在 clean 截图上只回一行（构图/审美分数 + 一句边界），有 finding 才展开；一张正常的运行截图不再为「没有发现」付整段说明。
+- `icon emit` 批量出码（项目图标集 / `.svg` 目录）时附一行 `icon check` 提示，并带上同一个 `path`；项目里有 `.icon-language.json` 时按它复核。
+
+### Fixed
+
+- `review action=source` 对非 UI 单文件（Rust / Go 等）不再运行审美规则：此前会把 `format!("{from} → {to}")` 这类代码字符串当成界面文案，报出 `ai-copy`。现在只回 `S0` 与「审美未运行」，并提示改用截图 + `action=image`。
+- 本机专用样本目标（`flow-pilot` / `echo` / `colibri`）没配置时不再退回仓库根扫描：此前 `selfcheck` 会把插件自己当成 Flow-Pilot，报出整屏假回归（emoji / 紫渐变 / fake-stat 等）。现在按 `unconfigured` 跳过并提示未配置。
+
 ### Docs
 
 - 文档审计（逐项对照 `lib/index.js`、`package.json`、`tools/release-check.mjs` 与 `data/`）：常驻预算按实测更新（3064 → 3094，仍低于 3100）；`tidy` 的动作计数、`style` 预设归属、`selector` 与 `fullPage` 的关系、皮肤与骨架的中文名、参数入口缺的 `allow` 逐条对齐实现。

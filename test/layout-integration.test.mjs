@@ -210,6 +210,21 @@ test("intent：坏 JSON / 声明了不存在的规则都不会让体检失败", 
 
 /* ------------------------------ 覆盖度 ------------------------------ */
 
+test("接线：非 UI 源码不跑审美（Rust 代码里的箭头不算界面文案）", async (t) => {
+	// 实测：RepoDeck 把 src/features/overview/mod.rs 指给 review source，S0 之外还因
+	// format!("{from} → {to}") 报了 2 条 ai-copy。审美规则只该看界面源码。
+	const dir = writeTree(tempDir(t, "wire-non-ui"), {
+		"mod.rs": 'pub fn move_to(from: &str, to: &str) -> String { format!("{from} → {to}（{} 条）") }\n'
+	});
+	const { value, text } = await call("review", { action: "source", root: "mod.rs" }, { cwd: dir });
+	assert.equal(value.metrics.filesScanned, 0, "Rust 文件不算 UI 源码");
+	assert.ok(value.findings.some((f) => f.rule === "S0"), "应给 S0 说明没有样本");
+	assert.deepEqual(value.aesthetic.findings, [], "非 UI 源码不应跑审美规则");
+	assert.equal(value.aesthetic.filesScanned, 0);
+	assert.match(text, /审美：未运行/, "报告应说明审美没有运行");
+	assert.doesNotMatch(text, /ai-copy/, "不得出现代码字符串算出的审美问题");
+});
+
 test("覆盖度：区分「测了且过了」与「根本没测」", async (t) => {
 	const empty = writeTree(tempDir(t, "wire-empty"), { "readme.md": "# 没有前端代码\n" });
 	const e = await auditSource(empty);

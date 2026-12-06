@@ -361,6 +361,15 @@ test("image: 工具层 —— 字段齐全、render 文本带 review [image]、�
 	assertLossless(value, "review image 输出");
 });
 
+test("image: clean 截图只回一行（不再为「没有发现」付边界说明）", { skip }, async (t) => {
+	const { dir } = await renderCase(t, "good");
+	const res = await call("review", { action: "image", root: "good.png" }, { cwd: dir });
+	assert.equal(res.value.grade, "clean", `样本应 clean（实际 ${res.value.score}）`);
+	assert.equal(res.value.counts.error + res.value.counts.warn, 0, "样本应无 error/warn");
+	assert.equal(res.text.trim().split("\n").length, 1, `clean 应只回一行：${res.text}`);
+	assert.match(res.text, /构图 .*clean/);
+});
+
 test("image: 工具层 —— 坏/透明/空白样本走通，且结论与直调一致", { skip }, async (t) => {
 	const dir = tempDir(t, "layout-image-toolset");
 	const expectations = {

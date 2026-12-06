@@ -553,6 +553,7 @@ test("批量出码：path 传 .json 图标集，逐枚出码且不写盘", async
 	assert.deepEqual(value.items.map((one) => one.name), ["term", "power"]);
 	assert.match(text, /【term】/, "批量文本应按名字分节");
 	assert.equal((value.code.match(/viewBox="0 0 16 16"/g) ?? []).length, 2, "两枚都应是 16 网格");
+	assert.ok(value.notes.some((one) => one.includes("icon check")), `批量应提示 check 复核语言：${value.notes.join(" | ")}`);
 	await rejects(
 		() => call("icon", { action: "emit", path: set, grid: "16", linesOnly: true, target: "raw", outPath: join(dir, "out.svg") }),
 		/outPath/,

@@ -79,7 +79,7 @@
 | 能力 | 依赖 |
 |---|---|
 | SVG → PNG（含 ICO） | 完全自包含（vendored resvg，零外部进程） |
-| HTML → PNG | 本机 Chromium 系浏览器（Edge / Chrome / Chromium），自动探测 |
-| JPEG / WebP 图片输入（`review`） | 同上：先由浏览器转成同尺寸 PNG，再走内置解码器 |
+| HTML → PNG | 本机浏览器：自动探测顺序 Firefox → Chrome → Edge；`pageScale ≠ 1` 与 `selector` 需要 Chromium 系 |
+| JPEG / WebP 图片输入（`review`） | 同上（浏览器只用于转码，1x 即可，不要求 Chromium） |
 
 不写自研布局引擎：浏览器引擎才是唯一可信的参照。探测不到时明确报错并给出下一步（装浏览器 / 配 `browserPath` / 改用 `action=svg`），不静默回退。没有浏览器的机器上，其余工具一切正常。

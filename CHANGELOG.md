@@ -8,7 +8,7 @@ Rust 侧的判据修到能读懂 gpui-kit 的真实写法：间距不再把宽�
 
 ### Added
 
-- **`icon target=gpui` 命中名单时出 `IconName::Search`**：名字在 gpui-kit 自带的 1830 枚图标里（`data/gpui-kit-icons.json`，按 `gpui-kit-assets` 0.11.0 / lucide 1.43.0 生成）就出枚举，不用自己放 SVG、不用注册 AssetSource；不在名单里才退回 `svg().path("icons/<name>.svg")` 并说明要自备资源、别占用 `icons/` 前缀。
+- **`icon target=gpui` 命中名单时出 `IconName::Search`**：名字在 gpui-kit 自带的 1830 枚图标里（`data/gpui-kit-icons.json`，按 `gpui-kit-assets` 0.12.0 / lucide 1.43.0 生成，与 0.11.0 名单相同）就出枚举，不用自己放 SVG、不用注册 AssetSource；不在名单里才退回 `svg().path("icons/<name>.svg")` 并说明要自备资源、别占用 `icons/` 前缀。
 - 文案载体新增 `Label::new("…")` / `Text::new("…")`：RepoDeck 49 条、Flow-Pilot 154 条（其中 3 处 `✓`/`▾` 字形当图标）、Colibri 15 条此前完全读不到。
 - Rust 通道的 `spacing` 指标拆出 `steps` / `literals`，新增 `sizes` 指标（宽高与定位的 `px()` 计数）。
 

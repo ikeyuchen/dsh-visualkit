@@ -1,7 +1,7 @@
 {
   "name": "dsh-visualkit",
-  "version": "0.3.0",
-  "description": "视觉设计工具箱（Visual Design Toolkit）：图标检索与出码（含图标语言体检）、可读性与审美审查、间距/字号/行高/圆角批量归一、皮肤 × 骨架风格规格、SVG 与 HTML 本地出图。同一套原语可落成 UI、网页、平面、海报与文本版式；渲染本地完成，仅 HTML→PNG 调本机浏览器。",
+  "version": "0.4.0",
+  "description": "视觉工具箱（Visual Toolkit）：图标检索与出码（含图标语言体检）、可读性与审美审查（源码 / 截图 / SVG）、SVG 与 HTML 本地出图。只给可量的视觉能力，不给风格目录；渲染本地完成，仅 HTML→PNG 调本机浏览器。",
   "license": "MIT",
   "author": "ikeyuchen",
   "type": "module",
@@ -45,12 +45,11 @@
     "svg",
     "review",
     "resvg",
-    "design-tokens",
     "ai-look",
     "graphic-design",
     "poster",
     "typography",
-    "interaction"
+    "readability"
   ],
   "files": [
     "lib/",

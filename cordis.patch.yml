@@ -1,13 +1,11 @@
-# dsh-visualkit — 视觉设计工具箱（独立插件）
+# dsh-visualkit — 视觉工具箱（独立插件）
 #
-# 向 Web 组合插入一个宿主插件（tool-visualkit），注册 5 个模型可见网关工具：
+# 向 Web 组合插入一个宿主插件（tool-visualkit），注册 3 个模型可见网关工具：
 #   icon    action=find|emit|check                  图标检索 / 按项目约定出码 / 图标语言体检
 #   render  action=html|svg                         HTML→PNG 截图 / SVG→PNG（可出多尺寸与 .ico）
 #   review  action=auto|source|image|svg            源码可读性+审美 / 截图构图+AI 味 / SVG 文字几何
-#   tidy    action=scan|spacing|font|leading|radius|text  机械收敛（默认不写盘）/ 上下文安全改写
-#   style   format=css|json|tailwind|motion         风格 token + 结构配方 / 交互原语层
 #
-# 独立性：核心能力（SVG 渲染 / 全部审查 / 机械改写）完全自包含，
+# 独立性：核心能力（SVG 渲染 / 全部审查）完全自包含，
 # 零外部进程，resvg 以 vendored 形式置于 vendor/（不进 dependencies）。
 # 唯一可选外部依赖是本机 Chromium 系浏览器，仅用于 render action=html
 # （自己写 HTML 布局引擎去“验证”布局等于用可能错的尺子量东西）；

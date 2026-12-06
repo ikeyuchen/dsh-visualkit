@@ -42,7 +42,7 @@ const libFiles = (() => {
 
 /* ------------------------------ 1. 注册契约 ------------------------------ */
 
-test("注册：恰好 5 个工具，名称与顺序稳定", async () => {
+test("注册：恰好 3 个工具，名称与顺序稳定", async () => {
 	const { defs } = await toolRegistry();
 	assert.deepEqual([...defs.keys()], TOOL_NAMES, "工具名或注册顺序变了 = 模型契约破坏");
 	for (const name of TOOL_NAMES) {
@@ -76,26 +76,24 @@ test("参数契约：每个参数都有类型与说明，枚举非空，required
 		const required = def.parameters.required ?? [];
 		assert.ok(required.every((key) => props[key] !== undefined), `${name}: required 里有未声明的参数`);
 	}
-	// 关键必填项：action 是分派器，root/skin 是各自工具的唯一输入
+	// 关键必填项：action 是分派器，root 是 review 的唯一输入
 	assert.deepEqual(defs.get("icon").parameters.required, ["action"]);
 	assert.deepEqual(defs.get("render").parameters.required, ["action"]);
 	assert.deepEqual(defs.get("review").parameters.required, ["root"]);
-	assert.deepEqual(defs.get("tidy").parameters.required, ["action"], "text 分支可以只给 html，root 在运行期按 action 校验");
-	assert.deepEqual(defs.get("style").parameters.required, ["skin"]);
 });
 
-test("工具面固定 5 个：不做档位，任何配置都装全部", async () => {
-	// 档位让“省 token”变成“省的可用性”：实测 review/style 被关掉后没人主动打开。
-	// 现在固定 5 个，配置里也没有 toolsetProfile 这个键。
+test("工具面固定 3 个：不做档位，任何配置都装全部", async () => {
+	// 档位让“省 token”变成“省的可用性”：实测工具被关掉后没人主动打开。
+	// 现在固定 3 个，配置里也没有 toolsetProfile 这个键。
 	const reg = await toolRegistry();
 	assert.deepEqual([...reg.defs.keys()], TOOL_NAMES, "注册顺序与提示段一致");
-	assert.equal(reg.defs.size, 5);
+	assert.equal(reg.defs.size, 3);
 	assert.equal(reg.config.toolsetProfile, undefined, "档位键已移除");
 	const text = reg.section.text({ scope: {} });
 	for (const name of TOOL_NAMES) assert.ok(text.includes(name), `提示段应提到 ${name}`);
 });
 
-test("常驻预算：5 个工具合计 ≤ 3100 字符（每请求都算钱）", async () => {
+test("常驻预算：3 个工具合计 ≤ 3100 字符（每请求都算钱）", async () => {
 	// 档位删掉后只有一份常驻预算；阈值卡住“别又长回去”。
 	const budgetReg = await toolRegistry();
 	const budgetOf = ({ defs, section }) => {
@@ -335,13 +333,7 @@ test("全动作：execute→render 无爆错，输出无损且文本无 undefine
 		["icon", { action: "emit", name: "menu", target: "colibri" }],
 		["icon", { action: "emit", name: "menu", target: "raw", outPath: "out/menu.svg" }],
 		["review", { action: "source", root: "ui" }],
-		["review", { action: "svg", root: "icon.svg" }],
-		["style", { skin: "industrial-editorial" }],
-		["style", { skin: "brutalist", skeleton: "dashboard", format: "json" }],
-		["style", { skin: "swiss-minimal", skeleton: "landing", format: "tailwind" }],
-		["tidy", { action: "scan", root: "ui" }],
-		["tidy", { action: "spacing", root: "ui" }],
-		["tidy", { action: "text", root: "ui/index.html", probe: "ok" }]
+		["review", { action: "svg", root: "icon.svg" }]
 	];
 	if (CAN_RENDER) {
 		calls.push(["render", { action: "svg", svg: "icon.svg", out: "out/icon.png" }]);
@@ -374,13 +366,7 @@ test("错误路径：每个工具的缺参/未知枚举都是「人话」错误"
 		["render", { action: "svg", svg: "a.svg" }, /out/],
 		["render", { action: "svg", svg: "missing.svg", out: "x.png" }, /missing\.svg|ENOENT/i],
 		["render", { action: "html", html: "a.svg" }, /out/],
-		["render", { action: "bogus" }, /action/],
-		["style", { skin: "no-such-skin" }, /skin/],
-		["style", { skin: "swiss-minimal", skeleton: "no-such-skeleton" }, /skeleton/],
-		["style", { skin: "swiss-minimal", format: "scss" }, /format/],
-		["tidy", { action: "bogus", root: "." }, /action/],
-		["tidy", { action: "text", root: "<p>x</p>", find: "x", replace: "y", write: true }, /out|落盘/],
-		["tidy", { action: "spacing" }, /root/]
+		["render", { action: "bogus" }, /action/]
 	];
 	for (const [name, args, pattern] of cases) {
 		await rejects(() => call(name, args, { cwd: dir }), pattern, `${name} ${JSON.stringify(args)}`);
@@ -400,9 +386,7 @@ test("确定性：同输入两次结果完全一致（不靠时间/随机/遍历
 	});
 	const pairs = [
 		() => call("icon", { action: "find", query: "arrow" }),
-		() => call("style", { skin: "studio-grid", skeleton: "editor" }),
-		() => call("review", { action: "source", root: dir }),
-		() => call("tidy", { action: "scan", root: dir })
+		() => call("review", { action: "source", root: dir })
 	];
 	for (const run of pairs) {
 		const a = await run();
@@ -420,9 +404,6 @@ test("路径：相对路径一律按会话目录解析，不按进程 cwd", asyn
 	const icon = await call("icon", { action: "emit", name: "menu", target: "raw", outPath: "gen/menu.svg" }, { cwd: dir });
 	assert.equal(icon.value.writtenTo, join(dir, "gen", "menu.svg"), "icon outPath 应落到会话目录");
 	assert.equal(readFileSync(join(dir, "gen", "menu.svg"), "utf8"), icon.value.code);
-	const edit = await call("tidy", { action: "text", root: "ui/a.html", find: "ok", replace: "done", out: "gen/p.html" }, { cwd: dir });
-	assert.ok(existsSync(join(dir, "gen", "p.html")), "edit out 应落到会话目录");
-	assert.ok(edit.value.out.endsWith("p.html"));
 	const review = await call("review", { action: "source", root: "." }, { cwd: dir });
 	assert.ok(review.value.aesthetic.filesScanned >= 1, "root=. 应解析到会话目录");
 });
@@ -437,10 +418,6 @@ test("并发标记：只读 action 才声明安全（否则并行会话会踩文
 	assert.equal(safe("icon", { action: "emit", name: "menu", target: "raw" }), false, "emit 会写文件，不能声明并发安全");
 	assert.equal(safe("review", { action: "source", root: "." }), true);
 	assert.equal(safe("render", { action: "svg", svg: "<svg/>", out: "a.png" }), true, "渲染写不同路径，可并发");
-	assert.equal(safe("style", { skin: "swiss-minimal" }), true);
-	assert.equal(safe("tidy", { action: "scan", root: "." }), true);
-	assert.equal(safe("tidy", { action: "spacing", root: ".", write: true }), false, "写回会踩同一个文件");
-	assert.equal(safe("tidy", { action: "text", root: "a.html", out: "b.html" }), false, "text 带 out 会写文件");
 });
 
 /* --------------------------- 5. 样本契约 --------------------------- */

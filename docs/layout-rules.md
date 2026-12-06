@@ -59,7 +59,7 @@
 }
 ```
 
-套用顺序：写 token → `tidy action=font scale="10.75,12.25,13.5,17.5,20.25" write=true` → 重跑 `review action=source` 看分数变化。
+套用顺序：写 token → 把散落的 `font-size` 与 `text-[…px]` 就近改到 5 档 → 重跑 `review action=source` 看分数变化。
 
 `punct-*` 的分类参考 [typography-audit](https://github.com/mblode/agent-skills) 的 78 条规则；对比度（WCAG 2 + APCA）与基线网格来自 [typography-skills](https://github.com/thomasguillot/typography-skills)；标题顺序与触摸目标来自 [layout-lint-mcp](https://github.com/LOsioChico/layout-lint-mcp)；覆盖度必须声明来自 [breaklint](https://github.com/godarg/breaklint)。业界常见做法是用 Playwright 量计算样式，本工具零外部进程：源码项解析声明，产物项读 SVG 真实坐标，文字宽度靠 95 字 advance 表（与 HarfBuzz 差 0.02%）。
 
@@ -96,7 +96,7 @@
 
 | 规则 | 补丁形态 |
 |---|---|
-| `S1` 字号梯级 | `{css, scale, mapping, apply}`：5 档 `:root` token 块 + 一条 `tidy action=font` 命令 |
+| `S1` 字号梯级 | `{css, scale, mapping, apply}`：5 档 `:root` token 块 + 逐档就近归并清单 |
 | `S2` 最小字号（仅 error，有效 <11px） | `{file, line, from, to, apply}`：把那一行的 `font-size` 提到 `14px`，**仅当原值是 px**；warn 档（11–13 有效 px）与 `em/rem` 值都**不给**——前者在密排外壳里常常是有意的，后者换成 px 会锁死「相对谁缩放」的语义 |
 | `S3` 行高 | `{file, line, from, to, apply}`：把那一行的 `line-height` 改成 `1.6` |
 

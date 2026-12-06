@@ -157,7 +157,7 @@ const brokenRepo = corpus.targets.filter((one) => one.state === "repo-missing");
 if (brokenRepo.length > 0) bad(`仓库内样本缺失：${brokenRepo.map((one) => `${one.id}（${one.path}）`).join("、")}`);
 else ok(`样本契约：${corpus.targets.filter((one) => one.state === "repo-ok").length} 个仓库内样本齐备（本机覆盖不计）`);
 
-/* 6) 包清单：必需文件在、开发期文件不在 */const REQUIRED = ["lib/index.js", "lib/html-context.js", "lib/css-rewrite.js", "lib/image-normalize.js",
+/* 6) 包清单：必需文件在、开发期文件不在 */const REQUIRED = ["lib/index.js", "lib/image-normalize.js",
 	"lib/icon-grid.js", "lib/image-batch.js", "lib/review.js", "bin/dsh-visualkit.mjs",
 	"data/lucide-icons.json", "data/packs/tabler.icons.json", "vendor/resvg", "cordis.patch.yml", "icon.svg",
 	"locale/zh.json", "locale/en.json", "README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY.md"];

@@ -797,7 +797,7 @@ test("S1 修复模板：档位过多时给 5 档 :root 与一条 edit 命令，�
 	const nums = tokenLines.map((line) => Number(line.match(/([\d.]+)px/)[1]));
 	assert.deepEqual([...nums].sort((a, b) => a - b), nums, "模板档位必须升序");
 	assert.ok(nums[nums.length - 1] / nums[2] >= 1.6 - 1e-9, `最大档应 ≥1.6× 正文，实际 ${nums[nums.length - 1] / nums[2]}`);
-	assert.match(dense.patch.apply, /tidy action=font scale="[\d.,]+" write=true/, "套用步骤应给出可直接执行的 tidy 命令");
+	assert.match(dense.patch.apply, /就近改到阶梯值/, "套用步骤应说明怎么改，而不是指向已移除的工具");
 	// 最近档位不在模板里时，要显式列出归并关系，否则模型不知道 11.5px 该往哪走
 	assert.match(dense.patch.apply, /需就近归并：/, "散落字号应给出归并表");
 	// 渲染层：代码块 + 「修完这条 18→12」的量化预期

@@ -26,10 +26,8 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 - **不要给 `package.json` 加 `dependencies`**：官方 `install_bundle` 的 pnpm 会接管并可能删掉主包。需要第三方能力就 vendored 到 `vendor/` 并写进 `THIRD_PARTY.md`。
 - **不要对 `link:` 安装直接跑 `dsh plugin add/remove`**：pnpm 会替换 junction，实测顺着链接删掉仓库文件（`.git` 元数据被删，靠远端 clone 恢复）。切换安装方式先手工删 junction 或先在插件页卸载，再按包名重装。
 - **新增数据文件必须同时更新三处**：`package.json` 的 `files`、`test/pack.test.mjs` 的 `REQUIRED`、`THIRD_PARTY.md` 的来源表。漏掉任一项，发布出去的包会在用户机器上缺能力。
-- **改 `rules.js` 必须同步 `detect.js`**：规则表与检测器是同一份定义的两面，只改一边会让 `style` 的约束与 `review` 的验收标准打架。
-- **皮肤必须自带字号阶梯**（4 档、最大跳变 ≥1.6×）：`SKINS` 里不要复用别人的 `typeScale` 对象，自测会遍历全部皮肤断言，并检查字号签名至少有 5 种不同。
+- **改 `rules.js` 必须同步 `detect.js`**：规则表与检测器是同一份定义的两面，只改一边会让提示段的约束与 `review` 的验收标准打架。
 - **CC-BY / CC-BY-SA 素材**：新增此类素材时同步 `THIRD_PARTY.md` 的署名表，否则构成许可违约。
-- **`format=motion` 只加原语，不加预设动效包**：新原语必须能被变量驱动、只走 `[data-motion~="…"]` 属性钩子、保留 `prefers-reduced-motion` 兜底。三条由 `test/style.test.mjs` 的 motion 用例断言。
 - **测试版走 beta 通道**：版本号带 `-beta.N`（或 `-rc.N`）、npm tag 用 `beta`（CI 按版本号自动选），不覆盖 `latest`；晋级与作废见 `docs/RELEASING.md`。
 
 ## 仓库结构决策
@@ -81,16 +79,13 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 | 安装、快速上手、工具总表、常驻预算、配置键、边界 | `README.md` |
 | 能力全景（按任务看能做什么、边界、参数入口） | `docs/features.md` |
 | 图标出码（9 种预设、正交维度、文字与渐变、`shapes`、阴影与虚线） | `docs/icon-emit.md` |
-| 风格 token、机制层与 `format=motion` 定位 | `docs/style-reference.md` |
 | AI 味 21 项指标、位图层判据、分数口径 | `docs/ai-look.md` |
 | 排版规则、阈值、应用外壳分档、`profile`、渲染对比度 | `docs/layout-rules.md` |
 | 渲染与截图（SVG→PNG、多尺寸与 ICO、HTML→PNG、依赖） | `docs/rendering.md` |
-| `tidy` 的 CSS 动作用法与保留规则 | `README.md`；选型测量见 `docs/css-normalization.md` |
 | 目录与模块职责、四条不变量、vendored 理由 | `docs/ARCHITECTURE.md` |
 | 样本契约（manifest、两种来源、缺失口径、怎么加样本） | `docs/corpus.md` |
 | 定位、与宿主工具的分工、嵌入点、场景矩阵、原语、不做清单 | `docs/positioning.md` |
-| 五步链路案例 | `docs/workflow.md` |
-| 动效原语细节（变量表、JS 钩子） | `docs/interaction-layer.md` |
+| 从体检到复验的链路案例 | `docs/workflow.md` |
 | 版本策略、发布通道、发布与回滚、数据更新同步项 | `docs/RELEASING.md` |
 | 版本变更 | `CHANGELOG.md` |
 | 第三方版本、许可、署名 | `THIRD_PARTY.md` |
@@ -107,7 +102,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 
 **提交信息**：`<type>(<scope>): <subject>`。
 
-- type ∈ feat / fix / refactor / docs / chore / test / perf；scope 用对应模块名（如 `icon` / `review` / `tidy` / `style` / `render` / `layout` / `pack`），仓库级改动（文档、规范、配置、发布）省略 scope。
+- type ∈ feat / fix / refactor / docs / chore / test / perf；scope 用对应模块名（如 `icon` / `review` / `render` / `layout` / `pack`），仓库级改动（文档、规范、配置、发布）省略 scope。
 - subject 用中文写清做了什么，不写过程；一次提交只做一件事。
 - 提交身份固定 `ikeyuchen <ikeyuchen@users.noreply.github.com>`（已写入 `git config --local`，换机器要重设）。
 

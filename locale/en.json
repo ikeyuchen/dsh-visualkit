@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Visual Design Toolkit",
-    "description": "A DSH plugin filling the visual gap: icon search and icon-language audit, readability and aesthetic review, mechanical spacing/type/leading/radius normalization, skin x skeleton style specs, and local SVG/HTML rendering. One set of primitives for UI, web, print and editorial layout. Fully offline except HTML-to-PNG, which uses a local browser."
+    "description": "A DSH plugin filling the visual gap: icon search and icon-language audit, review of source, screenshots and SVG, and local SVG/HTML rendering. Measurable visual checks only, no style catalog. Offline except HTML-to-PNG, which uses a local browser."
   }
 }

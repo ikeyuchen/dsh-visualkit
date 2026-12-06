@@ -15,8 +15,6 @@ body:
         - icon (find / emit / check)
         - render (svg / html)
         - review (auto / source / image / svg)
-        - tidy (scan / spacing / font / leading / radius / text)
-        - style (css / json / tailwind / motion)
         - 插件加载 / plugin loading
         - 其他 / other
     validations:

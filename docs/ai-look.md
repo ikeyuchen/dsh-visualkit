@@ -21,7 +21,7 @@
 
 21 项指标分 `quality` / `style` / `content` 三层，三档 `profile`（`balanced` / `strict` / `structure`）用不同权重计分，分母不同，**分数不可跨 profile 比较**。
 
-只在 `ai-tinged`（有 AI 味）与 `ai-default`（模板感明显）提示返工；`clean` 区间输出「stop optimizing here」——继续压分只会把设计推向安全区（Goodhart）。规则与检测同源：`lib/rules.js` 一份定义同时供 `style` 的约束文案与 `review` 的检测器，避免约束改了检测没改。
+只在 `ai-tinged`（有 AI 味）与 `ai-default`（模板感明显）提示返工；`clean` 区间输出「stop optimizing here」——继续压分只会把设计推向安全区（Goodhart）。规则与检测同源：`lib/rules.js` 一份定义同时供约束文案与 `review` 的检测器，避免约束改了检测没改。
 
 ## 位图层：手里只有一张图时也能判
 

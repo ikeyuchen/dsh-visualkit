@@ -28,7 +28,7 @@
 - 一张失败不拖整批：其余照出，返回的 `failed` 列出坏的那几张；全部失败才抛错。
 - 返回值：单张与原字段一致（`path` / `bytes` / `pixelWidth` …，老调用方不受影响）；多张为 `{count, paths[], items[], failed?}`，`items` 每项带 `path` / `source` / `width` / `height` / `bytes` / `scale`。
 
-`fullPage` 分两趟：先 `--dump-dom` 量高，再用 `--window-size=W,内容高` 截第二趟。量高一次拿三个数：`scrollHeight`、内容高（`body` 子元素与文本节点包围盒的最大底边 + `body` 的下内边距）、视口高 `innerHeight`。无头窗口的视口高是 705px，页面写 `html,body{height:100%}` 时 `scrollHeight` 会被撑到与视口齐平——此时取内容高，所以短页面不会被截成 705 高、底部多一段白。内容确实超过视口时仍取 `scrollHeight`，长页面不受影响。页面若报 JS 错、拿不到高度，会明确报「需要先量内容高，但页面没有回报高度」而不是截出一张半张图。返回值带 `pixelWidth` / `pixelHeight`，直接从 PNG 的 IHDR 读实测像素；小于 1KB 的文件按字节数显示（`252 B`），不再四舍五入成 `0 KB`。
+`fullPage` 量高不再依赖 `--dump-dom`：Edge 154（Chromium 154）起该标志不再输出 DOM，整页截图会全部失败。现在量高那一趟在 `</body>` 前插一个 1px 品红哨兵，按 1600 → 3200 → … 的高度截图，在像素里找到哨兵行就得到内容高，再用 `--window-size=W,内容高` 截第二趟。短页面不会被截成视口高，长页面随翻倍继续量；到 12000px 仍未找到才按上限处理。返回值带 `pixelWidth` / `pixelHeight`，直接从 PNG 的 IHDR 读实测像素；小于 1KB 的文件按字节数显示（`252 B`），不再四舍五入成 `0 KB`。
 
 ### 元素级：`selector`
 
@@ -44,6 +44,8 @@
 实测：900px 视口下 320×180 的卡片（文档坐标 64,162），`pageScale=2` 输出 640×360，四角像素是该卡片的边框与底色，不是周围页面。`clip` 里的坐标是 CSS px，输出像素 = 盒子 × `pageScale`。
 
 盒子的取整方向是**起点向下、尺寸向上**：带小数的元素（如 `344×351.5`）用四舍五入会切掉最后一行边框。盒子贴到页面右下边缘时，裁剪区会夹回截图内，不报「超出范围」。
+
+`selector` 需要浏览器输出 DOM 才能数命中与取盒子。浏览器不再支持 `--dump-dom` 时（实测 Edge 154）会明确报错并建议改用 `fullPage`，不会裁一张位置错误的图。
 
 `selector` 与 `fullPage` 同给时以 `selector` 为准（盒子自己定义尺寸），返回值 `clipped: true`。
 

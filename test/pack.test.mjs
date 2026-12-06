@@ -25,7 +25,6 @@ const REQUIRED = [
 	"lib/taste.js",
 	"lib/rules.js",
 	"lib/detect.js",
-	"lib/style.js",
 	"lib/render.js",
 	"lib/render-html.js",
 	"lib/review.js",
@@ -233,21 +232,17 @@ test("拆包后的副本能独立工作（不靠工作区里的任何东西）",
 		get: () => undefined,
 		logger: { warn() {} }
 	};
-	// 工具面固定 5 个：拆包后一次装配就应拿到全部（不再有档位）
+	// 工具面固定 3 个：拆包后一次装配就应拿到全部（不再有档位）
 	mod.apply(ctx, mod.Config({}));
-	assert.deepEqual([...defs.keys()], ["icon", "render", "review", "tidy", "style"], "拆包后应装全 5 个工具");
-	for (const name of ["icon", "render", "review", "tidy", "style"]) {
+	assert.deepEqual([...defs.keys()], ["icon", "render", "review"], "拆包后应装全 3 个工具");
+	for (const name of ["icon", "render", "review"]) {
 		assert.ok(section.text({ scope: {} }).includes(name), `提示段应提到 ${name}`);
 	}
-	const allDefs = defs;
 
 	// 纯数据类工具直接跑
 	const found = await defs.get("icon").execute({ action: "find", query: "菜单" }, {});
 	assert.ok(found.results.length > 0, "拆包后的图标库搜不到东西");
 	assert.equal(found.results[0].name, "menu");
-	// style 属 all 档，用 allDefs 取（默认档位里没有它）
-	const style = await allDefs.get("style").execute({ skin: "industrial-editorial" }, {});
-	assert.ok(style.code.includes("--c-accent"));
 
 	// 渲染：用拆包后的 vendored resvg，证明 .node 绑定跟着包走
 	const png = join(root, "smoke.png");
@@ -276,3 +271,4 @@ body{background:#fff;color:#f2f2f2;font-size:8px}h1{font-size:9px;margin:0}p{mar
 	);
 	writeFileSync(join(root, "smoke.txt"), "ok");
 });
+

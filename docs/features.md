@@ -2,7 +2,7 @@
 
 按「你要做的事」组织的一份清单：每个能力写清它做什么、什么时候用、边界在哪、细节去哪看。阈值与判据不在这里重复——它们是各专题文档的单一出处。
 
-包名 `dsh-visualkit`，五个工具：`icon` · `render` · `review` · `tidy` · `style`。零运行时依赖；除 `render action=html` 调本机浏览器外，全部本地计算、不联网。
+包名 `dsh-visualkit`，三个工具：`icon` · `render` · `review`。零运行时依赖；除 `render action=html` 调本机浏览器外，全部本地计算、不联网。
 
 ## 一、图标
 
@@ -58,30 +58,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 
 判据清单、21 项指标与分数口径见 [AI 味与位图层判据](ai-look.md)、[排版规则](layout-rules.md)。
 
-## 四、批量规整
-
-`tidy` 六个动作，默认只报告不落盘（`write=true` 才写）：
-
-| 动作 | 做什么 |
-|---|---|
-| `scan` | 看清现状：间距/字号/行高/圆角的分布与越界项，Tailwind 任意值也计入 |
-| `spacing` / `font` / `leading` / `radius` | 按 4px 网格与字号阶梯收敛，幂等 |
-| `text` | 文本级改写：`find`+`replace`、批量 `pairs`、整类扫描（`emoji` / `straight-quote` / `cjk-punct`），`scope` 决定动不动属性、脚本、注释 |
-
-保留规则（哪些写法故意不收敛）见 [README 的 tidy 一节](../README.md)；选型测量见 [CSS 归一的取舍](css-normalization.md)。
-
-## 五、风格规格
-
-| 能力 | 内容 |
-|---|---|
-| 皮肤 | 8 种视觉语言（工业编辑、战术档案、复古档案、网格工作室、瑞士极简、粗野主义、静奢、几何趣味） |
-| 骨架 | 6 种信息结构（档案作业、叙事长页、仪表盘、着陆页、文档型、编辑器型） |
-| 输出格式 | `css` / `json`（token）/ `tailwind`（可执行）/ `motion`（交互原语层） |
-| 覆盖 | `tokens` 用 `k=v` 直接改单个值；皮肤自带 4 档字号阶梯、状态与 `prefers-reduced-motion` 兜底 |
-
-定位与 `format=motion` 的边界见 [风格参考](style-reference.md)、[动效原语](interaction-layer.md)。
-
-## 六、工程化配套（给维护者，不进模型上下文）
+## 四、工程化配套（给维护者，不进模型上下文）
 
 | 能力 | 命令 |
 |---|---|
@@ -92,7 +69,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 | 打包边界 | `npm run test:pack`：真 `npm pack` → 解包 → 用拆包副本跑一次 |
 | CLI | `bin/dsh-visualkit.mjs`：`review` 的退出码可直接当 CI 门禁 |
 
-## 七、参数入口
+## 五、参数入口
 
 工具名、参数、枚举与默认值只以 `lib/index.js` 的工具定义为事实源（核对方式见 `AGENTS.md` 的「事实源」表）。常用参数：
 
@@ -101,8 +78,6 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 | `icon` | `action`(find/emit/check) · `query` · `limit` · `name` · `path` · `set` · `grid`(16/24) · `linesOnly` · `target`(colibri/dsh-plugin/whale/raw，默认 raw) · `style`(9 种) · `paint` · `caps` · `join` · `container` · `radius` · `inset` · `gradient` · `gradientAngle` · `stops` · `duoOpacity` · `shadow` · `dash` · `fillRule` · `shapes` · `size` · `strokeWidth` · `color` · `color2` · `text` · `textSize` · `ts` · `lang` · `allow` · `outPath` |
 | `render` | `action`(html/svg) · `html` · `svg` · `out` · `width`(数字或数组) · `height` · `fullPage` · `selector` · `pageScale` · `sizes` · `ico` |
 | `review` | `action`(auto/source/image/svg) · `root` · `profile`(balanced/strict/structure) · `allow` · `ignore` · `changed` · `render` · `width` · `height` |
-| `tidy` | `action`(scan/spacing/font/leading/radius/text) · `root` · `write` · `grid` · `scale` · `probe` · `kind` · `find` · `replace` · `pairs` · `scope`(text/text+attr/all) · `out` |
-| `style` | `skin`(8 种) · `skeleton`(6 种) · `format`(css/json/tailwind/motion) · `tokens` |
 
 配置键（`Config`）：`findLimit` · `iconPacks` · `browserPath`。
 

@@ -180,7 +180,16 @@ test("html 渲染：selector 只截元素盒子（按真实像素验，不是只
 		.blue{background:#0000ff;margin-top:8px}
 	</style></head><body><div class="blk red"></div><div class="blk blue"></div></body></html>`;
 	const out = resolve(dir, "blue.png");
-	const r = renderHtml({ html: page, out, width: 640, selector: ".blue", scale: 2 });
+	let r;
+	try {
+		r = renderHtml({ html: page, out, width: 640, selector: ".blue", scale: 2 });
+	} catch (error) {
+		// Edge 154 起 `--dump-dom` 不再输出 DOM（见 render-html.js 的说明）：元素盒子
+		// 没有 DOM 就量不准，只能明确报错，不能裁一张位置错误的图。整页截图有哨兵兜底。
+		if (/不再支持 --dump-dom/.test(error.message) === false) throw error;
+		assert.match(error.message, /去掉 selector/, "应给出替代路径");
+		return;
+	}
 
 	// 元素盒子的 CSS 尺寸，不是整页
 	assert.equal(r.clipped, true, "元素模式必须自报 clipped");

@@ -2,17 +2,16 @@
 
 [![npm](https://img.shields.io/npm/v/dsh-visualkit)](https://www.npmjs.com/package/dsh-visualkit) [![platform](https://img.shields.io/badge/platform-Windows%20x64-lightgrey)](#安装) [![license](https://img.shields.io/npm/l/dsh-visualkit)](https://github.com/ikeyuchen/dsh-visualkit/blob/main/LICENSE)
 
-**视觉设计工具箱**：补在 DSH 自有工具链的视觉缺口上——取真图标、定风格规格、判可读性与审美、批量改、本地出图。它不替换你已有的工具与工作流，只在你原本会「凭感觉过」的那一步加一道可核对的检查。
+**视觉工具箱**：补在 DSH 自有工具链的视觉缺口上——取真图标、判可读性与审美、本地出图。它不替换你已有的工具与工作流，只在你原本会「凭感觉过」的那一步加一道可核对的检查。
 
-*Art toolkit that fills the visual gap in DSH's own toolchain — real icons, style specs, readability + aesthetic review, mechanical cleanup, local rendering. It complements your tools and workflow instead of replacing them.*
+*A visual toolkit that fills the gap in DSH's own toolchain — real icons, readability + aesthetic review, local rendering. It complements your tools and workflow instead of replacing them.*
 
 ## 它做什么
 
 - **看见**：`render` 把 SVG 或 HTML 出成 PNG（多尺寸、ICO、整页截图），AI 改完能自己看一眼
 - **判**：`review` 对源码、截图或 SVG 出 findings——每条带严重度、修法与「修完这条 X→Y」的分数预期；源码同时给可读性与审美两个 0–100 分
-- **改**：`tidy` 机械收敛间距 / 字号 / 行高 / 圆角，或做上下文安全的文本改写；默认干跑
+- **改**：`review` 的 finding 带**那一行**与可执行补丁（`from → to`、`:root` 模板），照着改即可
 - **取真资产**：`icon` 检索 8331 个图标并按项目约定出码，让模型不必编造 path
-- **定规格**：`style` 给 token、结构配方与交互原语
 
 全部本地离线，不依赖 Python、Krita、Playwright 或外部工作区。
 
@@ -22,7 +21,7 @@
 
 | 你原本就这么做 | 继续用原来的工具 | 本包补的那一格 |
 |---|---|---|
-| 读文件、找代码、改代码 | `read` / `glob` / `grep` / `write` / `edit` | 不接管。`tidy` 只在「同一批 CSS 数值要收敛到一套规范」时用，结构改写仍走宿主 `write` / `edit` |
+| 读文件、找代码、改代码 | `read` / `glob` / `grep` / `write` / `edit` | 不接管。`review` 只指出哪一行不对、改成什么，落笔仍走宿主 `write` / `edit` |
 | 跑构建、测试、dev server | `pwsh` | 不接管，不改你的命令 |
 | 看已经存在的截图 | `read_image` | 不接管。`render` 补的是「现在还没有图」这一步：HTML / SVG 直接落成 PNG |
 | 造图、做文档 | 图像生成、Office 工具 | 不造图。`icon` 只取现成资产，`render` 只出像素 |
@@ -63,7 +62,7 @@ dsh plugin --profile <profile> add ./dsh-visualkit
 
 ## 快速上手
 
-四步走完一条最小链路。参数名与取值都已按实现核对，可直接照抄。
+三步走完一条最小链路。参数名与取值都已按实现核对，可直接照抄。
 
 ### 1. 取一个图标
 
@@ -76,15 +75,7 @@ icon emit name="search" target="raw"    → 返回可直接粘贴的 SVG 标记
 
 **图标要长得像你的界面**：库给的是语义与路径，能拉齐的是描边粗细、端点/拐角、容器与栅格（`caps` / `join` / `strokeWidth` / `container` / `inset`）；「曲线换折线」「改比例」改不动，那种情况给 `path` 自绘、让工具负责出码与 `linesOnly` 校验。项目已有图标集就先指向它（`path` / `set` 收 `.json`、`.svg` 目录和项目自己的 `icons.tsx` 字典）。边界与四条经验见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)的「适配既有 UI 语言」。
 
-### 2. 定一套风格规格
-
-```text
-style skin="swiss-minimal" format="css"
-```
-
-得到 `:root` 下的 token、骨架步骤与禁用清单，粘进页面的 `<style>` 即生效。`format` 可选 `css` / `json` / `tailwind` / `motion`；token 覆盖与机制层见[风格参考](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/style-reference.md)。
-
-### 3. 出一张图
+### 2. 出一张图
 
 ```text
 render action="svg" svg="icon.svg" out="icon.png" width=256
@@ -92,7 +83,7 @@ render action="svg" svg="icon.svg" out="icon.png" width=256
 
 把上一步的 SVG 存成 `icon.svg`（也可直接传 `svg="<svg…>"` 内联标记）。`out` 必填，父目录不存在会自动创建；产出 PNG 透明底保留，`sizes=[256,128,64] ico=true` 可一次出多尺寸与 `.ico`。整页截图用 `render action="html" html="page.html" out="shot.png" fullPage=true`。细节见[渲染与截图](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/rendering.md)。
 
-### 4. 验收改完的结果
+### 3. 验收改完的结果
 
 ```text
 review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分，各带逐条 fix
@@ -104,30 +95,13 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 UI 写在 Rust 里（gpui-kit / NSH）时，`action=source` 仍可用：它认框架特征，只报源码事实（颜色字面量、半档字号、间距网格、字形当图标、套路文案），不打排版分；布局与对比度照旧看截图。
 
-## 五个工具
+## 三个工具
 
 | 工具 | action | 作用 |
 |---|---|---|
 | `icon` | `find` / `emit` / `check` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码（`target` 4 种、`style` 参数 9 种预设）；`check` 按声明语言体检整套图标（曲线 / 非 45° / 落点 / 贴边 / 居中），报 `文件:行` |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素** / **同页多视口**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
 | `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；gpui-kit / NSH 的 `.rs` 走源码事实通道（`RUST-*`，不打分）；`image`：截图构图 + AI 味两份分（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
-| `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | `spacing` / `font` / `leading` / `radius` 是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
-| `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
-
-`tidy` 的四个收敛动作分别保留什么：
-
-| action | 收敛什么 | 保留不动 |
-|---|---|---|
-| `spacing` | `margin/padding/gap` → 4px 网格 | 0.5/1/2px（描边与微调）、负值只调幅度不改方向、裸 `0` |
-| `font` | `font-size` → 给定阶梯 | 平局取大的那档（往小缩会让中文变糊）；组件里的 Tailwind 任意值字号一并收敛 |
-| `leading` | `line-height` → `1.5 / 1.6 / 1.8` | 标题级一律不动、`<1.2` / `>2.2` / `px` / `var` |
-| `radius` | `border-radius` → `2 / 4 / 8 / 12` | `50%`、`0`、`≥100px`（胶囊）、单角属性、多值简写 |
-
-默认 dry-run，`write=true` 才落盘；注释与字符串里的数字不动，`var()/calc()/%/em/rem/auto` 不碰。规则选型与实测数据见 [css-normalization](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/css-normalization.md)。
-
-`text` 的两条边界：定位模式的主计数只算**文本节点**里的处数，属性值 / 脚本 / 注释里的同类字符另起一行说明（改那里无效，还可能把 `class="…"` 改坏）；`pairs` 一条都没匹配上时直接报错并列出缺的原文，不返回「改 0 处」。
-
-`scan` 报越网格间距时直接给就近两侧目标（`10px×2→8/12`），组件里的 Tailwind 任意值字号（`text-[11.5px]`）单独报一行，`action=font` 会连同 CSS 的 `font-size` 一起收敛，`*.test.*` / `*.spec.*` 不动。`root` 指到只有组件的目录也能扫；`spacing` / `leading` / `radius` 只处理 CSS/HTML，报告里会写明；路径不存在时给中文提示，不是裸 `ENOENT`。
 
 `review action=source` 给三件能直接落地的东西：**那一行源码**、**可执行补丁**、**修完的分数预期**。`S2`（最小字号 error）与 `S3`（行高）只在那一行里能唯一命中时给 `from → to`，一行写两个同名声明或值走 `var()` 时不猜；`S1`（字号梯级）的模板与套用顺序见[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。
 
@@ -150,9 +124,9 @@ review action="image" root="shots/"   # 构图均分 + 离群 + 跨图栅格一�
 
 ## 工具面固定，不占额外上下文
 
-5 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`、`tidy`、`style`，顺序固定。
+3 个工具**总是全部装载**，没有档位开关：任何配置下都注册 `icon`、`render`、`review`，顺序固定。
 
-常驻开销合计 **3094 字符 ≈ 774 token**（5 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
+常驻开销合计 **2389 字符 ≈ 597 token**（3 个工具描述 + 全部参数说明 + 提示段），上限 3100，由 `npm run release:check` 卡，超了就不能发版。
 
 ## 配置
 
@@ -234,11 +208,9 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 
 | 文档 | 内容 |
 |---|---|
-| [能力全景](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/features.md) | 按任务看：五个工具能做什么、边界、参数入口 |
+| [能力全景](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/features.md) | 按任务看：三个工具能做什么、边界、参数入口 |
 | [工作流](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/workflow.md) | 看见 → 判 → 改 → 再看见的完整案例 |
 | [图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md) | 9 种预设、正交维度、文字与渐变、`shapes`、阴影与虚线 |
-| [风格参考](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/style-reference.md) | `style` 的 token 键、机制层与输出变量 |
-| [交互层](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/interaction-layer.md) | `format=motion` 的 8 个原语、变量表、JS 钩子与无障碍兜底 |
 | [AI 味](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ai-look.md) | 21 项指标、位图层判据、分数口径 |
 | [排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md) | 三套模式的规则集、应用外壳分档、阈值与豁免 |
 | [渲染与截图](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/rendering.md) | SVG→PNG、多尺寸与 ICO、HTML→PNG |

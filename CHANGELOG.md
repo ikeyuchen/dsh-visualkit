@@ -2,7 +2,9 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.4.0] - 2026-12-06
+
+工具面从 5 个收敛到 3 个：删掉从未在真实项目里被调用过的 `tidy` 与 `style`（含 8 皮肤 × 6 骨架模板、motion 层）；剩下的 `icon` / `render` / `review` 都有真实使用。同时修掉 Edge 154 下 HTML 整页截图失效的问题。
 
 ### Added
 
@@ -12,20 +14,31 @@
 
 - `review action=image` 在 clean 截图上只回一行（构图/审美分数 + 一句边界），有 finding 才展开；一张正常的运行截图不再为「没有发现」付整段说明。
 - `icon emit` 批量出码（项目图标集 / `.svg` 目录）时附一行 `icon check` 提示，并带上同一个 `path`；项目里有 `.icon-language.json` 时按它复核。
+- 工具面 5 → 3（`icon` / `render` / `review`），常驻预算 3094 → 2.4k 左右；提示段不再列已删除的工具。
+- `review` 的 S1 字号补丁不再让用户去跑 `tidy action=font`，改成「把散落 px 就近改到阶梯值」。
+
+### Removed
+
+- **`tidy`**（`scan` / `spacing` / `font` / `leading` / `radius` / `text`）：删除 `lib/css-rewrite.js` 与 `lib/html-context.js`。依据是会话日志：1143 个会话里插件自用之外 0 次调用；`review` 的 finding 已经带行级补丁，模型直接改文件，不需要多一轮「扫描→选动作→落盘」。
+- **`style`**（8 皮肤 × 6 骨架、`format=css|json|tailwind|motion`）：删除 `lib/style.js`。同样 0 次真实调用（213 个会话可见却没人用），它只服务「从零开始挑一套视觉语言」这个很小的场景；架构上 UI 已转向 Rust，CSS token 输出落不了地。
+- 随之删除三篇文档（`docs/style-reference.md`、`docs/interaction-layer.md`、`docs/css-normalization.md`）与 66 条相关测试。
 
 ### Fixed
 
 - `review action=source` 对非 UI 单文件（Rust / Go 等）不再运行审美规则：此前会把 `format!("{from} → {to}")` 这类代码字符串当成界面文案，报出 `ai-copy`。现在只回 `S0`。
 - `review action=source` 扫不到任何 UI 源码时不再回「2/100 clean」：那会被读成「看过了，没问题」。现在明确写「未审查（0 个文件）」并给出下一步（指向前端源码，或发运行截图走 `action=image`）。
 - 本机专用样本目标（`flow-pilot` / `echo` / `colibri`）没配置时不再退回仓库根扫描：此前 `selfcheck` 会把插件自己当成 Flow-Pilot，报出整屏假回归（emoji / 紫渐变 / fake-stat 等）。现在按 `unconfigured` 跳过并提示未配置。
+- **HTML 整页截图在 Edge 154 上恢复**：该版本起 `--dump-dom` 不再输出任何 DOM，`fullPage` 因此全部失败。现在改用「在 `</body>` 前放 1px 品红哨兵，截图后按像素找它」来量内容高，与本机浏览器的命令行输出行为解耦；元素模式（`selector`）仍需要 DOM，浏览器不支持时明确报错并给替代路径，不裁一张位置错误的图。
+- HTML 渲染收尾不再因临时目录被浏览器短暂占用（Windows 上 `rmSync` 报 EPERM）而把已成功的渲染判成失败。
+- 连续启动两个 headless 实例偶发「退出码 0 但没有图」（实测 width 数组连拍必现第二张）：换一个 profile 自动重试一次。
 
 ### Docs
 
-- 文档审计（逐项对照 `lib/index.js`、`package.json`、`tools/release-check.mjs` 与 `data/`）：常驻预算按实测更新（3064 → 3094，仍低于 3100）；`tidy` 的动作计数、`style` 预设归属、`selector` 与 `fullPage` 的关系、皮肤与骨架的中文名、参数入口缺的 `allow` 逐条对齐实现。
+- 工具面收缩后重写 README、能力全景、定位、工作流与架构文档：删掉 `tidy` / `style` 的章节与示例，常驻预算按实测更新。
 - 描述文案审计：`package.json` 与中英 locale 的插件介绍改成正向表述并写清边界（渲染本地完成，仅 HTML→PNG 调本机浏览器），不再出现「零外部进程」与「需要浏览器」自相矛盾；`icon` 描述补上 `check`，`review` 描述写明只有 source/shot 给两份分；`allow`、`pairs`、`size`、`linesOnly` 等参数说明改到能照着用。
 - 删掉已废方案与过程叙事（`composite` / `asset` / `diff`、旧工具名、旧阈值口径）；README 的元素截图、多视口与批量审查细节改由 `docs/rendering.md` 与 `docs/layout-rules.md` 承接，同一件事只留一个出处。
 - `docs/RELEASING.md` 纠正发布通道说法：`npm publish` 仍可直接发布，`npm stage publish` → `npm stage approve` 才需要浏览器 2FA；通道状态改为用 dist-tags 现查，不写死在文档里。
-- CHANGELOG 日期分隔符改为 Keep a Changelog 的 ` - `，清掉多余空行；议题模板里的旧工具名 `edit` 改为 `tidy`，包体积按实测（tarball 约 3 MB / 解包约 8 MB）。
+- CHANGELOG 日期分隔符改为 Keep a Changelog 的 ` - `，清掉多余空行；包体积按实测（tarball 约 3 MB / 解包约 8 MB）。
 
 ## [0.3.0] - 2026-11-28
 

@@ -2,6 +2,16 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.6.0] - 2026-12-07
+
+`render action=html` 的 `selector` 现在 Firefox 也能做：不再为了元素级截图退回 Chromium。
+
+### Changed
+
+- **元素盒子改由像素标记测量**（Firefox）：量盒子那一趟把页面内容设为 `visibility:hidden`，给命中的元素描一圈 2px 品红边框，顶部用红点记录命中数；截图后按品红包围盒得到盒子，1:1 裁剪。命中 0 与 0 尺寸都有和 Chromium 一致的报错。
+- 引擎只剩一处必须 Chromium：`pageScale ≠ 1`（Firefox 无头截图固定 1x）。`selector` 不再是切换理由。
+- 文本回报会说明盒子是「按像素标记量」还是「按 DOM 量」。
+
 ## [0.5.2] - 2026-12-07
 
 ### Fixed

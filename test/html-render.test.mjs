@@ -259,32 +259,51 @@ test("html 多视口：width 数组一次出多档，文件名带档位、每档
 		/svg 的多尺寸用 sizes/
 	);
 });
-test("html 引擎：默认优先 Gecko；pageScale / selector 自动切 Chromium", { skip }, async (t) => {
+test("html 引擎：默认 Gecko；pageScale 自动切 Chromium；selector 两个引擎都能做", { skip }, async (t) => {
 	const dir = tempDir(t, "html-engine");
 	const page = resolve(dir, "page.html");
-	writeTree(dir, { "page.html": "<!doctype html><html><body><p>engine</p></body></html>" });
+	writeTree(dir, { "page.html": "<!doctype html><html><body><div class=\"card\" style=\"width:120px;height:60px\">engine</div></body></html>" });
 
-	const picked = findBrowser(undefined, { needDom: false, scale: 1 });
+	const picked = findBrowser(undefined, { scale: 1 });
 	const r = renderHtml({ html: page, out: resolve(dir, "plain.png"), width: 400, height: 300 });
 	assert.equal(r.engine, picked.engine, "默认应选探测到的第一个引擎（Firefox 在前）");
 	assert.ok(["gecko", "chromium"].includes(r.engine));
 	if (r.engine === "gecko") assert.match(r.engineVersion, /^\d+\./, "Firefox 应回填版本");
 
+	// selector：两个引擎都支持（Chromium 走 DOM，Firefox 走像素标记）
+	const clipped = renderHtml({ html: page, out: resolve(dir, "card.png"), width: 400, height: 300, selector: ".card" });
+	assert.equal(clipped.clipped, true);
+	assert.equal(clipped.width, 120, `元素宽应为 120，实际 ${clipped.width}（${clipped.engine}）`);
+	assert.equal(clipped.height, 60);
+
 	// pageScale≠1：Firefox 截图固定 1x，必须换 Chromium
-	const chromium = findBrowser(undefined, { needDom: true, scale: 1 });
+	const chromium = findBrowser(undefined, { scale: 2 });
 	if (chromium !== null) {
 		const scaled = renderHtml({ html: page, out: resolve(dir, "scaled.png"), width: 200, height: 100, scale: 2 });
 		assert.equal(scaled.engine, "chromium", "pageScale=2 应选 Chromium");
 		assert.equal(scaled.pixelWidth, 400, "2x 像素宽");
 	}
 
-	// 显式指定 Firefox 又要 selector：明确报错，不回退出一张错位图
-	const firefox = findBrowser(undefined, { needDom: false, scale: 1 });
+	// 显式指定 Firefox 又要 pageScale：明确报错，不悄悄忽略倍数
+	const firefox = findBrowser(undefined, { scale: 1 });
 	if (firefox?.engine === "gecko") {
 		assert.throws(
-			() => renderHtml({ html: page, out: resolve(dir, "sel.png"), width: 400, height: 300, selector: "p", browserPath: firefox.path }),
-			/selector[\s\S]*Chromium/,
-			"显式 Firefox + selector 应报清楚原因"
+			() => renderHtml({ html: page, out: resolve(dir, "ff2x.png"), width: 400, height: 300, scale: 2, browserPath: firefox.path }),
+			/pageScale=[\d.]+ 需要 Chromium/,
+			"显式 Firefox + pageScale 应报清楚原因"
 		);
 	}
+});
+
+test("html 引擎：selector 不再把 Firefox 换成 Chromium", { skip }, async (t) => {
+	const dir = tempDir(t, "html-ff-selector");
+	writeTree(dir, { "page.html": '<!doctype html><html><body><div class="card" style="width:120px;height:60px;background:#123">x</div></body></html>' });
+	const ff = findBrowser(undefined, { scale: 1 });
+	if (ff === null || ff.engine !== "gecko") return; // 没有 Firefox 就跳过这条 Firefox 专属断言
+	const { value, text } = await call("render", { action: "html", html: join(dir, "page.html"), out: join(dir, "card.png"), width: 400, height: 300, selector: ".card" });
+	assert.equal(value.engine, "gecko", "selector 也应留在 Firefox");
+	assert.equal(value.clip.matched, 1);
+	assert.equal(value.width, 120);
+	assert.equal(value.height, 60);
+	assert.match(text, /按像素标记量/, "报告应说明盒子是怎么量的");
 });

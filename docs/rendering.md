@@ -30,6 +30,19 @@
 
 `fullPage` 量高不再依赖 `--dump-dom`：Edge 154（Chromium 154）起该标志不再输出 DOM，整页截图会全部失败。现在量高那一趟在 `</body>` 前插一个 1px 品红哨兵，按 1600 → 3200 → … 的高度截图，在像素里找到哨兵行就得到内容高，再用 `--window-size=W,内容高` 截第二趟。短页面不会被截成视口高，长页面随翻倍继续量；到 12000px 仍未找到才按上限处理。返回值带 `pixelWidth` / `pixelHeight`，直接从 PNG 的 IHDR 读实测像素；小于 1KB 的文件按字节数显示（`252 B`），不再四舍五入成 `0 KB`。
 
+### 两个引擎：Firefox 优先，Chromium 兜底
+
+`render action=html` 支持 Gecko 与 Blink 两家，探测顺序 **Firefox → Chrome → Edge**（macOS / Linux 同理）。`browserPath` 手填时按文件名判断引擎。两家的命令行参数完全不同，封装在 `lib/render-html.js` 的 `screenshotArgs` 里。
+
+| 能力 | Firefox（Gecko） | Chromium（Chrome / Edge） |
+|---|---|---|
+| 视口截图 | 支持 | 支持 |
+| 整页截图 | 支持（哨兵量高） | 支持（哨兵量高） |
+| `pageScale` | **不支持**：无头截图固定 1x，传了会切 Chromium | 支持 |
+| `selector` | **不支持**：不输出 DOM，取不到盒子；传了会切 Chromium | 支持（需 `--dump-dom`） |
+
+因此默认走 Firefox；只有 `selector` 或 `pageScale ≠ 1` 时才自动换到 Chromium。两者渲染字体与布局细节可能差 1px，返回值里的 `engine` / `engineVersion` 说明这张图是谁出的，跨引擎比较分数时要注意口径。
+
 ### 元素级：`selector`
 
 `html=page.html out=card.png selector=".card"` 只截该 CSS 选择器命中的**第一个**元素，按它的盒子出图；同页多个命中时返回值里带 `clip.matched`，不静默挑一个。

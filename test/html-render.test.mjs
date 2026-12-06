@@ -17,7 +17,7 @@ import { call, pngOf, px, rejects, tempDir, writeTree } from "./helpers.mjs";
 import { findBrowser, missingBrowserError, renderHtml } from "../lib/render-html.js";
 
 const browser = findBrowser();
-const skip = browser === null ? "本机没装 Chromium 系浏览器（可选能力）" : false;
+const skip = browser === null ? "本机没装 Firefox / Chromium 系浏览器（可选能力）" : false;
 
 const PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   body{margin:0;font:400 14px/1.5 "Microsoft YaHei",sans-serif;background:#F6F7F9}
@@ -258,4 +258,33 @@ test("html 多视口：width 数组一次出多档，文件名带档位、每档
 		() => call("render", { action: "svg", svg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24"/></svg>', out: join(dir, "i.png"), width: [16, 32] }),
 		/svg 的多尺寸用 sizes/
 	);
+});
+test("html 引擎：默认优先 Gecko；pageScale / selector 自动切 Chromium", { skip }, async (t) => {
+	const dir = tempDir(t, "html-engine");
+	const page = resolve(dir, "page.html");
+	writeTree(dir, { "page.html": "<!doctype html><html><body><p>engine</p></body></html>" });
+
+	const picked = findBrowser(undefined, { needDom: false, scale: 1 });
+	const r = renderHtml({ html: page, out: resolve(dir, "plain.png"), width: 400, height: 300 });
+	assert.equal(r.engine, picked.engine, "默认应选探测到的第一个引擎（Firefox 在前）");
+	assert.ok(["gecko", "chromium"].includes(r.engine));
+	if (r.engine === "gecko") assert.match(r.engineVersion, /^\d+\./, "Firefox 应回填版本");
+
+	// pageScale≠1：Firefox 截图固定 1x，必须换 Chromium
+	const chromium = findBrowser(undefined, { needDom: true, scale: 1 });
+	if (chromium !== null) {
+		const scaled = renderHtml({ html: page, out: resolve(dir, "scaled.png"), width: 200, height: 100, scale: 2 });
+		assert.equal(scaled.engine, "chromium", "pageScale=2 应选 Chromium");
+		assert.equal(scaled.pixelWidth, 400, "2x 像素宽");
+	}
+
+	// 显式指定 Firefox 又要 selector：明确报错，不回退出一张错位图
+	const firefox = findBrowser(undefined, { needDom: false, scale: 1 });
+	if (firefox?.engine === "gecko") {
+		assert.throws(
+			() => renderHtml({ html: page, out: resolve(dir, "sel.png"), width: 400, height: 300, selector: "p", browserPath: firefox.path }),
+			/selector[\s\S]*Chromium/,
+			"显式 Firefox + selector 应报清楚原因"
+		);
+	}
 });

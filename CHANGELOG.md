@@ -2,6 +2,24 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.1] - 2026-12-06
+
+`render action=html` 支持双引擎：默认优先 **Firefox（Gecko）**，Chromium 系（Chrome / Edge）作为后备；`selector` 与 `pageScale ≠ 1` 自动切到 Chromium，因为 Firefox 无头模式不输出 DOM、截图也固定 1x。返回值新增 `engine` / `engineVersion`，文本回报“渲染引擎：Firefox 161.0.1”。
+
+### Added
+
+- `render action=html` 增加 Gecko 适配：`--headless --profile <临时目录> --screenshot=` 的调用方式与 Chromium 分开封装；整页高度统一走哨兵像素（不再依赖 `--dump-dom`）。
+- 引擎探测顺序：Firefox → Chrome → Edge（Windows），macOS / Linux 同样先 Gecko 后 Chromium；`browserPath` 手填路径时按文件名推断引擎。
+- 每次渲染前清理超过 6 小时的 `dsh-chrome-*` / `dsh-ff-*` / `dsh-measure-*` 临时目录（Windows 上句柄占用会让收尾失败，实测会攒到几百 MB）。
+
+### Changed
+
+- `render` 的文本回报从“浏览器路径”改成“引擎 + 版本”；同一页面在 Gecko/Blink 下的度量可能差 1px，图是谁出的一眼可查。
+
+### Fixed
+
+- 显式 `browserPath` 指向 Firefox 又要求 `selector` / `pageScale` 时，明确说明需要 Chromium，不再回退出一张错位图。
+
 ## [0.4.0] - 2026-12-06
 
 工具面从 5 个收敛到 3 个：删掉从未在真实项目里被调用过的 `tidy` 与 `style`（含 8 皮肤 × 6 骨架模板、motion 层）；剩下的 `icon` / `render` / `review` 都有真实使用。同时修掉 Edge 154 下 HTML 整页截图失效的问题。

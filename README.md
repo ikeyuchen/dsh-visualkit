@@ -56,7 +56,7 @@ dsh plugin --profile <profile> add ./dsh-visualkit
 
 运行环境：Windows x64；Node 版本见 `.nvmrc`，其余要求见 `package.json` 的 `engines` / `os` / `cpu`。改本地代码后重启 DSH（或重载 profile）即可，不必重装。
 
-可选依赖：`render action=html` 与 JPEG / WebP 图片输入需要本机 Chromium 系浏览器（自动探测）；其余能力完全自包含。
+可选依赖：`render action=html` 与 JPEG / WebP 图片输入需要本机浏览器（自动探测，优先 Firefox，其次 Chrome / Edge）；其余能力完全自包含。
 
 **验证安装**：重启后在对话里说「用 icon 找一个搜索图标」，看到工具调用并返回图标名即成功。
 
@@ -202,7 +202,7 @@ CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip
 | 最新版本 | 见顶部 npm 徽章，或 `npm view dsh-visualkit version` |
 | 许可 | MIT |
 | 运行时依赖 | 无（resvg 已 vendored） |
-| 可选依赖 | 本机 Chromium 系浏览器：`render action=html`，以及 JPEG / WebP 图片输入（需转码） |
+| 可选依赖 | 本机 Firefox 或 Chromium 系浏览器：`render action=html`（优先 Firefox），以及 JPEG / WebP 图片输入（需转码） |
 
 ## 进阶文档
 

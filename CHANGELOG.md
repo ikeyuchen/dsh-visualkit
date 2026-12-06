@@ -2,6 +2,12 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.1] - 2026-12-07
+
+### Fixed
+
+- 主题字号收集漏掉 `badge` / `metric` 这类角色名：RepoDeck 的 11 / 28 档没进 `theme.fontSizes`，会让走主题的字号被误判成「不在档」。现在认 `BADGE` / `METRIC` / `NUMBER` / `KPI`，RepoDeck 收到 11/12/13/14/16/28/34。
+
 ## [0.5.0] - 2026-12-07
 
 面向 Rust UI 的三件事：审查会读项目自己的主题档位，图标能直接出 gpui / nsh 片段，报告会指向应用自带的截图入口。

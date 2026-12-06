@@ -31,7 +31,7 @@
 
 | 能力 | 看什么 | 输出 |
 |---|---|---|
-| `review action=source` | 源码里的排版与「AI 味」：字号档位、行高、行宽、间距网格、对比度、圆角/阴影/渐变/emoji/文案句式等 | 可读性分 + 审美分两份，findings 带 `文件:行`、代码片段与行级补丁，可直接落地 |
+| `review action=source` | 源码里的排版与「AI 味」：字号档位、行高、行宽、间距网格、对比度、圆角/阴影/渐变/emoji/文案句式等；Rust 界面源码（gpui-kit / NSH）另有一条「源码事实」通道（见下） | 可读性分 + 审美分两份，findings 带 `文件:行`、代码片段与行级补丁，可直接落地 |
 | `review action=image` | 位图界面：贴边、留白、墨迹覆盖率、对齐等版面判据 | 同样两份分 + findings |
 | `review action=svg` | SVG 画布内的文字与版面（`<g transform>` 内的文字计入 `unmeasured` 并提示） | 排版分 + findings（不含审美分） |
 | `changed` | 只审最近 N 分钟改过的文件，报告写明「最近的 k/n」 | 长会话里避免全量重扫 |
@@ -39,6 +39,22 @@
 | `render` | 源码审查时按真实渲染量对比度（渐变/图片底才准） | 关闭时用估算口径 |
 
 原生应用没有前端源码可审时，走 `action=image`：截图 → review → 改 → 再截图；这一层只量构图与像素事实，字号/对比度用 `action=source` / `action=svg`。
+
+### Rust UI 源码（gpui-kit / NSH）
+
+UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 这些导入特征，走「源码事实」通道：只报能从源码里可靠读出的东西，不打排版分。
+
+| 规则 | 判据 | 严重度 |
+|---|---|---|
+| `RUST-COLOR` | `rgb(0x…)` / `hsla(…)` 一类颜色字面量出现在主题文件之外（主题文件里是定义，不报） | warn |
+| `RUST-FONT-HALF` | 字号出现半档值（11.5 / 13.5），说明在按像素手调而不是走档位 | warn |
+| `RUST-FONT-SCALE` | 字号档位不在常用档（12/14/16/18/20 一类） | info |
+| `RUST-SPACE-OFF` | 间距 / 尺寸 `px()` 有 ≥25% 落在 4 点档位之外 | info |
+| `RUST-GLYPH` | 用文字字符（`✓` / `▾` / emoji）当图标 | warn |
+| `RUST-ICON-FONT` | 图标字体码位（`\u{e921}` 这类），跨平台可能变方块 | info |
+| `RUST-COPY` | 界面字符串命中 AI 套路文案（箭头 CTA、鸡血形容词、对仗句式） | info / warn |
+
+边界：认不出框架的 `.rs` 不进这条通道，报告会明确写「未审查」而不是给一个 clean 分；注释与 `#[cfg(test)]` 里的内容不参与判定；`changed` 按 mtime 只审刚改过的 `.rs`；布局结果、实际对比度、断点与图标外观仍然只能看运行截图（`action=image`）。判据出处是两家的设计指南：[gpui-kit](https://gpui-kit.com/zh-CN/docs/design-guides.md)、[NSH](https://nsh.dev/zh-CN/docs/design-guides.md)。
 
 判据清单、21 项指标与分数口径见 [AI 味与位图层判据](ai-look.md)、[排版规则](layout-rules.md)。
 

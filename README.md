@@ -102,13 +102,15 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 原生应用没有 HTML 源码时，把运行截图交给 `review action="image" root="shot.png"`，改完再截一张复验：构图、留白、卡片栅格它量得出来；字号与对比度仍看源码（`action=source`）或 SVG（`action=svg`）。
 
+UI 写在 Rust 里（gpui-kit / NSH）时，`action=source` 仍可用：它认框架特征，只报源码事实（颜色字面量、半档字号、间距网格、字形当图标、套路文案），不打排版分；布局与对比度照旧看截图。
+
 ## 五个工具
 
 | 工具 | action | 作用 |
 |---|---|---|
 | `icon` | `find` / `emit` / `check` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码（`target` 4 种、`style` 参数 9 种预设）；`check` 按声明语言体检整套图标（曲线 / 非 45° / 落点 / 贴边 / 居中），报 `文件:行` |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素** / **同页多视口**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
-| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；`image`：截图构图 + AI 味两份分（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
+| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；gpui-kit / NSH 的 `.rs` 走源码事实通道（`RUST-*`，不打分）；`image`：截图构图 + AI 味两份分（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 | `tidy` | `scan` / `spacing` / `font` / `leading` / `radius` / `text` | `spacing` / `font` / `leading` / `radius` 是机械收敛（间距网格、字号阶梯、行高、圆角），`text` 是上下文感知的文本改写；默认只出清单不写盘 |
 | `style` | `format=css` / `json` / `tailwind` / `motion` | 8 皮肤 × 6 骨架 = 48 组合：token + 结构配方 + 分层禁用清单；`motion` 出交互原语层 |
 

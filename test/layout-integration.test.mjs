@@ -350,3 +350,25 @@ test("覆盖度：svg 模式也报 rulesRun / measured，空图不伪装成干�
 	assert.equal(value.metrics.contentEmpty, true, "应标 contentEmpty");
 	assert.ok(value.findings.some((f) => f.rule === "G0-no-text"), "应明说没有文字");
 });
+test("rust：带 Cargo.toml 的项目优先 Rust，docs 里的设计稿 HTML 不抢输入", async (t) => {
+	// 实测：RepoDeck / Flow-Pilot 根目录各有几十份 docs/design 或 .tmp 里的 HTML，
+	// 旧逻辑「目录里有 HTML 就交给 HTML lane」会把整个 Rust 仓库当网页项目扫。
+	const dir = writeTree(tempDir(t, "rust-cargo-root"), {
+		"Cargo.toml": '[package]\nname = "app"\nversion = "0.1.0"\n',
+		"src/ui.rs": GPUI_CARD,
+		"docs/design/mock.html": PAGE('<p class="a">设计稿，不是产品界面。</p>', ".a{font-size:16px;line-height:1.6}")
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.mode, "rust", `有 Cargo.toml 时应走 Rust lane，实际 ${value.mode}`);
+	assert.ok(value.metrics.frameworks.includes("gpui-kit"));
+	assert.equal(value.metrics.filesScanned, 1, "只扫带框架特征的 .rs，不把设计稿当产品界面");
+});
+
+test("rust：没有 Cargo.toml 的混合目录仍让给 HTML lane（Tauri 那种前端才是 UI）", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-mixed-tauri"), {
+		"src-tauri/src/main.rs": "fn main() { println!(\"backend\"); }\n",
+		"src/App.tsx": 'export const App = () => <div className="p-4">hi</div>;\n'
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.mode, "ui", "没有 Cargo.toml 时不能把前端项目抢成 Rust");
+});

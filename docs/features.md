@@ -54,7 +54,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 | `RUST-ICON-FONT` | 图标字体码位（`\u{e921}` 这类），跨平台可能变方块 | info |
 | `RUST-COPY` | 界面字符串命中 AI 套路文案（箭头 CTA、鸡血形容词、对仗句式） | info / warn |
 
-边界：认不出框架的 `.rs` 不进这条通道，报告会明确写「未审查」而不是给一个 clean 分；注释与 `#[cfg(test)]` 里的内容不参与判定；`changed` 按 mtime 只审刚改过的 `.rs`；布局结果、实际对比度、断点与图标外观仍然只能看运行截图（`action=image`）。判据出处是两家的设计指南：[gpui-kit](https://gpui-kit.com/zh-CN/docs/design-guides.md)、[NSH](https://nsh.dev/zh-CN/docs/design-guides.md)。
+边界：认不出框架的 `.rs` 不进这条通道，报告会明确写「未审查」而不是给一个 clean 分；带 `Cargo.toml` 的项目根优先走 Rust 通道，`docs/design/`、`.tmp/` 里的设计稿 HTML 不抢输入；注释与 `#[cfg(test)]` 里的内容不参与判定；`changed` 按 mtime 只审刚改过的 `.rs`；布局结果、实际对比度、断点与图标外观仍然只能看运行截图（`action=image`）。判据出处是两家的设计指南：[gpui-kit](https://gpui-kit.com/zh-CN/docs/design-guides.md)、[NSH](https://nsh.dev/zh-CN/docs/design-guides.md)。
 
 判据清单、21 项指标与分数口径见 [AI 味与位图层判据](ai-look.md)、[排版规则](layout-rules.md)。
 

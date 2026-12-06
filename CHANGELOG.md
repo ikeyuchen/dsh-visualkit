@@ -2,6 +2,15 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.3] - 2026-12-07
+
+Rust 项目根不再被设计稿 HTML 抢走：带 `Cargo.toml` 时优先 `RUST-*` 源码事实通道。
+
+### Fixed
+
+- `review action=source` 指向 Rust 仓库根时，此前只要目录里出现 `docs/design/*.html` 或 `.tmp/` 里的设计稿就会退回 HTML lane，把几百份设计稿当产品界面扫（实测 RepoDeck 600 个文件、Flow-Pilot 84 个）。现在 `Cargo.toml` 在目标、父级或祖父级时优先 Rust 通道；没有 Cargo 的混合目录（如 Tauri 的前端才是 UI）仍交给 HTML lane。
+- 实测效果：RepoDeck 根从 600 个 HTML 文件变为 213 个 `.rs`（约 1 秒），Flow-Pilot 从 84 个变为 35 个。
+
 ## [0.4.2] - 2026-12-07
 
 `icon` 的 `action=check` 并入 `emit`：出码时顺带按声明语言体检，不再单独占一个 action。

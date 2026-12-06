@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`review action=source` 支持 Rust 界面源码（gpui-kit / NSH）**：认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 导入特征，走「源码事实」通道，报 `RUST-COLOR`（主题文件之外的 raw 颜色）、`RUST-FONT-HALF`（11.5 / 13.5 半档字号）、`RUST-FONT-SCALE`、`RUST-SPACE-OFF`（间距不在 4 点档位）、`RUST-GLYPH`（文字字符当图标）、`RUST-ICON-FONT`、`RUST-COPY`（套路文案）。不打排版分，注释与 `#[cfg(test)]` 不参与判定，主题文件里的颜色按定义处理；认不出框架的 `.rs` 不硬套规则。判据取自两家的设计指南。
+
 ### Changed
 
 - `review action=image` 在 clean 截图上只回一行（构图/审美分数 + 一句边界），有 finding 才展开；一张正常的运行截图不再为「没有发现」付整段说明。
@@ -11,7 +15,8 @@
 
 ### Fixed
 
-- `review action=source` 对非 UI 单文件（Rust / Go 等）不再运行审美规则：此前会把 `format!("{from} → {to}")` 这类代码字符串当成界面文案，报出 `ai-copy`。现在只回 `S0` 与「审美未运行」，并提示改用截图 + `action=image`。
+- `review action=source` 对非 UI 单文件（Rust / Go 等）不再运行审美规则：此前会把 `format!("{from} → {to}")` 这类代码字符串当成界面文案，报出 `ai-copy`。现在只回 `S0`。
+- `review action=source` 扫不到任何 UI 源码时不再回「2/100 clean」：那会被读成「看过了，没问题」。现在明确写「未审查（0 个文件）」并给出下一步（指向前端源码，或发运行截图走 `action=image`）。
 - 本机专用样本目标（`flow-pilot` / `echo` / `colibri`）没配置时不再退回仓库根扫描：此前 `selfcheck` 会把插件自己当成 Flow-Pilot，报出整屏假回归（emoji / 紫渐变 / fake-stat 等）。现在按 `unconfigured` 跳过并提示未配置。
 
 ### Docs

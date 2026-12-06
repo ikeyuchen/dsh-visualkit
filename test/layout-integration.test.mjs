@@ -8,6 +8,8 @@
  *   3. 覆盖度字段（rulesRun / measured）能区分「测了且过了」与「根本没测」
  */
 import assert from "node:assert/strict";
+import { utimesSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { call, tempDir, writeTree } from "./helpers.mjs";
@@ -210,20 +212,119 @@ test("intent：坏 JSON / 声明了不存在的规则都不会让体检失败", 
 
 /* ------------------------------ 覆盖度 ------------------------------ */
 
-test("接线：非 UI 源码不跑审美（Rust 代码里的箭头不算界面文案）", async (t) => {
+test("接线：非 UI 源码不报 clean，而是明确「未审查」", async (t) => {
 	// 实测：RepoDeck 把 src/features/overview/mod.rs 指给 review source，S0 之外还因
 	// format!("{from} → {to}") 报了 2 条 ai-copy。审美规则只该看界面源码。
+	// 2026-12-06 起：扫不到 UI 源码不再回「2/100 clean」——那会被读成「看过了，没问题」。
 	const dir = writeTree(tempDir(t, "wire-non-ui"), {
 		"mod.rs": 'pub fn move_to(from: &str, to: &str) -> String { format!("{from} → {to}（{} 条）") }\n'
 	});
 	const { value, text } = await call("review", { action: "source", root: "mod.rs" }, { cwd: dir });
-	assert.equal(value.metrics.filesScanned, 0, "Rust 文件不算 UI 源码");
+	assert.equal(value.metrics.filesScanned, 0, "Rust 文件不算 HTML UI 源码");
 	assert.ok(value.findings.some((f) => f.rule === "S0"), "应给 S0 说明没有样本");
 	assert.deepEqual(value.aesthetic.findings, [], "非 UI 源码不应跑审美规则");
 	assert.equal(value.aesthetic.filesScanned, 0);
-	assert.match(text, /审美：未运行/, "报告应说明审美没有运行");
+	assert.match(text, /未审查/, "报告应明说没有审查");
+	assert.doesNotMatch(text, /\/100 clean/, "不得把「没扫到」写成 clean 分数");
 	assert.doesNotMatch(text, /ai-copy/, "不得出现代码字符串算出的审美问题");
 });
+
+/* ---------------------- Rust UI 源码（gpui-kit / NSH） ---------------------- */
+
+const GPUI_CARD = `use gpui_kit::*;
+
+pub fn card() -> impl IntoElement {
+    div()
+        .p(px(14.))
+        .gap(px(10.))
+        .bg(rgb(0xffffff))
+        .child("✓")
+        .child(text("立即开始").text_size(px(11.5)))
+        .child(text("轻松搞定"))
+}
+`;
+
+test("rust：gpui-kit 源码读出颜色字面量 / 半档字号 / 字形图标 / 套路文案", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-gpui"), { "card.rs": GPUI_CARD });
+	const { value, text } = await call("review", { action: "source", root: "card.rs" }, { cwd: dir });
+	assert.equal(value.mode, "rust", "应走 Rust lane");
+	assert.deepEqual(value.metrics.frameworks, ["gpui-kit"]);
+	const rules = new Set(value.findings.map((f) => f.rule));
+	assert.ok(rules.has("RUST-COLOR"), `应报 raw 颜色，实际 ${[...rules].join(",")}`);
+	assert.ok(rules.has("RUST-FONT-HALF"), "11.5 应被认成半档字号");
+	assert.ok(rules.has("RUST-GLYPH"), "「✓」当图标应被报");
+	assert.ok(rules.has("RUST-COPY"), "「立即开始 / 轻松搞定」应命中文案规则");
+	for (const f of value.findings) {
+		assert.ok(f.fix.length > 10, `${f.rule}: fix 应可执行`);
+		assert.ok(f.where !== undefined && /:\d+$/.test(f.where), `${f.rule}: where 应指到 file:line，实际 ${f.where}`);
+	}
+	assert.match(text, /Rust UI 源码（gpui-kit）/);
+	assert.match(text, /review action=image/, "应给出截图这条出口");
+	assert.doesNotMatch(text, /可读性 \d+\/100/, "Rust 源码不打「可读性」分数");
+});
+
+test("rust：主题文件里的 raw 颜色是定义，不算绕过 token", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-theme"), {
+		"theme.rs": `use gpui_kit::*;\n\npub fn body() -> Pixels {\n    px(14.0)\n}\n\npub const INK: Rgba = rgb(0x1f2328);\n`,
+		"app.rs": GPUI_CARD
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.mode, "rust");
+	assert.equal(value.metrics.rawColors.count, 1, `只应把 app.rs 的 1 处算进颜色字面量，实际 ${value.metrics.rawColors.count}`);
+	assert.ok(value.metrics.themeFiles.includes("theme.rs"), "应识别 theme.rs 为主题文件");
+});
+
+test("rust：注释与 #[cfg(test)] 里的颜色/文案不参与判定", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-masked"), {
+		"app.rs": `use gpui_kit::*;\n\n// 注释里的 rgb(0xff0000) 不算\npub fn app() -> impl IntoElement {\n    div().child(text("保存"))\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() {\n        let _ = text("立即开始");\n    }\n}\n`
+	});
+	const { value } = await call("review", { action: "source", root: "app.rs" }, { cwd: dir });
+	assert.equal(value.metrics.rawColors.count, 0, "注释里的颜色不应计入");
+	assert.equal(value.metrics.copyHits, 0, "测试模块里的文案不应计入");
+});
+
+test("rust：NSH 源码同样识别（nsh_base / nsh_core 导入）", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-nsh"), {
+		"app.rs": `use nsh_base::theme;\nuse nsh_core::prelude::*;\n\nfn app() -> impl IntoElement {\n    view().p(px(13.0)).bg(move || theme().background).child(text("余额"))\n}\n`
+	});
+	const { value } = await call("review", { action: "source", root: "app.rs" }, { cwd: dir });
+	assert.equal(value.mode, "rust");
+	assert.deepEqual(value.metrics.frameworks, ["nsh"]);
+});
+
+test("rust：目录里有 HTML 时仍交给原来的 HTML/CSS lane（不抢输入）", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-mixed"), {
+		"index.html": PAGE('<p class="a">正文</p>', ".a{font-size:16px;line-height:1.6}"),
+		"app.rs": GPUI_CARD
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.mode, "ui", `有 HTML 时 mode 应为 ui，实际 ${value.mode}`);
+	assert.ok(value.metrics.filesScanned > 0);
+});
+
+test("rust：allow 里的 RUST-* 进 exempted、不计分", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-allow"), { "card.rs": GPUI_CARD });
+	const { value } = await call("review", { action: "source", root: "card.rs", allow: ["RUST-GLYPH"] }, { cwd: dir });
+	assert.equal(value.findings.some((f) => f.rule === "RUST-GLYPH"), false, "声明豁免后不应出现");
+	assert.ok(value.exempted.includes("RUST-GLYPH"), "应记进 exempted");
+});
+
+test("rust：changed 只审最近改过的 .rs，并写清范围", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-changed"), { "old.rs": GPUI_CARD, "new.rs": GPUI_CARD.replace("立即开始", "保存") });
+	const old = new Date(Date.now() - 3 * 3600_000);
+	utimesSync(join(dir, "old.rs"), old, old);
+	const { value } = await call("review", { action: "source", root: dir, changed: 30 });
+	assert.equal(value.metrics.changed.kept, 1, `只应留下 1 个刚改过的文件，实际 ${JSON.stringify(value.metrics.changed)}`);
+	assert.equal(value.metrics.filesScanned, 1);
+	assert.equal(value.metrics.changed.total, 2);
+
+	// 窗口内一个都没改：给 S0 说明，不能装成「没问题」
+	utimesSync(join(dir, "new.rs"), old, old);
+	const none = await call("review", { action: "source", root: dir, changed: 30 });
+	assert.equal(none.value.metrics.filesScanned, 0);
+	assert.ok(none.value.findings.some((f) => f.rule === "S0" && /没有改动过/.test(f.message)), "应说明窗口内没有改动");
+});
+
 
 test("覆盖度：区分「测了且过了」与「根本没测」", async (t) => {
 	const empty = writeTree(tempDir(t, "wire-empty"), { "readme.md": "# 没有前端代码\n" });

@@ -226,3 +226,27 @@ test("--changed：三种写法都认，输出里必须写清扫了几个文件",
 	assert.equal(empty.code, 0);
 	assert.match(empty.value.findings[0].message, /没有改动过的源码文件/);
 });
+test("Rust UI 源码：CLI 打印源码事实，不打可读性分", async (t) => {
+	const dir = tempDir(t, "cli-rust");
+	writeTree(dir, {
+		"card.rs": 'use gpui_kit::*;\n\npub fn card() -> impl IntoElement {\n    div().p(px(14.)).bg(rgb(0xffffff)).child(text("立即开始").text_size(px(11.5)))\n}\n'
+	});
+
+	const out = run(["review", join(dir, "card.rs")]);
+	assert.equal(out.code, 0, `warn 级源代码事实不该让门禁变红：${out.stderr}`);
+	assert.match(out.stdout, /Rust UI 源码（gpui-kit）/, "首行要说清是 Rust 通道");
+	assert.match(out.stdout, /源码事实：/, "要把字号/间距/颜色分布打出来");
+	assert.match(out.stdout, /RUST-FONT-HALF/, "半档字号应被点名");
+	assert.doesNotMatch(out.stdout, /\/100/, "Rust 源码不打可读性分");
+});
+
+test("没扫到 UI 源码：CLI 说「未审查」，不装成 clean / 没有问题", async (t) => {
+	const dir = tempDir(t, "cli-unscanned");
+	writeTree(dir, { "notes.md": "# 只有文档\n" });
+
+	const out = run(["review", dir]);
+	assert.equal(out.code, 0, "「没样本」不是执行失败");
+	assert.match(out.stdout, /未审查/);
+	assert.doesNotMatch(out.stdout, /没有发现问题/);
+	assert.match(out.stdout, /action=image/, "要给下一步");
+});

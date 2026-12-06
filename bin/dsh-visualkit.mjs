@@ -86,7 +86,7 @@ function errorCount(value) {
 	return fromCounts > 0 || unreadable > 0 ? 1 : 0;
 }
 
-/** 一行分数：可读性/构图 + 审美（有才写）。 */
+/** 一行分数：可读性/构图 + 审美（有才写）。Rust 源码与「没扫到」不给分数。 */
 function headline(value) {
 	if (value.mode === "image-batch") {
 		const spread = value.min === undefined ? "" : value.min.score === value.max.score ? `（每张都 ${value.min.score}）` : `（最低 ${value.min.name} ${value.min.score} · 最高 ${value.max.name} ${value.max.score}）`;
@@ -94,9 +94,27 @@ function headline(value) {
 		const truncated = value.truncated === true ? `（共 ${value.total} 张，只算了前 ${value.count}）` : "";
 		return `${value.count} 张，均分 ${value.avg}/100${spread}${same}${truncated}`;
 	}
+	if (value.mode === "rust") {
+		const m = value.metrics ?? {};
+		const who = (m.frameworks ?? []).length > 0 ? `（${m.frameworks.join(" / ")}）` : "";
+		return `Rust UI 源码${who}：${m.filesScanned} 个 .rs`;
+	}
+	if (value.action === "source" && (value.metrics?.filesScanned ?? 0) === 0) return "未审查：没有可检查的 UI 源码（0 个文件）";
 	const score = value.score === undefined ? "" : `${value.score}/100 (${value.grade ?? "?"})`;
 	const grade = value.aesthetic === undefined ? "" : ` · 审美 ${value.aesthetic.score}/100 (${value.aesthetic.grade ?? "?"})`;
 	return `${score}${grade}`;
+}
+
+/** Rust 源码的事实摘要：分数之外，模型真正要照着改的是这些分布。 */
+function rustFacts(value) {
+	const m = value.metrics ?? {};
+	const sizes = Array.isArray(m.fontSizes) ? m.fontSizes : [];
+	const parts = [`字号 ${m.fontLiterals ?? 0} 处${sizes.length > 0 ? ` / ${sizes.length} 档（${sizes.slice(0, 8).map((one) => `${one.size}×${one.count}`).join(" ")}${sizes.length > 8 ? " …" : ""}）` : ""}`];
+	if ((m.spacing?.total ?? 0) > 0) parts.push(`px() ${m.spacing.total} 处（${m.spacing.offGrid} 处不在 4 点档位）`);
+	parts.push(`raw 颜色 ${m.rawColors?.count ?? 0} 处`);
+	if ((m.glyphs ?? []).length > 0) parts.push(`字形图标 ${m.glyphs.map((one) => `${one.char}×${one.count}`).join(" ")}`);
+	if ((m.themeFiles ?? []).length > 0) parts.push(`主题在 ${m.themeFiles.join(", ")}`);
+	return `源码事实：${parts.join(" · ")}`;
 }
 
 /** 一条 finding：不同判据字段不同，这里取能抄进代码的那几个。 */
@@ -120,13 +138,15 @@ function renderText(value, limit) {
 	const action = value.action ?? value.mode ?? "review";
 	const target = value.target ?? "";
 	lines.push(`review [${action}] ${target} — ${headline(value)}`);
+	const unscanned = value.action === "source" && value.mode !== "rust" && (value.metrics?.filesScanned ?? 0) === 0;
+	if (value.mode === "rust") lines.push(rustFacts(value));
 	// changed 模式要把范围说清楚：分数低可能是没改对，也可能这段窗口里只扫到 2 个文件
 	if (value.metrics?.changed !== undefined) {
 		const c = value.metrics.changed;
 		lines.push(`范围：最近 ${c.windowMinutes} 分钟内改过的 ${c.kept}/${c.total} 个源码文件（按 mtime，不走 git）`);
 	}
 	const blocks = [];
-	if (Array.isArray(value.findings) && value.findings.length > 0) blocks.push({ label: "可读性", report: value });
+	if (Array.isArray(value.findings) && value.findings.length > 0) blocks.push({ label: value.mode === "rust" ? "发现" : "可读性", report: value });
 	if (Array.isArray(value.aesthetic?.findings) && value.aesthetic.findings.length > 0) blocks.push({ label: "审美", report: value.aesthetic });
 	if (Array.isArray(value.outliers) && value.outliers.length > 0) {
 		lines.push("", "离群图：");
@@ -146,7 +166,11 @@ function renderText(value, limit) {
 		lines.push("");
 		for (const note of value.notes) lines.push(`· ${note}`);
 	}
-	if (blocks.length === 0 && !Array.isArray(value.outliers)) lines.push("", "没有发现问题。");
+	if (unscanned) {
+		lines.push("", value.findings?.[0]?.message ?? "没有样本可评估", "→ 只审 HTML/CSS/Vue/JSX 与 gpui-kit / NSH 的 Rust 源码；指向前端源码，或发运行截图：review action=image root=shot.png");
+	} else if (blocks.length === 0 && !Array.isArray(value.outliers)) {
+		lines.push("", value.mode === "rust" ? "没有发现问题（源码事实里没判出问题）。" : "没有发现问题。");
+	}
 	return lines.join("\n");
 }
 

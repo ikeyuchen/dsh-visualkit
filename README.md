@@ -71,7 +71,7 @@ icon find query="搜索" limit=5          → 返回图标名、别名与可选�
 icon emit name="search" target="raw"    → 返回可直接粘贴的 SVG 标记
 ```
 
-`target` 省略时按 `raw` 出码；`raw` 输出裸 SVG，`gpui` / `nsh` 直接出 Rust 片段（`svg().path(...)` / `image(...)`，SVG 同在返回值里），`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` 目录时一次出整套，`ts="tui"` 直接把整套换成 `name: tui('M…')` 的 TS 条目，`find set="icons.json"` 先查项目自带词库。
+`target` 省略时按 `raw` 出码；`raw` 输出裸 SVG，`gpui` 在名字属于 gpui-kit 自带图标包时直接出 `IconName::Search`（不在名单里才退回 `svg().path(...)` 并说明要自备资源），`nsh` 出 `image(...)`，SVG 同在返回值里；`colibri` / `dsh-plugin` / `whale` 是三个项目的出码约定。手绘 16 网格图标用 `path="M…" grid=16 linesOnly=true`（只许直线与 45°，违规直接报错）；`path` 给 `.json` 图标集或 `.svg` 目录时一次出整套，`ts="tui"` 直接把整套换成 `name: tui('M…')` 的 TS 条目，`find set="icons.json"` 先查项目自带词库。
 
 **图标要长得像你的界面**：库给的是语义与路径，能拉齐的是描边粗细、端点/拐角、容器与栅格（`caps` / `join` / `strokeWidth` / `container` / `inset`）；「曲线换折线」「改比例」改不动，那种情况给 `path` 自绘、让工具负责出码与 `linesOnly` 校验。项目已有图标集就先指向它（`path` / `set` 收 `.json`、`.svg` 目录和项目自己的 `icons.tsx` 字典）。边界与四条经验见[图标出码](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/icon-emit.md)的「适配既有 UI 语言」。
 

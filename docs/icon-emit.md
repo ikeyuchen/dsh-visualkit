@@ -27,8 +27,8 @@
 `target` 取 `raw` / `gpui` / `nsh` / `colibri` / `dsh-plugin` / `whale`：
 
 - `raw`（默认）：裸 SVG 标记，供自行粘贴；
-- `gpui`：出 `svg().path("icons/<name>.svg")`，同一枚 SVG 放在返回值 `svg` 字段里；
-- `nsh`：出 `image("icons/<name>.svg")`，同样带 `svg` 字段；
+- `gpui`：名字在 gpui-kit 自带的 1830 枚图标里时出 `IconName::Search`（`data/gpui-kit-icons.json` 是那份名单，随 `gpui-kit-assets` 0.11.0 的 lucide 1.43.0 生成）；不在名单里才退回 `svg().path("icons/<name>.svg")`，并说明要自备资源、别占用 `icons/` 前缀。两种都带同一个 `svg` 字段；
+- `nsh`：出 `image("icons/<name>.svg")`，同样带 `svg` 字段。这是 NSH 的 Rust 元素写法；界面写在 TSX 里时图标直接用 SVG 或组件，这段只适用于 Rust 原生视图；
 - `colibri` / `dsh-plugin` / `whale`：特定项目的出码约定（组件写法、文件名、导出形式）。
 
 给 `outPath` 时，`raw` 把 SVG 写到该路径；`gpui` / `nsh` 也写 SVG（不是写片段），片段里的引用用你给的相对路径。批量出码不接受 `outPath`，每枚的 SVG 在 `items[].svg` 里。

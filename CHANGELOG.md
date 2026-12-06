@@ -2,6 +2,24 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.7.0] - 2026-12-07
+
+Rust 侧的判据修到能读懂 gpui-kit 的真实写法：间距不再把宽高算进去，`.p_6()` 这类步长方法进分母，图标出码直接给 `IconName`。
+
+### Added
+
+- **`icon target=gpui` 命中名单时出 `IconName::Search`**：名字在 gpui-kit 自带的 1830 枚图标里（`data/gpui-kit-icons.json`，按 `gpui-kit-assets` 0.11.0 / lucide 1.43.0 生成）就出枚举，不用自己放 SVG、不用注册 AssetSource；不在名单里才退回 `svg().path("icons/<name>.svg")` 并说明要自备资源、别占用 `icons/` 前缀。
+- 文案载体新增 `Label::new("…")` / `Text::new("…")`：RepoDeck 49 条、Flow-Pilot 154 条（其中 3 处 `✓`/`▾` 字形当图标）、Colibri 15 条此前完全读不到。
+- Rust 通道的 `spacing` 指标拆出 `steps` / `literals`，新增 `sizes` 指标（宽高与定位的 `px()` 计数）。
+
+### Fixed
+
+- **`RUST-SPACE-OFF` 不再把宽高当间距**：`.w(px(22.0))` 这类尺寸被算进「间距不在 4 点档位」，Colibri 因此被报 13/28（样本是 `w(22)`、`h(22)`、`w(9)` 的图标尺寸）。现在间距只含 `.p`/`.gap`/`.m` 一族，尺寸单独统计且不判网格；RepoDeck 从「58 处 / 11 处离网格」变成「214 处（步长 213）/ 0 处离网格」。
+- **`.p_6()` / `.gap_2()` / `.p_1p5()` 步长方法计入间距**（N×4px，半档 +2px）：RepoDeck 208 处主要写法此前一条都读不到，「间距合规」对它等于没审。
+- `venv` / `.venv` / `virtualenv` / `site-packages` / `__pycache__` 不再参与扫描：Echo 的 `engines/*/venv` 里 streamlit / normalize 的第三方 CSS 被当成项目样式，一份仓库报出 60 条 finding。
+- Rust 通道与 HTML/CSS 通道共用 `lib/skip.js` 的跳过判据，不再各写一份。
+- 主题文件识别补 `typography` / `spacing` / `dimension` / `type-scale` 这类拆分命名。
+
 ## [0.6.0] - 2026-12-07
 
 `render action=html` 的 `selector` 现在 Firefox 也能做：不再为了元素级截图退回 Chromium。

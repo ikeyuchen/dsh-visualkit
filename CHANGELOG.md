@@ -2,6 +2,12 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.2] - 2026-12-07
+
+### Fixed
+
+- 不再对 Chromium 执行 `--version` 探测：Windows 上 `msedge --version` 不打印版本，还可能以默认 profile 拉起用户日常的 Edge（后台常驻的 `--no-startup-window` 进程）。`engineVersion` 只对 Firefox 回填，Chromium 的文本只显示引擎名。
+
 ## [0.5.1] - 2026-12-07
 
 ### Fixed

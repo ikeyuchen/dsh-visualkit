@@ -292,6 +292,56 @@ test("rust：NSH 源码同样识别（nsh_base / nsh_core 导入）", async (t) 
 	assert.deepEqual(value.metrics.frameworks, ["nsh"]);
 });
 
+test("rust：.p_N() 步长计入间距，宽高 px() 不再混进间距判据", async (t) => {
+	// 实测（RepoDeck）：208 处 .p_6()/.gap_2() 是主要写法，旧判据一条都读不到；
+	// 实测（Colibri）：.w(px(22.0)) 图标宽度被当成间距，报「22 不在 4 点档位」。
+	const steps = Array.from({ length: 12 }, () => "        .p_6()").join("\n");
+	const dir = writeTree(tempDir(t, "rust-steps"), {
+		"card.rs": `use gpui_kit::*;\n\npub fn card() -> impl IntoElement {\n    div()\n${steps}\n        .w(px(22.0))\n        .h(px(22.0))\n}\n`
+	});
+	const { value } = await call("review", { action: "source", root: "card.rs" }, { cwd: dir });
+	assert.equal(value.metrics.spacing.steps, 12, `.p_6() 应计入间距，实际 ${JSON.stringify(value.metrics.spacing)}`);
+	assert.equal(value.metrics.spacing.literals, 0);
+	assert.equal(value.metrics.spacing.offGrid, 0, "p_6 = 24px 在 4 点档位");
+	assert.equal(value.metrics.sizes.total, 2, "宽高应单独统计");
+	assert.equal(value.findings.some((f) => f.rule === "RUST-SPACE-OFF"), false, "22px 图标宽度不该被判成间距离网格");
+});
+
+test("rust：真正的离网格间距仍会报，并在消息里拆开步长与字面量", async (t) => {
+	const rows = [
+		...Array.from({ length: 10 }, () => "        .p(px(13.0))"),
+		...Array.from({ length: 10 }, () => "        .gap_1p5()")
+	].join("\n");
+	const dir = writeTree(tempDir(t, "rust-offgrid"), {
+		"card.rs": `use gpui_kit::*;\n\npub fn card() -> impl IntoElement {\n    div()\n${rows}\n}\n`
+	});
+	const { value } = await call("review", { action: "source", root: "card.rs" }, { cwd: dir });
+	const off = value.findings.find((f) => f.rule === "RUST-SPACE-OFF");
+	assert.ok(off !== undefined, `13px 间距应被判离网格，实际 ${value.findings.map((f) => f.rule).join(",")}`);
+	assert.equal(value.metrics.spacing.offGrid, 10, ".gap_1p5() = 6px 在档位，只有 13px 那 10 处离网格");
+	assert.match(off.message, /分母 10 处 \.p_N\(\) 步长 \+ 10 处 px\(\) 字面量/, "消息要写清分母构成");
+});
+
+test("rust：Label::new / Text::new 也是文案载体（字形与套路都能读到）", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-label"), {
+		"card.rs": `use gpui_kit::*;\n\npub fn card() -> impl IntoElement {\n    div()\n        .child(Label::new("立即开始"))\n        .child(Label::new("▾"))\n        .child(Text::new("轻松搞定"))\n}\n`
+	});
+	const { value } = await call("review", { action: "source", root: "card.rs" }, { cwd: dir });
+	assert.equal(value.metrics.copyHits, 2, `Label::new / Text::new 的文案应计入，实际 ${value.metrics.copyHits}`);
+	assert.ok(value.metrics.glyphs.some((g) => g.char === "▾"), "Label::new 里的字形当图标应被认出来");
+});
+
+test("skip：venv / site-packages 里的第三方样式不参与体检", async (t) => {
+	// 实测（Echo）：engines/voicefixer/venv/.../streamlit/static 的 normalize/KaTeX CSS
+	// 被当成项目样式，一份仓库报出 60 条 finding。
+	const dir = writeTree(tempDir(t, "skip-venv"), {
+		"index.html": PAGE('<p class="a">正文内容。</p>', ".a{font-size:16px;line-height:1.6}"),
+		"venv/lib/site-packages/streamlit/static/x.css": "body{font-size:1px;line-height:1.15}"
+	});
+	const { value } = await call("review", { action: "source", root: dir }, { cwd: dir });
+	assert.equal(value.findings.some((f) => /1px/.test(f.message)), false, "venv 里的 1px 字号不该被报");
+});
+
 test("rust：目录里有 HTML 时仍交给原来的 HTML/CSS lane（不抢输入）", async (t) => {
 	const dir = writeTree(tempDir(t, "rust-mixed"), {
 		"index.html": PAGE('<p class="a">正文</p>', ".a{font-size:16px;line-height:1.6}"),

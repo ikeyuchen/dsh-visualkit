@@ -38,6 +38,7 @@ const REQUIRED = [
 	"lib/layouts/image.js",
 	"data/lucide-icons.json",
 	"data/packs/tabler.icons.json",
+	"data/gpui-kit-icons.json",
 	"vendor/morphicons.iife.js",
 	"vendor/morphicons-adapters.iife.js",
 	"vendor/resvg/index.js",
@@ -271,4 +272,3 @@ body{background:#fff;color:#f2f2f2;font-size:8px}h1{font-size:9px;margin:0}p{mar
 	);
 	writeFileSync(join(root, "smoke.txt"), "ok");
 });
-

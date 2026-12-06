@@ -331,15 +331,18 @@ test("rust：Label::new / Text::new 也是文案载体（字形与套路都能�
 	assert.ok(value.metrics.glyphs.some((g) => g.char === "▾"), "Label::new 里的字形当图标应被认出来");
 });
 
-test("skip：venv / site-packages 里的第三方样式不参与体检", async (t) => {
+test("skip：venv / site-packages / Sphinx _static 里的第三方样式不参与体检", async (t) => {
 	// 实测（Echo）：engines/voicefixer/venv/.../streamlit/static 的 normalize/KaTeX CSS
-	// 被当成项目样式，一份仓库报出 60 条 finding。
+	// 与 engines/voxcpm/offline-html/.../_static 的 Sphinx 静态资源都被当成项目样式，
+	// 一份仓库报出 60 条 finding。
 	const dir = writeTree(tempDir(t, "skip-venv"), {
 		"index.html": PAGE('<p class="a">正文内容。</p>', ".a{font-size:16px;line-height:1.6}"),
-		"venv/lib/site-packages/streamlit/static/x.css": "body{font-size:1px;line-height:1.15}"
+		"venv/lib/site-packages/streamlit/static/x.css": "body{font-size:1px;line-height:1.15}",
+		"docs/_static/pygments.css": "body{font-size:2px;line-height:1.1}"
 	});
 	const { value } = await call("review", { action: "source", root: dir }, { cwd: dir });
 	assert.equal(value.findings.some((f) => /1px/.test(f.message)), false, "venv 里的 1px 字号不该被报");
+	assert.equal(value.findings.some((f) => /2px/.test(f.message)), false, "_static 里的 2px 字号不该被报");
 });
 
 test("rust：目录里有 HTML 时仍交给原来的 HTML/CSS lane（不抢输入）", async (t) => {

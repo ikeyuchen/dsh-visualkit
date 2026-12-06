@@ -16,7 +16,7 @@ Rust 侧的判据修到能读懂 gpui-kit 的真实写法：间距不再把宽�
 
 - **`RUST-SPACE-OFF` 不再把宽高当间距**：`.w(px(22.0))` 这类尺寸被算进「间距不在 4 点档位」，Colibri 因此被报 13/28（样本是 `w(22)`、`h(22)`、`w(9)` 的图标尺寸）。现在间距只含 `.p`/`.gap`/`.m` 一族，尺寸单独统计且不判网格；RepoDeck 从「58 处 / 11 处离网格」变成「214 处（步长 213）/ 0 处离网格」。
 - **`.p_6()` / `.gap_2()` / `.p_1p5()` 步长方法计入间距**（N×4px，半档 +2px）：RepoDeck 208 处主要写法此前一条都读不到，「间距合规」对它等于没审。
-- `venv` / `.venv` / `virtualenv` / `site-packages` / `__pycache__` 不再参与扫描：Echo 的 `engines/*/venv` 里 streamlit / normalize 的第三方 CSS 被当成项目样式，一份仓库报出 60 条 finding。
+- `venv` / `.venv` / `virtualenv` / `site-packages` / `__pycache__` / `_static` 不再参与扫描：Echo 的 `engines/*/venv` 里 streamlit / normalize 的第三方 CSS 与导出的 Sphinx 文档静态资源都被当成项目样式，一份仓库报出 60 条 finding。
 - Rust 通道与 HTML/CSS 通道共用 `lib/skip.js` 的跳过判据，不再各写一份。
 - 主题文件识别补 `typography` / `spacing` / `dimension` / `type-scale` 这类拆分命名。
 

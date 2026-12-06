@@ -372,3 +372,27 @@ test("rust：没有 Cargo.toml 的混合目录仍让给 HTML lane（Tauri 那种
 	const { value } = await call("review", { action: "source", root: dir });
 	assert.equal(value.mode, "ui", "没有 Cargo.toml 时不能把前端项目抢成 Rust");
 });
+test("rust：主题声明的字号/间距与 UI 字面量比对", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-theme-scale"), {
+		"Cargo.toml": '[package]\nname = "app"\n',
+		"src/ui/theme.rs": `use gpui_kit::*;\n\npub fn body() -> Pixels {\n    px(14.0)\n}\n\npub fn label() -> Pixels {\n    px(13.0)\n}\n\npub fn heading() -> Pixels {\n    px(16.0)\n}\n\npub const SPACE_SECTION: f32 = 24.0;\npub const SPACE_ROW: f32 = 12.0;\npub const SPACE_CARD: f32 = 16.0;\n`,
+		"src/ui/panel.rs": `use gpui_kit::*;\n\npub fn panel() -> impl IntoElement {\n    div().p(px(20.0)).gap(px(12.0)).child(text("x").text_size(px(15.0)))\n}\n`
+	});
+	const { value } = await call("review", { action: "source", root: dir });
+	assert.equal(value.mode, "rust");
+	assert.deepEqual(value.metrics.theme.fontSizes, [13, 14, 16], `应收到主题字号，实际 ${JSON.stringify(value.metrics.theme.fontSizes)}`);
+	assert.deepEqual(value.metrics.theme.spacing, [12, 16, 24], `应收到主题间距，实际 ${JSON.stringify(value.metrics.theme.spacing)}`);
+	const rules = new Set(value.findings.map((f) => f.rule));
+	assert.ok(rules.has("RUST-FONT-THEME"), `UI 的 15px 不在主题档位，实际 ${[...rules].join(",")}`);
+	assert.ok(rules.has("RUST-SPACE-THEME"), "UI 的 20px 不在主题间距档位");
+});
+
+test("rust：Cargo.toml 声明 snapshot 时提示用应用截图复验", async (t) => {
+	const dir = writeTree(tempDir(t, "rust-snapshot"), {
+		"Cargo.toml": '[package]\nname = "app"\n\n[features]\nsnapshot = []\n',
+		"src/ui.rs": GPUI_CARD
+	});
+	const { value, text } = await call("review", { action: "source", root: dir });
+	assert.equal(value.metrics.snapshot, true);
+	assert.match(text, /snapshot \/ frame-shot 截图入口/, "报告应给出截图入口");
+});

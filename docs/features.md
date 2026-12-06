@@ -42,19 +42,21 @@
 
 ### Rust UI 源码（gpui-kit / NSH）
 
-UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 这些导入特征，走「源码事实」通道：只报能从源码里可靠读出的东西，不打排版分。
+UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 这些导入特征，走「源码事实」通道：只报能从源码里可靠读出的东西，不打排版分。会从主题文件（`theme.rs` / `tokens*.rs`）里收项目自己声明的字号与间距档位，再和 UI 字面量比对。
 
 | 规则 | 判据 | 严重度 |
 |---|---|---|
 | `RUST-COLOR` | `rgb(0x…)` / `hsla(…)` 一类颜色字面量出现在主题文件之外（主题文件里是定义，不报） | warn |
 | `RUST-FONT-HALF` | 字号出现半档值（11.5 / 13.5），说明在按像素手调而不是走档位 | warn |
 | `RUST-FONT-SCALE` | 字号档位不在常用档（12/14/16/18/20 一类） | info |
+| `RUST-FONT-THEME` | 字号不在项目主题声明的档位（主题里 ≥3 档时才判） | warn |
 | `RUST-SPACE-OFF` | 间距 / 尺寸 `px()` 有 ≥25% 落在 4 点档位之外 | info |
+| `RUST-SPACE-THEME` | 间距不在项目主题声明的档位（主题里 ≥3 档时才判） | info |
 | `RUST-GLYPH` | 用文字字符（`✓` / `▾` / emoji）当图标 | warn |
 | `RUST-ICON-FONT` | 图标字体码位（`\u{e921}` 这类），跨平台可能变方块 | info |
 | `RUST-COPY` | 界面字符串命中 AI 套路文案（箭头 CTA、鸡血形容词、对仗句式） | info / warn |
 
-边界：认不出框架的 `.rs` 不进这条通道，报告会明确写「未审查」而不是给一个 clean 分；带 `Cargo.toml` 的项目根优先走 Rust 通道，`docs/design/`、`.tmp/` 里的设计稿 HTML 不抢输入；注释与 `#[cfg(test)]` 里的内容不参与判定；`changed` 按 mtime 只审刚改过的 `.rs`；布局结果、实际对比度、断点与图标外观仍然只能看运行截图（`action=image`）。判据出处是两家的设计指南：[gpui-kit](https://gpui-kit.com/zh-CN/docs/design-guides.md)、[NSH](https://nsh.dev/zh-CN/docs/design-guides.md)。
+边界：认不出框架的 `.rs` 不进这条通道，报告会明确写「未审查」而不是给一个 clean 分；带 `Cargo.toml` 的项目根优先走 Rust 通道，`docs/design/`、`.tmp/` 与点目录里的设计稿/ vendored 源码不抢输入；注释与 `#[cfg(test)]` 里的内容不参与判定；`changed` 按 mtime 只审刚改过的 `.rs`；Cargo.toml 里声明了 `snapshot` / `frame-shot` 时，报告会提示用应用自己的截图入口复验。布局结果、实际对比度、断点与图标外观仍然只能看运行截图（`action=image`）。判据出处是两家的设计指南：[gpui-kit](https://gpui-kit.com/zh-CN/docs/design-guides.md)、[NSH](https://nsh.dev/zh-CN/docs/design-guides.md)。
 
 判据清单、21 项指标与分数口径见 [AI 味与位图层判据](ai-look.md)、[排版规则](layout-rules.md)。
 
@@ -75,7 +77,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 
 | 工具 | 主要参数 |
 |---|---|
-| `icon` | `action`(find/emit) · `query` · `limit` · `name` · `path` · `set` · `grid`(16/24) · `linesOnly` · `target`(colibri/dsh-plugin/whale/raw，默认 raw) · `style`(9 种) · `paint` · `caps` · `join` · `container` · `radius` · `inset` · `gradient` · `gradientAngle` · `stops` · `duoOpacity` · `shadow` · `dash` · `fillRule` · `shapes` · `size` · `strokeWidth` · `color` · `color2` · `text` · `textSize` · `ts` · `lang` · `allow` · `outPath` |
+| `icon` | `action`(find/emit) · `query` · `limit` · `name` · `path` · `set` · `grid`(16/24) · `linesOnly` · `target`(raw/gpui/nsh/colibri/dsh-plugin/whale，默认 raw) · `style`(9 种) · `paint` · `caps` · `join` · `container` · `radius` · `inset` · `gradient` · `gradientAngle` · `stops` · `duoOpacity` · `shadow` · `dash` · `fillRule` · `shapes` · `size` · `strokeWidth` · `color` · `color2` · `text` · `textSize` · `ts` · `lang` · `allow` · `outPath` |
 | `render` | `action`(html/svg) · `html` · `svg` · `out` · `width`(数字或数组) · `height` · `fullPage` · `selector` · `pageScale` · `sizes` · `ico` |
 | `review` | `action`(auto/source/image/svg) · `root` · `profile`(balanced/strict/structure) · `allow` · `ignore` · `changed` · `render` · `width` · `height` |
 

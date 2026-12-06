@@ -845,3 +845,14 @@ test("ts=：批量出码直接产 TS 模块条目，粘进字典即可", async (
 	assert.match(one.value.code, /^menu: tui\('M/, `库图标应取回 path d 包成条目：${one.value.code}`);
 	await rejects(() => call("icon", { action: "emit", name: "menu", target: "raw", ts: "t-ui" }), /包装函数名/, "ts 不是合法标识符应报错");
 });
+test("target=gpui/nsh：出 Rust 片段，并把同一枚 SVG 落到 outPath", async (t) => {
+	const dir = tempDir(t, "icon-rust-target");
+	const gpui = await call("icon", { action: "emit", name: "search", target: "gpui", outPath: "icons/search.svg" }, { cwd: dir });
+	assert.equal(gpui.value.code, 'svg().path("icons/search.svg")', "gpui 出 svg().path 片段");
+	assert.ok(existsSync(join(dir, "icons", "search.svg")), "outPath 应落盘 SVG，而不是把片段写进 .svg");
+	assert.match(readFileSync(join(dir, "icons", "search.svg"), "utf8"), /^<svg/);
+	assert.match(gpui.text, /svg\(\)\.path/, "文本里应能看到 Rust 片段");
+
+	const nsh = await call("icon", { action: "emit", name: "search", target: "nsh", outPath: "icons/search.svg" }, { cwd: dir });
+	assert.equal(nsh.value.code, 'image("icons/search.svg")', "nsh 出 image(...) 片段");
+});

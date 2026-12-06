@@ -24,7 +24,14 @@
 
 ## 出码 target
 
-`target` 取 `colibri` / `dsh-plugin` / `whale` / `raw`。前三个是特定项目的约定（组件写法、文件名、导出形式），`raw` 输出裸 SVG 标记，供自行粘贴。**省略 `target` 时按 `raw` 出码**（想先要一枚图标不必先猜目标约定）；显式给值仍走枚举校验。写出来的文件路径可用 `outPath` 指定。
+`target` 取 `raw` / `gpui` / `nsh` / `colibri` / `dsh-plugin` / `whale`：
+
+- `raw`（默认）：裸 SVG 标记，供自行粘贴；
+- `gpui`：出 `svg().path("icons/<name>.svg")`，同一枚 SVG 放在返回值 `svg` 字段里；
+- `nsh`：出 `image("icons/<name>.svg")`，同样带 `svg` 字段；
+- `colibri` / `dsh-plugin` / `whale`：特定项目的出码约定（组件写法、文件名、导出形式）。
+
+给 `outPath` 时，`raw` 把 SVG 写到该路径；`gpui` / `nsh` 也写 SVG（不是写片段），片段里的引用用你给的相对路径。批量出码不接受 `outPath`，每枚的 SVG 在 `items[].svg` 里。
 
 ## 正交维度：风格由参数拼出
 

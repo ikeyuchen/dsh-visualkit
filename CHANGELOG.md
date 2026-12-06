@@ -2,6 +2,20 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.5.0] - 2026-12-07
+
+面向 Rust UI 的三件事：审查会读项目自己的主题档位，图标能直接出 gpui / nsh 片段，报告会指向应用自带的截图入口。
+
+### Added
+
+- **Rust 主题感知**：`review action=source` 从 `theme.rs` / `tokens*.rs` 里收项目声明的字号与间距档位（`const TEXT_BODY`、`fn body() -> Pixels { px(14.0) }` 等写法），UI 字面量不在档时报 `RUST-FONT-THEME` / `RUST-SPACE-THEME`；报告额外给 `theme` 指标（声明档位、`theme()` 调用数）。
+- **`icon target=gpui|nsh`**：出 `svg().path("icons/x.svg")` / `image("icons/x.svg")` 片段，同一枚 SVG 放在返回值 `svg` 字段；给 `outPath` 时落盘的是 SVG 而不是片段。
+- **截图入口提示**：`Cargo.toml` 里声明了 `snapshot` / `frame-shot` 时，Rust 审查报告会提示「改完直接用它出图，再 `review action=image`」。
+
+### Fixed
+
+- Rust 扫描跳过点目录（`.tmp`、`.git`）：RepoDeck 的 `.tmp/research` 里 vendored 的 gitbutler 源码会被当成本项目，误报 `RUST-GLYPH`。跳过后面向源码的扫描从 213 个文件降到 18 个。
+
 ## [0.4.3] - 2026-12-07
 
 Rust 项目根不再被设计稿 HTML 抢走：带 `Cargo.toml` 时优先 `RUST-*` 源码事实通道。

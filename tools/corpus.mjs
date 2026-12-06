@@ -126,6 +126,11 @@ export function resolveTargets({ repo = REPO, env = process.env, allowMissingLoc
 				const path = abs(override);
 				return { ...base, path, layout: path, taste: path, source: "local", state: existsSync(path) ? "local-ok" : "local-missing" };
 			}
+			// 本机专用目标（声明了 env、仓库里没有路径）：没配置就是「未配置」。
+			// 不能退回仓库根——那会把插件自己当成 Flow-Pilot 扫，selfcheck 报整屏假回归。
+			if (target.taste === undefined && target.layout === undefined) {
+				return { ...base, path: null, source: null, state: "unconfigured" };
+			}
 			const taste = abs(target.taste ?? ".");
 			const layout = abs(target.layout ?? target.taste ?? ".");
 			const missing = existsSync(taste) === false || existsSync(layout) === false;

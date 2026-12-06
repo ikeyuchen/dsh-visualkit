@@ -456,6 +456,15 @@ test("样本契约：manifest 合法、lock 一致、没有游离文件、历史
 	const broken = resolved.targets.filter((one) => one.state === "repo-missing").map((one) => `${one.id}→${one.path}`);
 	assert.deepEqual(broken, [], "仓库内样本缺失（样本没了就是失败，不是跳过）");
 
+	// 本机专用目标（flow-pilot / echo / colibri）没配置时必须是 unconfigured。
+	// 退回仓库根会把插件自己当样本扫，selfcheck 会报整屏假回归。
+	for (const one of resolved.targets.filter((target) => typeof target.env === "string" && target.kind === "source")) {
+		assert.ok(
+			one.state === "unconfigured" || one.state === "local-ok" || one.state === "local-missing",
+			`${one.id}: 本机目标没配置时应为 unconfigured，实际 ${one.state}（${one.path}）`
+		);
+	}
+
 	assert.deepEqual(verifyLock(), [], "corpus/lock.json 与样本内容不一致（有意修改后跑 npm run corpus:lock）");
 
 	const htmlRows = resolved.targets.filter((one) => one.kind === "html" && one.expect !== undefined);

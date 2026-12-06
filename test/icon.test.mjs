@@ -25,6 +25,13 @@ import { meta } from "../lib/icondb.js";
 const DATA = JSON.parse(readFileSync(new URL("../data/lucide-icons.json", import.meta.url), "utf8"));
 const TARGET_LIST = ["colibri", "dsh-plugin", "whale", "raw"];
 // 与 helpers.CAN_RENDER 同一份 vendored resvg；直接 new Resvg 渲染（不经 render.js 的字体初始化）
+
+/** action=check 已并入 emit：统一走 emit，然后取 value.audit。 */
+async function check(args) {
+	const { value, text } = await call("icon", { action: "emit", ...args });
+	return { value: value.audit, text };
+}
+
 const { Resvg } = CAN_RENDER ? createRequire(join(REPO, "package.json"))(join(REPO, "vendor", "resvg", "index.js")) : {};
 
 /* -------------------------------- find -------------------------------- */
@@ -553,7 +560,8 @@ test("批量出码：path 传 .json 图标集，逐枚出码且不写盘", async
 	assert.deepEqual(value.items.map((one) => one.name), ["term", "power"]);
 	assert.match(text, /【term】/, "批量文本应按名字分节");
 	assert.equal((value.code.match(/viewBox="0 0 16 16"/g) ?? []).length, 2, "两枚都应是 16 网格");
-	assert.ok(value.notes.some((one) => one.includes("icon check")), `批量应提示 check 复核语言：${value.notes.join(" | ")}`);
+	assert.ok(value.audit !== undefined, "批量出码应顺带体检（audit 挂在返回值上）");
+	assert.equal(value.audit.count, 2, "体检应覆盖两枚字形");
 	await rejects(
 		() => call("icon", { action: "emit", path: set, grid: "16", linesOnly: true, target: "raw", outPath: join(dir, "out.svg") }),
 		/outPath/,
@@ -607,7 +615,7 @@ test("find set=：项目图标集排前面，通用图标集补齐", async (t) =
 
 /* ---------------------------- check：图标语言体检 ---------------------------- */
 
-test("check：按声明的语言体检项目图标模块，越界的点名到行，合规的不误报", async (t) => {
+test("emit 体检：按声明的语言体检项目图标模块，越界的点名到行，合规的不误报", async (t) => {
 	const dir = tempDir(t, "icon-check");
 	writeTree(dir, {
 		"icons.tsx": `export const GLYPHS = {
@@ -617,7 +625,7 @@ test("check：按声明的语言体检项目图标模块，越界的点名到行
 } as const;
 `
 	});
-	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: true } });
+	const { value, text } = await check({ path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: true } });
 	assert.equal(value.count, 3, "三枚都要进报告");
 	assert.equal(value.failing, 2, "refresh-cw（曲线）与 play（非 45°）应越界，panel-left 合规");
 	assert.ok(value.counts.error >= 2, `应至少有 2 条 error，实际 ${JSON.stringify(value.counts)}`);
@@ -631,42 +639,42 @@ test("check：按声明的语言体检项目图标模块，越界的点名到行
 	assert.match(text, /给 path 自绘/, "越界时要给可执行出口");
 });
 
-test("check：语言里没声明 45° 时，曲线与斜线不算错（只有 warn）", async (t) => {
+test("emit 体检：语言里没声明 45° 时，曲线与斜线不算错（只有 warn）", async (t) => {
 	const dir = tempDir(t, "icon-check-loose");
 	writeTree(dir, { "icons.tsx": 'export const G = { "refresh-cw": "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4" };\n' });
-	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: false } });
+	const { value, text } = await check({ path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: false } });
 	assert.equal(value.failing, 0, "没声明只许直线时不该判越界");
 	assert.ok(value.items[0].findings.every((one) => one.severity === "warn"), "曲线降为 warn");
 	assert.match(text, /均未越界/, "全过时也要说清楚没有越界");
 });
 
-test("check：16 栅格口径才开始查 0.5 网格落点", async (t) => {
+test("emit 体检：16 栅格口径才开始查 0.5 网格落点", async (t) => {
 	const dir = tempDir(t, "icon-check-grid");
 	writeTree(dir, { "icons.json": JSON.stringify([{ name: "edge", d: "M3.3 3.3h17v17h-17z" }]) });
-	const loose = await call("icon", { action: "check", path: join(dir, "icons.json"), lang: { grid: "24" } });
-	const strict = await call("icon", { action: "check", path: join(dir, "icons.json"), lang: { grid: "16" } });
+	const loose = await check({ path: join(dir, "icons.json"), lang: { grid: "24" } });
+	const strict = await check({ path: join(dir, "icons.json"), lang: { grid: "16" } });
 	assert.equal(loose.value.items[0].findings.some((one) => one.code === "offgrid"), false, "24 栅格不查 0.5 落点");
 	assert.equal(strict.value.items[0].findings.some((one) => one.code === "offgrid"), true, "16 栅格必须查 0.5 落点");
 	assert.equal(strict.value.lang.linesOnly, true, "grid=16 默认只许直线（TUI 约定）");
 });
 
-test("check：一条内联 d 也能体检；缺 path 报人话", async () => {
-	const one = await call("icon", { action: "check", path: "M4 4h16v16H4z", lang: { grid: "16" } });
+test("emit 体检：一条内联 d 也能体检；缺 path 报人话", async () => {
+	const one = await check({ path: "M4 4h16v16H4z", lang: { grid: "16" } });
 	assert.equal(one.value.count, 1);
 	assert.equal(one.value.ok, true, "整数坐标的方框在 16 栅格下应合规");
-	await rejects(() => call("icon", { action: "check" }), /requires path/, "缺 path 要说清楚要什么");
+	await rejects(() => check({}), /requires name, text or path/, "缺输入要说清楚要什么");
 });
 
-test("check：文件里声明的描边与 lang 不一致时点名（不静默放过）", async (t) => {
+test("emit 体检：文件里声明的描边与 lang 不一致时点名（不静默放过）", async (t) => {
 	const dir = tempDir(t, "icon-check-decl");
 	writeTree(dir, { "icons.tsx": 'const S = { strokeWidth: 1.5, strokeLinejoin: "miter" };\nexport const G = { "box": "M4 4h16v16H4z" };\n' });
-	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "16", stroke: 1.2 } });
+	const { value, text } = await check({ path: join(dir, "icons.tsx"), lang: { grid: "16", stroke: 1.2 } });
 	assert.equal(value.ok, false, "声明 1.5 与 lang 1.2 不一致时不算通过");
 	assert.deepEqual(value.mismatch.map((one) => one.key), ["stroke"], "只报真正不一致的那一项");
 	assert.match(text, /lang\.stroke=1\.2/, "文本要点出期望值");
 });
 
-test("check：报告带原行与可机械替换的行级补丁；替换点不唯一时明确不给建议", async (t) => {
+test("emit 体检：报告带原行与可机械替换的行级补丁；替换点不唯一时明确不给建议", async (t) => {
 	const dir = tempDir(t, "icon-check-patch");
 	writeTree(dir, {
 		"icons.tsx": `const S = { strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -679,7 +687,7 @@ export const G = {
 export const G = { "box": "M4 4h16v16H4z" };
 `
 	});
-	const { value, text } = await call("icon", { action: "check", path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: true, stroke: 1.2 } });
+	const { value, text } = await check({ path: join(dir, "icons.tsx"), lang: { grid: "24", linesOnly: true, stroke: 1.2 } });
 	const stroke = value.patches.find((one) => one.from === "1.5");
 	assert.ok(stroke !== undefined, `声明不一致要给补丁，实际 ${JSON.stringify(value.patches)}`);
 	assert.equal(stroke.line, 1, "补丁要落在声明那一行");
@@ -691,12 +699,12 @@ export const G = { "box": "M4 4h16v16H4z" };
 	assert.match(text, /↳ 原行：/, "文本里也要显示原行");
 
 	// 同一行里同一个数值出现两次：不给替换建议，说明为什么
-	const dup = await call("icon", { action: "check", path: join(dir, "dup.tsx"), lang: { grid: "16", stroke: 1.2 } });
+	const dup = await check({ path: join(dir, "dup.tsx"), lang: { grid: "16", stroke: 1.2 } });
 	assert.equal(dup.value.patches[0].unique, false, "替换点不唯一时不能标成可替换");
 	assert.match(dup.text, /出现 2 次，替换点不唯一/, "要说清为什么没给补丁");
 });
 
-test("check：目录模式只认 .svg 与 icon 模块，图表路径与其它的源码不参与", async (t) => {
+test("emit 体检：目录模式只认 .svg 与 icon 模块，图表路径与其它的源码不参与", async (t) => {
 	// 实测教训：早先扫整个 src/ 会把图表路径（M10 80 C…）与测试夹具当图标，
 	// 45 枚「图标」全是普通代码字符串。目录模式因此收得很紧。
 	const dir = tempDir(t, "icon-check-dir");
@@ -708,45 +716,45 @@ test("check：目录模式只认 .svg 与 icon 模块，图表路径与其它的
 		"src/logo.svg": '<svg xmlns="http://www.w3.org/2000/svg"><path d="M2 2h20v20H2z"/></svg>\n',
 		"README.md": "# 说明\n"
 	});
-	const { value } = await call("icon", { action: "check", path: join(dir, "src"), lang: { grid: "16" } });
+	const { value } = await check({ path: join(dir, "src"), lang: { grid: "16" } });
 	assert.deepEqual(value.items.map((one) => one.name).sort(), ["box", "logo"], "只应收到 icons.tsx 与 logo.svg 里的字形");
 	assert.deepEqual(value.scanned, { files: 3 }, "报告要说清扫了几个文件（icons.tsx / kind-icons.ts / logo.svg；kind-icons 没有字典条目，贡献 0 枚）");
 	assert.ok(value.items.every((one) => one.file !== undefined), "目录模式下每枚都要带相对路径");
 
 	const empty = tempDir(t, "icon-check-empty");
 	writeTree(empty, { "data.ts": 'const x = { path: "M0 0 L100 0 L100 100 Z" };\n' });
-	await rejects(() => call("icon", { action: "check", path: empty }), /目录模式只认/, "扫不到时要说明目录模式的扫描范围");
+	await rejects(() => check({ path: empty }), /目录里没有 .svg/, "扫不到时要说明目录模式的扫描范围");
 });
 
-test("check：allow 按「图标名」或「图标名:code」放过，报告里明示放过了什么", async (t) => {
+test("emit 体检：allow 按「图标名」或「图标名:code」放过，报告里明示放过了什么", async (t) => {
 	const dir = tempDir(t, "icon-check-allow");
 	writeTree(dir, {
 		"icons.tsx": 'export const G = {\n\t"box": "M4 4h16v16H4z",\n\t"play": "M8 5l11 7-11 7z"\n};\n'
 	});
 	const path = join(dir, "icons.tsx");
 	const lang = { grid: "24", linesOnly: true };
-	const raw = await call("icon", { action: "check", path, lang });
+	const raw = await check({ path, lang });
 	assert.equal(raw.value.failing, 1, "play 的斜线默认越界");
 
-	const byCode = await call("icon", { action: "check", path, lang, allow: ["play:diagonal"] });
+	const byCode = await check({ path, lang, allow: ["play:diagonal"] });
 	assert.equal(byCode.value.failing, 0, "allow 后不再算越界");
 	assert.deepEqual([...new Set(byCode.value.allowed.map((one) => one.by))], ["play:diagonal"]);
 	assert.match(byCode.text, /已按 allow 放过 \d+ 条：play:diagonal/, "放过也要写出来，不能静默");
 
-	const byName = await call("icon", { action: "check", path, lang, allow: ["play"] });
+	const byName = await check({ path, lang, allow: ["play"] });
 	assert.deepEqual([...new Set(byName.value.allowed.map((one) => one.by))], ["play"], "按图标名放过整枚");
 
-	const byRule = await call("icon", { action: "check", path, lang, allow: ["diagonal"] });
+	const byRule = await check({ path, lang, allow: ["diagonal"] });
 	assert.equal(byRule.value.failing, 0, "按 code 放过整条规则");
 });
 
-test("check：项目级 .icon-language.json 打底，调用参数覆盖", async (t) => {
+test("emit 体检：项目级 .icon-language.json 打底，调用参数覆盖", async (t) => {
 	const dir = tempDir(t, "icon-language-file");
 	writeTree(dir, {
 		".icon-language.json": JSON.stringify({ lang: { grid: "16", linesOnly: true, stroke: 1.5 }, allow: ["play"] }),
 		"src/icons.tsx": 'export const G = {\n\t"box": "M4 4h16v16H4z",\n\t"play": "M8 5l11 7-11 7z",\n\t"dot": "M3.3 3.3h2v2h-2z"\n};\n'
 	});
-	const fromFile = await call("icon", { action: "check", path: join(dir, "src", "icons.tsx") });
+	const fromFile = await check({ path: join(dir, "src", "icons.tsx") });
 	assert.equal(fromFile.value.language.file.endsWith(".icon-language.json"), true, "应从 path 往上找到项目声明");
 	assert.equal(fromFile.value.lang.grid, 16, "文件里的 grid 生效");
 	assert.equal(fromFile.value.lang.linesOnly, true, "文件里的 linesOnly 生效");
@@ -760,27 +768,27 @@ test("check：项目级 .icon-language.json 打底，调用参数覆盖", async 
 	assert.match(fromFile.text, /语言来自 \.icon-language\.json/, "报告要说明语言来自哪里");
 
 	// 调用参数覆盖文件：grid 给 24 时不查 0.5 落点，dot 的 offgrid 不再报
-	const overridden = await call("icon", { action: "check", path: join(dir, "src", "icons.tsx"), lang: { grid: "24", linesOnly: false } });
+	const overridden = await check({ path: join(dir, "src", "icons.tsx"), lang: { grid: "24", linesOnly: false } });
 	assert.equal(overridden.value.lang.grid, 24, "参数覆盖文件");
 	assert.equal(overridden.value.failing, 0, "覆盖后 dot 的 offgrid 不成立");
 
 	// 参数里的 allow 与文件里的 allow 是并集
-	const union = await call("icon", { action: "check", path: join(dir, "src", "icons.tsx"), allow: ["dot"] });
+	const union = await check({ path: join(dir, "src", "icons.tsx"), allow: ["dot"] });
 	assert.deepEqual([...new Set(union.value.allowed.map((one) => one.by))].sort(), ["dot", "play"]);
 	assert.equal(union.value.failing, 0, "文件 allow + 参数 allow 合起来就都放过了");
 
 	// 坏 JSON 要说清是哪个文件，而不是裸 SyntaxError
 	writeTree(dir, { ".icon-language.json": "{ not json" });
-	await rejects(() => call("icon", { action: "check", path: join(dir, "src", "icons.tsx") }), /\.icon-language\.json 不是合法 JSON/, "坏 JSON 要指名文件");
+	await rejects(() => check({ path: join(dir, "src", "icons.tsx") }), /\.icon-language\.json 不是合法 JSON/, "坏 JSON 要指名文件");
 });
 
-test("check：不认识的文件类型直接说不认（不把内联 svg 的属性名当图标名）", async (t) => {
+test("emit 体检：不认识的文件类型直接说不认（不把内联 svg 的属性名当图标名）", async (t) => {
 	const dir = tempDir(t, "icon-check-ext");
 	writeTree(dir, { "page.html": '<svg stroke-width="1.5" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>' });
-	await rejects(() => call("icon", { action: "check", path: join(dir, "page.html") }), /不认这种文件做图标集/, "HTML 不该被当图标模块来扫");
+	await rejects(() => check({ path: join(dir, "page.html") }), /不认这种文件做图标集/, "HTML 不该被当图标模块来扫");
 });
 
-test("check：语法错的 d 在没声明 45° 的语言下也算 error（数据坏了不是风格问题）", async (t) => {
+test("emit 体检：坏字形在出码阶段就报错，不产出半成品", async (t) => {
 	const dir = tempDir(t, "icon-check-syntax");
 	writeTree(dir, {
 		"set.json": JSON.stringify([
@@ -788,11 +796,9 @@ test("check：语法错的 d 在没声明 45° 的语言下也算 error（数据
 			{ name: "ok", d: "M4 4h16v16H4z" }
 		])
 	});
-	const { value } = await call("icon", { action: "check", path: join(dir, "set.json"), lang: { grid: "24", linesOnly: false } });
-	const bad = value.items.find((one) => one.name === "bad-command");
-	assert.equal(bad.ok, false, "不认识的命令必须判越界，不能被 linesOnly=false 放过");
-	assert.ok(bad.findings.some((one) => one.code === "command" && one.severity === "error"));
-	assert.equal(value.items.find((one) => one.name === "ok").ok, true, "正常字形不受影响");
+	// check 并入 emit 后，坏数据在出码时就被挡住：错误要指名是哪一枚，而不是含糊的「收到空值」
+	const error = await rejects(() => check({ path: join(dir, "set.json"), lang: { grid: "24", linesOnly: false } }), /出码失败/);
+	assert.match(error.message, /bad-command/, "错误要点名是哪一枚");
 });
 
 /* ------------------- 外部图标集（一枚一文件）与 TS 条目 ------------------- */

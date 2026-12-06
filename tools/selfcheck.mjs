@@ -51,7 +51,7 @@ const CORPUS = resolved.targets
 const unconfigured = resolved.targets.filter((target) => target.state === "unconfigured").map((target) => `${target.label}（${target.id}）`);
 
 /**
- * 图标体检：把目标目录交给 icon action=check（默认口径，项目有 .icon-language.json 就用它）。
+ * 图标体检：把目标目录交给 icon action=emit，取它附带的 audit（项目有 .icon-language.json 就用它）。
  * 扫不到图标不是错误——大多数样本是单文件 HTML，本来就没有图标模块。
  * 这里存的是「edo 默认口径下的告警分布」，用来盯「以前不报、现在报」。
  */
@@ -78,10 +78,12 @@ async function sampleIcons(root) {
 	const def = await iconTool();
 	let value;
 	try {
-		value = await def.execute({ action: "check", path: root }, { agent: { id: "selfcheck" }, signal: undefined });
+		const emitted = await def.execute({ action: "emit", path: root }, { agent: { id: "selfcheck" }, signal: undefined });
+		value = emitted.audit;
 	} catch {
 		return { glyphs: 0, failing: 0, codes: {} };
 	}
+	if (value === undefined) return { glyphs: 0, failing: 0, codes: {} };
 	const codes = {};
 	for (const item of value.items ?? []) {
 		for (const finding of item.findings ?? []) {

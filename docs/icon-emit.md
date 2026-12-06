@@ -65,14 +65,14 @@ icon find query="file type" set="src/icons.tsx"                          → 先
 - **几何不兼容时就自绘，但别放弃工具**：给 `path` 你写的 `d`，让它按项目语言出码（`ts=` 直接产字典条目、`linesOnly` 校验直线约束）。这类项目里它最实在的用法是当出码器与校验器：形状自己画，参数与体检交给它。
 - **品牌字标**：库里没有，也不建议用 `text`（它走系统字体填充，CJK 字重随字体漂，和 1.5 描边图标不等重）；用 `path` 写成同描边的字形。
 
-## 语言体检：`action=check`
+## 语言体检：`emit` 顺带完成
 
-把项目里的整套字形按它自己声明的语言过一遍，只读、不改码：
+出码时顺手把整套字形按声明的语言过一遍，不需要单独调用；结果挂在返回值 `audit` 上，有越界、显式声明了语言、或批量出码时才打印：
 
 ```text
-icon check path="src/icons.tsx" lang={grid:"24", linesOnly:true}   → 项目图标模块，逐枚报
-icon check path="src/icons/" lang={grid:"16"}                      → .svg 目录；16 栅格额外查 0.5 落点
-icon check path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内联 d
+icon emit path="src/icons.tsx" lang={grid:"24", linesOnly:true}   → 出码 + 逐枚体检
+icon emit path="src/icons/" grid="16"                             → .svg 目录；16 栅格额外查 0.5 落点
+icon emit path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内联 d
 ```
 
 | finding | 触发条件 | 严重度 |
@@ -92,7 +92,7 @@ icon check path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内
    → 改这一行 icons.tsx:33：1.5 → 1.2
 ```
 
-补丁只在「该行里这个值只出现一次」时给（`patches[].unique`）；出现多次时只报行号并说明「替换点不唯一」，不猜。`check` 全程只读，不写项目文件。
+补丁只在「该行里这个值只出现一次」时给（`patches[].unique`）；出现多次时只报行号并说明「替换点不唯一」，不猜。体检只读源码；只有显式给 `outPath` 时才写你指定的文件。
 
 `path` 给**目录**时只扫两类来源：`.svg` 文件，以及文件名里带 `icon` 的模块（`icons.tsx`、`kind-icons.ts`）；跳过 `node_modules` / `dist` / `out` / `build` / `*.test.*` / `__tests__` / `fixtures`，报告首行写清扫了几个文件。为什么收得这么紧：实测扫真实仓库的 `src/` 会把图表路径（`path: 'M 10 80 C …'`）和测试夹具里的大矩形当成图标——45 枚「图标」全是普通代码字符串。项目若用常量拼字形（`const FILE_PAGE = 'M…'`）而不是字典，直接把那个文件指给 `path`。
 
@@ -107,7 +107,7 @@ const plus = tui({ stroke: ['M8 3v10', 'M4 7h8'] })   // 常量 + 数组 → 名
 **登记例外**：有些字形故意破例（播放三角约 36°、AI 星芒是 2:1 尖角）。用 `allow` 放过，报告会写清放过了什么，不静默：
 
 ```text
-icon check path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allow=["ai","resume","aiRuntime"]
+icon emit path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allow=["ai","resume","aiRuntime"]
 → · 已按 allow 放过 23 条：ai, resume, aiRuntime
 ```
 
@@ -115,7 +115,7 @@ icon check path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allo
 
 ### 项目级声明：`.icon-language.json`
 
-`lang` / `allow` 是**项目事实**，不该每次调用现编。放在项目根（或图标目录旁）即可，`check` 会从 `path` 所在目录往上找，最多 6 层，第一个命中为准：
+`lang` / `allow` 是**项目事实**，不该每次调用现编。放在项目根（或图标目录旁）即可，体检会从 `path` 所在目录往上找，最多 6 层，第一个命中为准：
 
 ```json
 {

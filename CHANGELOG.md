@@ -2,6 +2,24 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.2] - 2026-12-07
+
+`icon` 的 `action=check` 并入 `emit`：出码时顺带按声明语言体检，不再单独占一个 action。
+
+### Changed
+
+- `icon emit` 在出码后自动体检，结果挂在返回值 `audit` 上；有越界、显式声明了语言、或批量出码时才打印，单枚干净图标不多一行。
+- `lang` / `allow` 的说明改为 emit 口径；体检仍读 `.icon-language.json`（文件打底、参数覆盖、`allow` 取并集）。
+
+### Removed
+
+- `icon action=check`：从发布到现在 0 次真实调用，入口并入 `emit`。项目图标集的逐枚体检、`allow`、行级补丁能力都保留，只是不再有独立调用。
+
+### Fixed
+
+- 图标集里的坏字形（如不认识的 `B` 命令）在出码阶段就点名报错，不再只剩一句「收到空值」。
+- 项目 `.icon-language.json` 里声明的 `grid` / `linesOnly` 不再被 emit 的默认 24 栅格覆盖：只有显式传 `grid` / `linesOnly` 才覆盖文件。
+
 ## [0.4.1] - 2026-12-06
 
 `render action=html` 支持双引擎：默认优先 **Firefox（Gecko）**，Chromium 系（Chrome / Edge）作为后备；`selector` 与 `pageScale ≠ 1` 自动切到 Chromium，因为 Firefox 无头模式不输出 DOM、截图也固定 1x。返回值新增 `engine` / `engineVersion`，文本回报“渲染引擎：Firefox 161.0.1”。

@@ -12,7 +12,7 @@ body:
     attributes:
       label: 受影响的工具 / Affected tool
       options:
-        - icon (find / emit / check)
+        - icon (find / emit)
         - render (svg / html)
         - review (auto / source / image / svg)
         - 插件加载 / plugin loading

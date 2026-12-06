@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `icon action=find` | 在 8331 枚内置图标里按中英文、别名、类目检索（lucide 2029 + tabler 6302） | 想知道「有没有一枚叫这个的图标」 | 品牌/商标类不在库里，空结果会给三条出口 |
 | `icon action=emit` | 按项目约定出码：一枚字形 / 整个 `.svg` 目录 / 项目自己的图标模块；9 种预设 + 正交参数（`paint` / `caps` / `join` / `strokeWidth` / `container` / `inset` / 渐变 / `shapes`） | 要一段能直接粘进项目的图标代码 | 能改描边风格，**改不动路径拓扑**（曲线换折线、改比例） |
-| `icon action=check` | 按声明的语言（`lang`）体检整套图标：`curve` / `diagonal` / `offgrid` / `bleed` / `center`，报 `文件:行` | 项目已有一层 `icons.tsx`，要确认新加的几枚没跑偏 | 判的是几何，不是审美 |
+| `icon action=emit`（体检） | 出码时按声明的语言（`lang`）顺带体检：`curve` / `diagonal` / `offgrid` / `bleed` / `center`，报 `文件:行` | 项目已有一层 `icons.tsx`，要确认新加的几枚没跑偏 | 判的是几何，不是审美；有越界/显式声明/批量时才打印 |
 | 批量与 TS 条目 | `path` 给目录/图标集 → 一次出整套；`ts="tui"` → 直接产 `name: tui('M…')` 字典条目 | 一次补齐 10 枚以上图标 | `.svg` 目录一次最多 24 枚；批量不接受 `outPath` |
 | 16 网格手绘门禁 | `grid=16` + `linesOnly=true`：只许直线与 45°、坐标落 0.5 网格，违规直接报 | TUI / 终端类界面 | 库内字形是 24 网格，套 16 只对手绘 `path` 生效 |
 
@@ -75,7 +75,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 
 | 工具 | 主要参数 |
 |---|---|
-| `icon` | `action`(find/emit/check) · `query` · `limit` · `name` · `path` · `set` · `grid`(16/24) · `linesOnly` · `target`(colibri/dsh-plugin/whale/raw，默认 raw) · `style`(9 种) · `paint` · `caps` · `join` · `container` · `radius` · `inset` · `gradient` · `gradientAngle` · `stops` · `duoOpacity` · `shadow` · `dash` · `fillRule` · `shapes` · `size` · `strokeWidth` · `color` · `color2` · `text` · `textSize` · `ts` · `lang` · `allow` · `outPath` |
+| `icon` | `action`(find/emit) · `query` · `limit` · `name` · `path` · `set` · `grid`(16/24) · `linesOnly` · `target`(colibri/dsh-plugin/whale/raw，默认 raw) · `style`(9 种) · `paint` · `caps` · `join` · `container` · `radius` · `inset` · `gradient` · `gradientAngle` · `stops` · `duoOpacity` · `shadow` · `dash` · `fillRule` · `shapes` · `size` · `strokeWidth` · `color` · `color2` · `text` · `textSize` · `ts` · `lang` · `allow` · `outPath` |
 | `render` | `action`(html/svg) · `html` · `svg` · `out` · `width`(数字或数组) · `height` · `fullPage` · `selector` · `pageScale` · `sizes` · `ico` |
 | `review` | `action`(auto/source/image/svg) · `root` · `profile`(balanced/strict/structure) · `allow` · `ignore` · `changed` · `render` · `width` · `height` |
 

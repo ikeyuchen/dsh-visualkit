@@ -2,6 +2,12 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.2] - 2026-12-07
+
+### Fixed
+
+- **内联 HTML + 目录 `out` 出不了图**：内联标记没有文件名，`basename()` 会按 `/` 切到 `</div>` 之后，文件名变成 `div>.png`（Windows 非法字符），浏览器退出码 0 但不出图；单张与多档宽两条路都受影响。现在内联标记一律兜底 `page`，并清掉路径里的非法字符，文件输入仍按原文件名（`comment-emoji.html` → `comment-emoji.png`）。
+
 ## [0.4.1] - 2026-12-07
 
 提示词与工具描述收敛：提示段按官方插件的口径只讲「什么时候该想到我」，参数说明统一成英文短句。

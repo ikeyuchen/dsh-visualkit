@@ -1,6 +1,6 @@
 {
   "name": "dsh-visualkit",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "视觉工具箱（Visual Toolkit）：图标检索与出码（含图标语言体检，可出 gpui / nsh 片段）、可读性与审美审查（HTML/CSS、Rust UI 源码、截图、SVG）、SVG 与 HTML 本地出图。只给可量的视觉能力，不给风格目录；渲染本地完成，仅 HTML→PNG 调本机浏览器。",
   "license": "MIT",
   "author": "ikeyuchen",

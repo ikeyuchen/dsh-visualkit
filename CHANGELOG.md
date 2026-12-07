@@ -2,6 +2,21 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.1] - 2026-12-07
+
+提示词与工具描述收敛：提示段按官方插件的口径只讲「什么时候该想到我」，参数说明统一成英文短句。
+
+### Changed
+
+- **提示段从 522 字符压到 341**：去掉 `Art toolkit: icon, render, review.` 这类工具名罗列（工具在 tools 清单里），删掉「别手拼 `msedge --headless`」的否定式与实现细节，只留覆盖范围、质量底线与风格声明；工具全不可见时仍返回空。
+- **参数说明统一英文**并压成 `action: 含义 (默认值)` 形式（`render` 11 条、`review` 9 条），与官方插件一致；`shapes` 的父描述写清结构（`name/path + transform, color, weight, subtract`），`lang` 的 5 个子字段并入父描述。
+- 常驻字符 2393 → 2506：英文参数说明按字符计更长，按 token 计更短（中文 1 字 ≈ 1 token，英文 1 字符 ≈ 0.25 token）。
+
+### Fixed
+
+- `review` 描述补 `Rust UI source: facts only, no score`：gpui-kit / NSH 的源码走事实通道不打分，旧描述会让模型等一个不存在的分数。
+- `icon` 描述不再写随 `iconPacks` 变化的精确数量（2029 / 6302）。
+
 ## [0.4.0] - 2026-12-07
 
 工具面收敛到 3 个，并把 Rust UI（gpui-kit / NSH）接进来：`review` 读得懂 Rust 源码事实，`icon` 直接出 `IconName`，`render` 默认走 Firefox。

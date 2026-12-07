@@ -90,7 +90,7 @@ test("工具面固定 3 个：不做档位，任何配置都装全部", async ()
 	assert.equal(reg.defs.size, 3);
 	assert.equal(reg.config.toolsetProfile, undefined, "档位键已移除");
 	const text = reg.section.text({ scope: {} });
-	for (const name of TOOL_NAMES) assert.ok(text.includes(name), `提示段应提到 ${name}`);
+	assert.ok(text.length > 100, "提示段应给出这组工具的覆盖范围与质量底线");
 });
 
 test("常驻预算：3 个工具合计 ≤ 3100 字符（每请求都算钱）", async () => {
@@ -117,20 +117,22 @@ test("常驻预算：3 个工具合计 ≤ 3100 字符（每请求都算钱）",
 	assert.ok(chars >= 800, `常驻字符 ${chars} 过少：工具说明可能丢了关键信息`);
 });
 
-test("提示段：覆盖全部工具名、可被 scope 隐藏、无过时命名", async () => {
+test("提示段：质量底线常驻、可被 scope 隐藏、不罗列工具名、无过时命名", async () => {
 	const { section } = await toolRegistry();
 	const text = section.text({ scope: {} });
-	for (const name of TOOL_NAMES) assert.ok(text.includes(name), `提示段没提到 ${name}`);
 	for (const anchor of ["1.6", "4px", ".design-intent.json"]) {
 		assert.ok(text.includes(anchor), `提示段缺质量底线「${anchor}」：模型会又开始堆 emoji 和 12px 字`);
 	}
+	// 工具名不再写进提示段：工具本身在 tools 清单里，重复只是常驻成本（与官方插件同一取舍）
+	assert.doesNotMatch(text, /Art toolkit:/, "提示段不该再罗列工具名");
+	assert.ok(text.length <= 420, `提示段 ${text.length} 字符过长（官方同位置约 80 字符）`);
 	assert.equal(section.text({ scope: { hideIcon: true } }), "", "icon 不可见时提示段应为空");
 	for (const stale of ["taste_check", "layout_check", "morph", "design_style", "html_edit", "css_edit", "design_render"]) {
 		assert.ok(!text.includes(stale), `提示段还在提已合并的工具 ${stale}`);
 	}
 });
 
-test("提示段：跟随本步 toolSet，被工具集挡掉的工具不写进文字", async () => {
+test("提示段：跟随本步 toolSet（有工具才出现），被工具集挡掉时不提名字", async () => {
 	// 0.2.2 起宿主装配时传入本步准入的工具集（含 when 条件与装配期移除），
 	// 工具声明按它生成；提示段若仍按注册表列，就会出现「文字里有、模型调不到」。
 	const { section } = await toolRegistry();
@@ -139,16 +141,16 @@ test("提示段：跟随本步 toolSet，被工具集挡掉的工具不写进文
 		["render", {}]
 	]);
 	const text = section.text({ scope: {}, toolSet: { view: () => admitted } });
-	assert.ok(text.startsWith("Art toolkit: icon, render."), `只应列本步工具，实际：${text}`);
-	assert.equal(text.includes("review"), false, "被工具集挡掉的 review 不应写进提示段");
+	assert.ok(text.length > 100, `还有工具可见时提示段不应为空，实际：${text.slice(0, 40)}`);
+	assert.equal(text.includes("Art toolkit"), false, "不逐个列工具名");
 	assert.ok(text.includes("4px"), "工具集分支也要带质量底线");
 
-	// 旧宿主（0.2.1 及以前）的装配上下文没有 toolSet：按注册表列全部可见工具。
-	assert.ok(section.text({ scope: {} }).includes("review"), "没有 toolSet 时应退回注册表");
+	// 旧宿主（0.2.1 及以前）的装配上下文没有 toolSet：按注册表判可见性。
+	assert.ok(section.text({ scope: {} }).length > 100, "没有 toolSet 时应退回注册表");
 
 	// 已释放或 scope 不匹配的工具集返回空 Map：不能据此把提示段清空。
 	const stale = section.text({ scope: {}, toolSet: { view: () => new Map() } });
-	assert.ok(stale.includes("review"), "空工具集应退回注册表，而不是把提示段清空");
+	assert.ok(stale.length > 100, "空工具集应退回注册表，而不是把提示段清空");
 });
 
 /* ------------------------------ 2. Config ------------------------------ */

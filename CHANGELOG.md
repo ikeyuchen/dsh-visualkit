@@ -2,142 +2,53 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [0.7.0] - 2026-12-07
+## [0.4.0] - 2026-12-07
 
-Rust 侧的判据修到能读懂 gpui-kit 的真实写法：间距不再把宽高算进去，`.p_6()` 这类步长方法进分母，图标出码直接给 `IconName`。
-
-### Added
-
-- **`icon target=gpui` 命中名单时出 `IconName::Search`**：名字在 gpui-kit 自带的 1830 枚图标里（`data/gpui-kit-icons.json`，按 `gpui-kit-assets` 0.12.0 / lucide 1.43.0 生成，与 0.11.0 名单相同）就出枚举，不用自己放 SVG、不用注册 AssetSource；不在名单里才退回 `svg().path("icons/<name>.svg")` 并说明要自备资源、别占用 `icons/` 前缀。
-- 文案载体新增 `Label::new("…")` / `Text::new("…")`：RepoDeck 49 条、Flow-Pilot 154 条（其中 3 处 `✓`/`▾` 字形当图标）、Colibri 15 条此前完全读不到。
-- Rust 通道的 `spacing` 指标拆出 `steps` / `literals`，新增 `sizes` 指标（宽高与定位的 `px()` 计数）。
-
-### Fixed
-
-- **`RUST-SPACE-OFF` 不再把宽高当间距**：`.w(px(22.0))` 这类尺寸被算进「间距不在 4 点档位」，Colibri 因此被报 13/28（样本是 `w(22)`、`h(22)`、`w(9)` 的图标尺寸）。现在间距只含 `.p`/`.gap`/`.m` 一族，尺寸单独统计且不判网格；RepoDeck 从「58 处 / 11 处离网格」变成「214 处（步长 213）/ 0 处离网格」。
-- **`.p_6()` / `.gap_2()` / `.p_1p5()` 步长方法计入间距**（N×4px，半档 +2px）：RepoDeck 208 处主要写法此前一条都读不到，「间距合规」对它等于没审。
-- `venv` / `.venv` / `virtualenv` / `site-packages` / `__pycache__` / `_static` 不再参与扫描：Echo 的 `engines/*/venv` 里 streamlit / normalize 的第三方 CSS 与导出的 Sphinx 文档静态资源都被当成项目样式，一份仓库报出 60 条 finding。
-- Rust 通道与 HTML/CSS 通道共用 `lib/skip.js` 的跳过判据，不再各写一份。
-- 主题文件识别补 `typography` / `spacing` / `dimension` / `type-scale` 这类拆分命名。
-
-## [0.6.0] - 2026-12-07
-
-`render action=html` 的 `selector` 现在 Firefox 也能做：不再为了元素级截图退回 Chromium。
-
-### Changed
-
-- **元素盒子改由像素标记测量**（Firefox）：量盒子那一趟把页面内容设为 `visibility:hidden`，给命中的元素描一圈 2px 品红边框，顶部用红点记录命中数；截图后按品红包围盒得到盒子，1:1 裁剪。命中 0 与 0 尺寸都有和 Chromium 一致的报错。
-- 引擎只剩一处必须 Chromium：`pageScale ≠ 1`（Firefox 无头截图固定 1x）。`selector` 不再是切换理由。
-- 文本回报会说明盒子是「按像素标记量」还是「按 DOM 量」。
-
-## [0.5.2] - 2026-12-07
-
-### Fixed
-
-- 不再对 Chromium 执行 `--version` 探测：Windows 上 `msedge --version` 不打印版本，还可能以默认 profile 拉起用户日常的 Edge（后台常驻的 `--no-startup-window` 进程）。`engineVersion` 只对 Firefox 回填，Chromium 的文本只显示引擎名。
-
-## [0.5.1] - 2026-12-07
-
-### Fixed
-
-- 主题字号收集漏掉 `badge` / `metric` 这类角色名：RepoDeck 的 11 / 28 档没进 `theme.fontSizes`，会让走主题的字号被误判成「不在档」。现在认 `BADGE` / `METRIC` / `NUMBER` / `KPI`，RepoDeck 收到 11/12/13/14/16/28/34。
-
-## [0.5.0] - 2026-12-07
-
-面向 Rust UI 的三件事：审查会读项目自己的主题档位，图标能直接出 gpui / nsh 片段，报告会指向应用自带的截图入口。
+工具面收敛到 3 个，并把 Rust UI（gpui-kit / NSH）接进来：`review` 读得懂 Rust 源码事实，`icon` 直接出 `IconName`，`render` 默认走 Firefox。
 
 ### Added
 
-- **Rust 主题感知**：`review action=source` 从 `theme.rs` / `tokens*.rs` 里收项目声明的字号与间距档位（`const TEXT_BODY`、`fn body() -> Pixels { px(14.0) }` 等写法），UI 字面量不在档时报 `RUST-FONT-THEME` / `RUST-SPACE-THEME`；报告额外给 `theme` 指标（声明档位、`theme()` 调用数）。
-- **`icon target=gpui|nsh`**：出 `svg().path("icons/x.svg")` / `image("icons/x.svg")` 片段，同一枚 SVG 放在返回值 `svg` 字段；给 `outPath` 时落盘的是 SVG 而不是片段。
-- **截图入口提示**：`Cargo.toml` 里声明了 `snapshot` / `frame-shot` 时，Rust 审查报告会提示「改完直接用它出图，再 `review action=image`」。
-
-### Fixed
-
-- Rust 扫描跳过点目录（`.tmp`、`.git`）：RepoDeck 的 `.tmp/research` 里 vendored 的 gitbutler 源码会被当成本项目，误报 `RUST-GLYPH`。跳过后面向源码的扫描从 213 个文件降到 18 个。
-
-## [0.4.3] - 2026-12-07
-
-Rust 项目根不再被设计稿 HTML 抢走：带 `Cargo.toml` 时优先 `RUST-*` 源码事实通道。
-
-### Fixed
-
-- `review action=source` 指向 Rust 仓库根时，此前只要目录里出现 `docs/design/*.html` 或 `.tmp/` 里的设计稿就会退回 HTML lane，把几百份设计稿当产品界面扫（实测 RepoDeck 600 个文件、Flow-Pilot 84 个）。现在 `Cargo.toml` 在目标、父级或祖父级时优先 Rust 通道；没有 Cargo 的混合目录（如 Tauri 的前端才是 UI）仍交给 HTML lane。
-- 实测效果：RepoDeck 根从 600 个 HTML 文件变为 213 个 `.rs`（约 1 秒），Flow-Pilot 从 84 个变为 35 个。
-
-## [0.4.2] - 2026-12-07
-
-`icon` 的 `action=check` 并入 `emit`：出码时顺带按声明语言体检，不再单独占一个 action。
+- **Rust UI 源码审查**：`review action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 导入特征，走「源码事实」通道，报 `RUST-COLOR`（主题文件之外的 raw 颜色）、`RUST-FONT-HALF`（11.5 / 13.5 半档字号）、`RUST-FONT-SCALE`、`RUST-SPACE-OFF`、`RUST-GLYPH`（文字字符当图标）、`RUST-ICON-FONT`、`RUST-COPY`；不打排版分，注释与 `#[cfg(test)]` 不参与判定，认不出框架的 `.rs` 不硬套规则。判据取自两家的设计指南。
+- **Rust 主题感知**：从 `theme.rs` / `tokens*.rs` / `typography.rs` 一类文件收项目声明的字号与间距档位（`const TEXT_BODY`、`fn body() -> Pixels { px(14.0) }`、`Length::Px(14.0)`），UI 字面量不在档时报 `RUST-FONT-THEME` / `RUST-SPACE-THEME`；报告给 `theme` 指标（档位、`theme()` 调用数）。主题字号角色认 `BADGE` / `METRIC` / `NUMBER` / `KPI`，RepoDeck 收到 11/12/13/14/16/28/34。
+- **Rust 间距判据覆盖真实写法**：`.p_6()` / `.gap_2()` / `.p_1p5()` 步长按 N×4px、半档 +2px 计入分母；宽高与定位的 `px()` 单独统计（`sizes` 指标）、不按 4 点网格判。RepoDeck 实测间距从「58 处 / 11 处离网格」变成「214 处（步长 213）/ 0 处离网格」，Colibri 那条由 `w(22)` / `h(22)` 误报的 `RUST-SPACE-OFF` 消失。
+- **文案载体**覆盖 `text(...)`、`.child("…")`、`Label::new(...)`、`Text::new(...)`：RepoDeck 49 条、Flow-Pilot 154 条（含 3 处 `✓`/`▾` 字形当图标）、Colibri 15 条此前读不到。
+- **`icon target=gpui|nsh`**：gpui 在名字属于 gpui-kit 自带的 1830 枚图标时直接出 `IconName::Search`（`data/gpui-kit-icons.json`，按 `gpui-kit-assets` 0.12.0 / lucide 1.43.0 生成），不在名单里才退回 `svg().path("icons/<name>.svg")` 并说明要自备资源、别占用 `icons/` 前缀；nsh 出 `image(...)` 并标注适用面。两种都把同一枚 SVG 放在返回值 `svg` 字段，`outPath` 落盘的是 SVG 而不是片段。
+- **`render action=html` 支持 Gecko**：默认优先 Firefox，Chromium 系作后备；`selector` 在 Firefox 上用像素标记法量盒子（内容 `visibility:hidden`、2px 品红边框、顶行红点计命中数），不再为此切 Chromium；`pageScale ≠ 1` 仍走 Chromium。返回值新增 `engine` / `engineVersion`。
+- **截图入口提示**：`Cargo.toml` 声明了 `snapshot` / `frame-shot` 时，Rust 报告提示用应用自己的截图入口出图，再 `review action=image`。
+- `icon emit` 出码后自动体检（`audit` 字段）：有越界、显式声明语言或批量出码时才打印。
 
 ### Changed
 
-- `icon emit` 在出码后自动体检，结果挂在返回值 `audit` 上；有越界、显式声明了语言、或批量出码时才打印，单枚干净图标不多一行。
-- `lang` / `allow` 的说明改为 emit 口径；体检仍读 `.icon-language.json`（文件打底、参数覆盖、`allow` 取并集）。
+- 工具面 5 → 3（`icon` / `render` / `review`），常驻预算 3094 → 2393。
+- Rust 项目根带 `Cargo.toml` 时优先 `RUST-*` 通道，不再被 `docs/design/*.html` 或 `.tmp/` 里的设计稿抢走（实测 RepoDeck 600 个 HTML → 213 个 `.rs`，Flow-Pilot 84 → 35）。
+- Rust 扫描跳过点目录与 `venv` / `.venv` / `site-packages` / `_static` 这类第三方环境、生成目录（RepoDeck 的 `.tmp/research`、Echo 的 `engines/*/venv`），与 HTML/CSS 通道共用同一份跳过判据。
+- `review action=image` 在 clean 截图上只回一行（构图/审美分数 + 一句边界），有 finding 才展开。
+- `render` 的文本回报从「浏览器路径」改成「引擎 + 版本」：同一页面在 Gecko/Blink 下的度量可能差 1px，图是谁出的一眼可查。
+- `review` 的 S1 字号补丁改成「把散落 px 就近改到阶梯值」，不再让用户去跑已删除的 `tidy`。
 
 ### Removed
 
-- `icon action=check`：从发布到现在 0 次真实调用，入口并入 `emit`。项目图标集的逐枚体检、`allow`、行级补丁能力都保留，只是不再有独立调用。
-
-### Fixed
-
-- 图标集里的坏字形（如不认识的 `B` 命令）在出码阶段就点名报错，不再只剩一句「收到空值」。
-- 项目 `.icon-language.json` 里声明的 `grid` / `linesOnly` 不再被 emit 的默认 24 栅格覆盖：只有显式传 `grid` / `linesOnly` 才覆盖文件。
-
-## [0.4.1] - 2026-12-06
-
-`render action=html` 支持双引擎：默认优先 **Firefox（Gecko）**，Chromium 系（Chrome / Edge）作为后备；`selector` 与 `pageScale ≠ 1` 自动切到 Chromium，因为 Firefox 无头模式不输出 DOM、截图也固定 1x。返回值新增 `engine` / `engineVersion`，文本回报“渲染引擎：Firefox 161.0.1”。
-
-### Added
-
-- `render action=html` 增加 Gecko 适配：`--headless --profile <临时目录> --screenshot=` 的调用方式与 Chromium 分开封装；整页高度统一走哨兵像素（不再依赖 `--dump-dom`）。
-- 引擎探测顺序：Firefox → Chrome → Edge（Windows），macOS / Linux 同样先 Gecko 后 Chromium；`browserPath` 手填路径时按文件名推断引擎。
-- 每次渲染前清理超过 6 小时的 `dsh-chrome-*` / `dsh-ff-*` / `dsh-measure-*` 临时目录（Windows 上句柄占用会让收尾失败，实测会攒到几百 MB）。
-
-### Changed
-
-- `render` 的文本回报从“浏览器路径”改成“引擎 + 版本”；同一页面在 Gecko/Blink 下的度量可能差 1px，图是谁出的一眼可查。
-
-### Fixed
-
-- 显式 `browserPath` 指向 Firefox 又要求 `selector` / `pageScale` 时，明确说明需要 Chromium，不再回退出一张错位图。
-
-## [0.4.0] - 2026-12-06
-
-工具面从 5 个收敛到 3 个：删掉从未在真实项目里被调用过的 `tidy` 与 `style`（含 8 皮肤 × 6 骨架模板、motion 层）；剩下的 `icon` / `render` / `review` 都有真实使用。同时修掉 Edge 154 下 HTML 整页截图失效的问题。
-
-### Added
-
-- **`review action=source` 支持 Rust 界面源码（gpui-kit / NSH）**：认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 导入特征，走「源码事实」通道，报 `RUST-COLOR`（主题文件之外的 raw 颜色）、`RUST-FONT-HALF`（11.5 / 13.5 半档字号）、`RUST-FONT-SCALE`、`RUST-SPACE-OFF`（间距不在 4 点档位）、`RUST-GLYPH`（文字字符当图标）、`RUST-ICON-FONT`、`RUST-COPY`（套路文案）。不打排版分，注释与 `#[cfg(test)]` 不参与判定，主题文件里的颜色按定义处理；认不出框架的 `.rs` 不硬套规则。判据取自两家的设计指南。
-
-### Changed
-
-- `review action=image` 在 clean 截图上只回一行（构图/审美分数 + 一句边界），有 finding 才展开；一张正常的运行截图不再为「没有发现」付整段说明。
-- `icon emit` 批量出码（项目图标集 / `.svg` 目录）时附一行 `icon check` 提示，并带上同一个 `path`；项目里有 `.icon-language.json` 时按它复核。
-- 工具面 5 → 3（`icon` / `render` / `review`），常驻预算 3094 → 2.4k 左右；提示段不再列已删除的工具。
-- `review` 的 S1 字号补丁不再让用户去跑 `tidy action=font`，改成「把散落 px 就近改到阶梯值」。
-
-### Removed
-
-- **`tidy`**（`scan` / `spacing` / `font` / `leading` / `radius` / `text`）：删除 `lib/css-rewrite.js` 与 `lib/html-context.js`。依据是会话日志：1143 个会话里插件自用之外 0 次调用；`review` 的 finding 已经带行级补丁，模型直接改文件，不需要多一轮「扫描→选动作→落盘」。
-- **`style`**（8 皮肤 × 6 骨架、`format=css|json|tailwind|motion`）：删除 `lib/style.js`。同样 0 次真实调用（213 个会话可见却没人用），它只服务「从零开始挑一套视觉语言」这个很小的场景；架构上 UI 已转向 Rust，CSS token 输出落不了地。
+- **`tidy`**（`scan` / `spacing` / `font` / `leading` / `radius` / `text`）：删除 `lib/css-rewrite.js` 与 `lib/html-context.js`。依据是会话日志里插件自用之外 0 次调用。
+- **`style`**（8 皮肤 × 6 骨架、`format=css|json|tailwind|motion`）：删除 `lib/style.js`，0 次真实调用；UI 已转 Rust，CSS token 输出落不了地。
+- `icon action=check`：并入 `emit`（0 次真实调用），项目图标集的逐枚体检、`allow`、行级补丁能力保留。
 - 随之删除三篇文档（`docs/style-reference.md`、`docs/interaction-layer.md`、`docs/css-normalization.md`）与 66 条相关测试。
 
 ### Fixed
 
-- `review action=source` 对非 UI 单文件（Rust / Go 等）不再运行审美规则：此前会把 `format!("{from} → {to}")` 这类代码字符串当成界面文案，报出 `ai-copy`。现在只回 `S0`。
-- `review action=source` 扫不到任何 UI 源码时不再回「2/100 clean」：那会被读成「看过了，没问题」。现在明确写「未审查（0 个文件）」并给出下一步（指向前端源码，或发运行截图走 `action=image`）。
-- 本机专用样本目标（`flow-pilot` / `echo` / `colibri`）没配置时不再退回仓库根扫描：此前 `selfcheck` 会把插件自己当成 Flow-Pilot，报出整屏假回归（emoji / 紫渐变 / fake-stat 等）。现在按 `unconfigured` 跳过并提示未配置。
-- **HTML 整页截图在 Edge 154 上恢复**：该版本起 `--dump-dom` 不再输出任何 DOM，`fullPage` 因此全部失败。现在改用「在 `</body>` 前放 1px 品红哨兵，截图后按像素找它」来量内容高，与本机浏览器的命令行输出行为解耦；元素模式（`selector`）仍需要 DOM，浏览器不支持时明确报错并给替代路径，不裁一张位置错误的图。
-- HTML 渲染收尾不再因临时目录被浏览器短暂占用（Windows 上 `rmSync` 报 EPERM）而把已成功的渲染判成失败。
-- 连续启动两个 headless 实例偶发「退出码 0 但没有图」（实测 width 数组连拍必现第二张）：换一个 profile 自动重试一次。
+- **HTML 整页截图在 Edge 154 上恢复**：该版本起 `--dump-dom` 不再输出任何内容，`fullPage` 全部失败。改用「在 `</body>` 前放 1px 品红哨兵，截图后按像素找它」量内容高，与本机浏览器的命令行输出行为解耦。
+- 不再对 Chromium 执行 `--version` 探测：Windows 上会以默认 profile 拉起用户日常的 Edge。
+- 显式 `browserPath` 指向 Firefox 又要求 `selector` / `pageScale` 时不再回退出一张错位图；`pageScale ≠ 1` 明确说明需要 Chromium。
+- 图标集里的坏字形（如不认识的 `B` 命令）在出码阶段就点名报错；项目 `.icon-language.json` 的 `grid` / `linesOnly` 不再被默认 24 栅格覆盖。
+- `review action=source` 对非 UI 单文件（Rust / Go 等）不再运行审美规则：此前会把 `format!("{from} → {to}")` 这类代码字符串当成界面文案报 `ai-copy`。
+- `review action=source` 扫不到 UI 源码时不再回「2/100 clean」：明确写「未审查（0 个文件）」并给出下一步。
+- 本机专用样本目标（`flow-pilot` / `echo` / `colibri`）没配置时按 `unconfigured` 跳过，不再退回仓库根扫描。
+- HTML 渲染收尾不再因临时目录被浏览器短暂占用（Windows `EPERM`）而把成功的渲染判成失败；连续启动两个 headless 实例偶发「退出码 0 但没有图」时换 profile 自动重试一次。
+- 每次渲染前清理超过 6 小时的 `dsh-chrome-*` / `dsh-ff-*` / `dsh-measure-*` 临时目录。
 
 ### Docs
 
 - 工具面收缩后重写 README、能力全景、定位、工作流与架构文档：删掉 `tidy` / `style` 的章节与示例，常驻预算按实测更新。
-- 描述文案审计：`package.json` 与中英 locale 的插件介绍改成正向表述并写清边界（渲染本地完成，仅 HTML→PNG 调本机浏览器），不再出现「零外部进程」与「需要浏览器」自相矛盾；`icon` 描述补上 `check`，`review` 描述写明只有 source/shot 给两份分；`allow`、`pairs`、`size`、`linesOnly` 等参数说明改到能照着用。
-- 删掉已废方案与过程叙事（`composite` / `asset` / `diff`、旧工具名、旧阈值口径）；README 的元素截图、多视口与批量审查细节改由 `docs/rendering.md` 与 `docs/layout-rules.md` 承接，同一件事只留一个出处。
-- `docs/RELEASING.md` 纠正发布通道说法：`npm publish` 仍可直接发布，`npm stage publish` → `npm stage approve` 才需要浏览器 2FA；通道状态改为用 dist-tags 现查，不写死在文档里。
-- CHANGELOG 日期分隔符改为 Keep a Changelog 的 ` - `，清掉多余空行；包体积按实测（tarball 约 3 MB / 解包约 8 MB）。
+- 描述文案审计：`package.json` 与中英 locale 的插件介绍改成正向表述并写清边界（渲染本地完成，仅 HTML→PNG 调本机浏览器）；`icon` 描述补上体检口径，`review` 描述写明只有 source/shot 给两份分。
 
 ## [0.3.0] - 2026-11-28
 

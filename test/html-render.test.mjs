@@ -259,6 +259,20 @@ test("html 多视口：width 数组一次出多档，文件名带档位、每档
 		/svg 的多尺寸用 sizes/
 	);
 });
+
+test("html 命名：内联标记没有文件名时兜底 page，不把 </div> 切进路径", { skip }, async (t) => {
+	// 实测（0.4.1 冒烟）：内联 HTML + out 目录时 basename 会按 `/` 切到 `</div>` 之后，
+	// 文件名变成 `div>.png`（Windows 非法字符）——浏览器退出码 0 但不出图。
+	const dir = tempDir(t, "html-inline-name");
+	const inline = '<!doctype html><meta charset="utf-8"><div class="wrap">内联标记</div>';
+	const one = await call("render", { action: "html", html: inline, out: dir, width: 420 }, { cwd: dir });
+	assert.equal(basename(one.value.path), "page.png", `单档应兜底成 page.png，实际 ${one.value.path}`);
+	assert.ok(existsSync(one.value.path), "应真的落盘");
+
+	const multi = await call("render", { action: "html", html: inline, out: dir, width: [420, 760] }, { cwd: dir });
+	assert.deepEqual(multi.value.paths.map((file) => basename(file)).sort(), ["page-420w.png", "page-760w.png"]);
+	for (const file of multi.value.paths) assert.ok(existsSync(file), `应落盘：${file}`);
+});
 test("html 引擎：默认 Gecko；pageScale 自动切 Chromium；selector 两个引擎都能做", { skip }, async (t) => {
 	const dir = tempDir(t, "html-engine");
 	const page = resolve(dir, "page.html");

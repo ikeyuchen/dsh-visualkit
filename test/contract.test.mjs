@@ -188,6 +188,10 @@ test("数据：图标库 / tabler 包 / vendor 都在且自洽", async () => {
 	}
 	const tabler = JSON.parse(readFileSync(join(repo, "data", "packs", "tabler.icons.json"), "utf8"));
 	assert.equal(Object.keys(tabler.icons).length, 6302, "tabler 图标数变了");
+	// gpui-kit 的图标名单：数字出现在 README / icon-emit / THIRD_PARTY / ARCHITECTURE，改数据要一起改
+	const kit = JSON.parse(readFileSync(join(repo, "data", "gpui-kit-icons.json"), "utf8"));
+	assert.equal(kit.icons.length, 1830, "gpui-kit 图标名单数量变了：同步文档里的 1830");
+	assert.equal(kit.version, "0.12.0", "名单版本应与 THIRD_PARTY.md 一致");
 	for (const file of ["vendor/morphicons.iife.js", "vendor/morphicons-adapters.iife.js", "vendor/resvg/index.js", "vendor/resvg/js-binding.js"]) {
 		assert.ok(existsSync(join(repo, file)), `缺 ${file}`);
 	}

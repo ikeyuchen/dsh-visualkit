@@ -13,11 +13,18 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-import { call, pngOf, px, rejects, tempDir, writeTree } from "./helpers.mjs";
+import { CAN_RENDER, call, pngOf, px, rejects, tempDir, writeTree } from "./helpers.mjs";
 import { findBrowser, missingBrowserError, renderHtml } from "../lib/render-html.js";
 
 const browser = findBrowser();
-const skip = browser === null ? "本机没装 Firefox / Chromium 系浏览器（可选能力）" : false;
+// selector 的裁切、以及逐张读像素的断言都走 vendored resvg；没有对应平台原生绑定时整套跳过
+// （CI 的 ubuntu 作业就是这样，只跑非渲染用例）
+const skip =
+	browser === null
+		? "本机没装 Firefox / Chromium 系浏览器（可选能力）"
+		: CAN_RENDER
+			? false
+			: "本平台无 resvg 原生绑定（selector 裁切与像素断言需要它）";
 
 const PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   body{margin:0;font:400 14px/1.5 "Microsoft YaHei",sans-serif;background:#F6F7F9}

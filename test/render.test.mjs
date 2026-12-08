@@ -161,7 +161,7 @@ test("render: 相对路径按会话目录解析（不是进程 cwd）", { skip }
 	assert.equal(inline.value.width, 8);
 });
 
-test("文本汇报：不足 1KB 按字节报，不写成 0 KB", async (t) => {
+test("文本汇报：不足 1KB 按字节报，不写成 0 KB", { skip }, async (t) => {
 	const dir = tempDir(t, "bytes");
 	const out = join(dir, "a.png");
 	const { value, text } = await call("render", {

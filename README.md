@@ -93,7 +93,7 @@ review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分
 
 原生应用没有 HTML 源码时，把运行截图交给 `review action="image" root="shot.png"`，改完再截一张复验：构图、留白、卡片栅格它量得出来；字号与对比度仍看源码（`action=source`）或 SVG（`action=svg`）。
 
-UI 写在 Rust 里（gpui-kit / NSH）时，`action=source` 仍可用：它认框架特征，只报源码事实（颜色字面量、半档字号、间距网格、字形当图标、套路文案），不打排版分；布局与对比度照旧看截图。
+UI 写在 Rust 里（gpui-kit / NSH）时，`action=source` 仍可用：它认框架特征，只报源码事实（颜色字面量、半档字号、间距——`.p_6()` 这类步长与 `px()` 字面量都算、宽高尺寸单列不判网格、字形当图标、套路文案），不打排版分；布局与对比度照旧看截图。
 
 ## 三个工具
 
@@ -164,6 +164,7 @@ npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
 |---|---|---|
 | `data/lucide-icons.json` | lucide：2029 图标 + 289 别名 + 官方 tags + 43 类目（0.9 MB） | ISC |
 | `data/packs/tabler.icons.json` | tabler：6302 图标（2.0 MB） | MIT |
+| `data/gpui-kit-icons.json` | gpui-kit 图标包的 1830 个名字（只判 `IconName` 是否存在，不分发几何） | ISC（Lucide） |
 | `vendor/morphicons*.iife.js` | morphicons 形变引擎（100 KB，供 `icon emit` 做引擎级形状校验） | MIT |
 | `vendor/resvg/` | resvg-js JS 层 + win32-x64 原生绑定（4.3 MB） | MPL-2.0 |
 
@@ -172,7 +173,7 @@ npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
 ## 测试
 
 ```powershell
-npm test               # 全套功能测试（node:test），本机 windows 约 30 秒
+npm test               # 全套功能测试（node:test），本机 windows 约 45 秒
 npm run test:spec      # 同上，spec 风格逐条列出
 npm run test:coverage  # 同上，量 lib/ 覆盖率并校验阈值（行 94 / 分支 86 / 函数 93，需全量用例）
 npm run test:pack      # 只跑发布边界（真 npm pack → 解包 → 用拆包副本跑一遍）
@@ -181,7 +182,7 @@ npm run selfcheck      # 拿样本跑一遍，只报「以前不报、现在报�
 npm run check:docs     # 文档门禁：登记/链接/命令/措辞/CHANGELOG 结构（约 0.1 秒）
 ```
 
-CI 在 windows 与 ubuntu 都跑整套；非 win32 平台渲染用例自动 skip。文档门禁与静态发布检查在 ubuntu 作业里跑，覆盖率门禁在 windows 全量作业里跑。测试分层与文件映射见[架构文档](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md)。
+CI 在 windows 与 ubuntu 跑同一套用例，非 win32 平台的渲染与位图用例自动 skip（所以覆盖率门禁只在 windows 全量作业里跑）。文档门禁与静态发布检查在 ubuntu 作业里也跑一遍。测试分层与文件映射见[架构文档](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md)。
 
 **样本从哪来**：仓库内 `corpus/` 放合成、脱敏的单文件样本（历史形态与回归样本），本机真实项目只作为可选覆盖；样本缺失、内容被悄悄改、或文件没登记，都会让 `corpus:doctor` 与 `npm test` 直接失败，不会静默跳过。契约、字段与「怎么加一个样本」见[样本契约](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/corpus.md)。
 

@@ -39,7 +39,7 @@
 | 视口截图 | 支持 | 支持 |
 | 整页截图 | 支持（哨兵量高） | 支持（哨兵量高） |
 | `pageScale` | **不支持**：无头截图固定 1x，传了会切 Chromium | 支持 |
-| `selector` | 支持：不输出 DOM，改用**像素标记**量盒子 | 支持：走 `--dump-dom` 原生量 |
+| `selector` | 支持：不输出 DOM，改用**像素标记**量盒子 | 支持：走 `--dump-dom`；Edge 154 起该标志失效，需改用 `fullPage` |
 
 因此默认走 Firefox；只有 `pageScale ≠ 1` 时才自动换到 Chromium。两者渲染字体与布局细节可能差 1px，返回值里的 `engine` / `engineVersion` 说明这张图是谁出的，跨引擎比较分数时要注意口径。
 
@@ -58,7 +58,7 @@
 
 盒子的取整方向是**起点向下、尺寸向上**：带小数的元素（如 `344×351.5`）用四舍五入会切掉最后一行边框。盒子贴到页面右下边缘时，裁剪区会夹回截图内，不报「超出范围」。
 
-`selector` 需要浏览器输出 DOM 才能数命中与取盒子。浏览器不再支持 `--dump-dom` 时（实测 Edge 154）会明确报错并建议改用 `fullPage`，不会裁一张位置错误的图。
+`selector` 两条路都能量：Firefox 走像素标记（不依赖 DOM），Chromium 走 `--dump-dom` 注入脚本。Chromium 不再输出 DOM 时（实测 Edge 154）会明确报错并建议改用 `fullPage`，不会裁一张位置错误的图；Firefox 不受影响。
 
 `selector` 与 `fullPage` 同给时以 `selector` 为准（盒子自己定义尺寸），返回值 `clipped: true`。
 
@@ -79,7 +79,7 @@
 | 能力 | 依赖 |
 |---|---|
 | SVG → PNG（含 ICO） | 完全自包含（vendored resvg，零外部进程） |
-| HTML → PNG | 本机浏览器：自动探测顺序 Firefox → Chrome → Edge；`pageScale ≠ 1` 与 `selector` 需要 Chromium 系 |
+| HTML → PNG | 本机浏览器：自动探测顺序 Firefox → Chrome → Edge；只有 `pageScale ≠ 1` 需要 Chromium 系（`selector` 两家都能做） |
 | JPEG / WebP 图片输入（`review`） | 同上（浏览器只用于转码，1x 即可，不要求 Chromium） |
 
 不写自研布局引擎：浏览器引擎才是唯一可信的参照。探测不到时明确报错并给出下一步（装浏览器 / 配 `browserPath` / 改用 `action=svg`），不静默回退。没有浏览器的机器上，其余工具一切正常。

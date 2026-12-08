@@ -21,11 +21,11 @@
 | 能力 | 做什么 | 关键参数 |
 |---|---|---|
 | SVG → PNG | 真渲染（vendored resvg，非近似），多档宽度一次出；`sizes` + `ico` 出多尺寸与 ICO | `svg`、`out`、`width`、`sizes`、`ico` |
-| HTML → PNG | 调本机 Chromium 系浏览器真渲染；支持整页、元素裁切、多视口 | `html`、`out`、`width`（可数组）、`height`、`fullPage`、`selector`、`pageScale` |
+| HTML → PNG | 调本机浏览器（默认 Firefox，Chromium 兜底）真渲染；支持整页、元素裁切、多视口 | `html`、`out`、`width`（可数组）、`height`、`fullPage`、`selector`、`pageScale` |
 | 批量 | `svg` / `html` 给目录 → 一次出整套，文件名按输入名回填 | 目录即批量入口 |
 | 元素级截图 | `selector` 命中元素后只截那一块（量盒子后裁切，不是估算） | 与 `fullPage` 同给时以 `selector` 为准 |
 
-边界：HTML 渲染需要本机装有 Edge / Chrome / Chromium 之一，找不到会报错并给下一步，不静默假渲染。细节见 [渲染与截图](rendering.md)。
+边界：HTML 渲染需要本机装有 Firefox / Chrome / Edge 之一（优先 Firefox），找不到会报错并给下一步，不静默假渲染；只有 `pageScale ≠ 1` 才必须用 Chromium 系。细节见 [渲染与截图](rendering.md)。
 
 ## 三、视觉审查
 
@@ -42,7 +42,7 @@
 
 ### Rust UI 源码（gpui-kit / NSH）
 
-UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 这些导入特征，走「源码事实」通道：只报能从源码里可靠读出的东西，不打排版分。会从主题文件（`theme.rs` / `tokens*.rs`）里收项目自己声明的字号与间距档位，再和 UI 字面量比对。
+UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `nsh_base` 这些导入特征，走「源码事实」通道：只报能从源码里可靠读出的东西，不打排版分。会从主题文件（`theme.rs` / `tokens*.rs` / `typography.rs` / `spacing.rs` 一类命名）里收项目自己声明的字号与间距档位，再和 UI 字面量比对。
 
 | 规则 | 判据 | 严重度 |
 |---|---|---|
@@ -83,7 +83,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 
 配置键（`Config`）：`findLimit` · `iconPacks` · `browserPath`。
 
-## 八、边界与不做
+## 六、边界与不做
 
 完整的不做清单见 [定位与分工](positioning.md)；最容易误解的四条：
 
@@ -92,6 +92,6 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 - **审查只报可核实的**：位图模式无 OCR、不量字号；`<g transform>` 内的文字计入 `unmeasured`。
 - **不改路径拓扑**：图标只能在描边风格与栅格上进参数，形状本身不重画。
 
-## 九、运行环境
+## 七、运行环境
 
-Windows x64（vendored resvg 只有 win32-x64 绑定）；Node ≥ 22.19；`render action=html` 与 JPEG/WebP 输入需要本机 Chromium 系浏览器。见 `package.json` 的 `engines` / `os` / `cpu`。
+Windows x64（vendored resvg 只有 win32-x64 绑定）；Node ≥ 22.19；`render action=html` 与 JPEG/WebP 输入需要本机浏览器（优先 Firefox，`pageScale ≠ 1` 才要 Chromium 系）。见 `package.json` 的 `engines` / `os` / `cpu`。

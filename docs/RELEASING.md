@@ -79,5 +79,6 @@ npm 不允许删除已发布的版本，72 小时内可 unpublish，之后只能
 | 改了什么 | 必须同步 |
 |---|---|
 | 新增/升级图标集 | `THIRD_PARTY.md` 的版本与许可；`README.md` 的数据表；`test/contract.test.mjs` 的数量断言 |
+| 升级 gpui-kit 图标名单 | `node tools/regen-gpui-kit-icons.mjs`（不给参数时取 registry 里版本最大的那份）重生成 `data/gpui-kit-icons.json`；`THIRD_PARTY.md` 的版本；`test/contract.test.mjs` 的 1830 断言；`docs/icon-emit.md` 与 `README.md` 提到的数量 |
 | 升级 vendored resvg | `vendor/resvg/` 全套（JS + `.node`）；`THIRD_PARTY.md` 版本；确认 `os` / `cpu` 仍匹配 |
 | 升级 morphicons | 重新构建两个 IIFE，头部注释写构建命令与版本；跑 `icon emit` 与 `primitives` 全链路自测 |

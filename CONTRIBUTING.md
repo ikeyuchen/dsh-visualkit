@@ -31,8 +31,8 @@
 |---|---|---|
 | 工具名/参数/枚举/默认值、常驻预算 ≤3100 | `test/contract.test.mjs` 的 `toolRegistry` 与预算用例；`tools/release-check.mjs` 复核预算 | `npm test` / `npm run release:check` |
 | 零运行时依赖、`lib/` 不引外部进程 | `test/contract.test.mjs` 独立性守卫（递归扫 `lib/`）；`release-check` 同口径再扫一遍 | 同上 |
-| 规则表与检测器同源 | `test/taste.test.mjs` 遍历 `RULES` 检查每条规则各有正例与反例；`test/style.test.mjs` 断言 bans 的 id 集合与 `RULE_BY_ID` 完全一致 | `npm test` |
-| 皮肤自带字号阶梯（4 档、最大跳变 ≥1.6×） | `test/style.test.mjs` 遍历全部皮肤 | `npm test` |
+| 规则表与检测器同源 | `test/taste.test.mjs` 遍历 `RULES` 检查每条规则各有正例与反例，并断言 `ban` 的 id 集合与 `RULE_BY_ID` 一致 | `npm test` |
+| 数据文件内容与文档数字一致 | `test/contract.test.mjs` 断言 lucide 2029 / tabler 6302 / gpui-kit 1830；名单由 `tools/regen-gpui-kit-icons.mjs` 生成 | `npm test` |
 | 数据文件三处同步（`files` / `REQUIRED` / `THIRD_PARTY.md`） | `test/pack.test.mjs` 与 `release-check` 的必需文件清单 | `npm run test:pack` |
 | 覆盖率（行 94 / 分支 86 / 函数 93） | `node --test --experimental-test-coverage` 的阈值旗标 | `npm run test:coverage` |
 | 样本契约（manifest / lock / 游离文件） | `test/contract.test.mjs` 契约用例；`tools/corpus.mjs` | `npm run corpus:doctor` |

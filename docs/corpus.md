@@ -18,7 +18,7 @@
 | 仓库内样本 | `corpus/`（合成、脱敏、几十 KB） | 是 | **失败**（CI 的基线靠它） |
 | 本机真实项目 | 环境变量或 `.selfcheck.local.json` | 否（路径属于本机） | 配了却不在 → **失败**；没配 → 提示「未跑」，不算错 |
 
-三种状态在 `npm run corpus:doctor` 里一目了然：`repo-ok` / `local-ok` / `repo-missing` / `local-missing` / `unconfigured`。
+每个目标的来源与状态在 `npm run corpus:doctor` 里一目了然：`repo-ok` / `local-ok` / `repo-missing` / `local-missing` / `unconfigured`。
 
 **样本缺失必须判错**：selfcheck 打印「跳过」后 `exit 0`、用例自标 skip，会让样本目录被清理后 CI 依旧全绿。仓库内样本缺失直接判错，自检脚本在「一个目标都没跑成」时也非零退出。
 
@@ -64,7 +64,7 @@
 ```json
 {
   "overrides": {
-    "flow-pilot": "<Flow-Pilot 仓库>/apps/desktop/src/renderer"
+    "colibri": "<Colibri 仓库>"
   },
   "imageCorpus": "<截图目录>"
 }

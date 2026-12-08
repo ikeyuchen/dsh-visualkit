@@ -48,7 +48,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 | 工具名、参数、枚举、默认值 | `lib/index.js` 的工具定义 | 用 `test/contract.test.mjs` 的 `toolRegistry` 打印 `def.parameters` |
 | 配置键与默认值 | `lib/index.js` 的 `Config` | 同上 |
 | AI 味规则、阈值、分层权重 | `lib/rules.js`（判据实现在 `lib/detect.js`） | `node -e "import('./lib/rules.js').then(m=>console.log(m.RULES.length, m.PROFILES))"` |
-| 排版规则编号与阈值 | `lib/layouts/` 下的 `source.js` / `svg.js` / `image.js` / `rules-*.js` | 直接读文件 |
+| 排版规则编号与阈值 | `lib/layouts/` 下的 `source.js` / `svg.js` / `image.js` / `rust.js` / `rules-*.js` | 直接读文件 |
 | 数据版本与许可 | `THIRD_PARTY.md`；数据文件的 `source` 字段 | `node -e "console.log(require('./data/lucide-icons.json').source)"` |
 | 版本号、运行环境、打包清单 | `package.json` 的 `version` / `engines` / `files` | `node -e "console.log(require('./package.json'))"` |
 | 常驻预算、打包必需文件 | `npm run release:check` 的输出；`test/pack.test.mjs` 的 `REQUIRED` | 跑命令 |

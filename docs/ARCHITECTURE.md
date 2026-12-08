@@ -6,16 +6,16 @@
 dsh-visualkit/
 ├── lib/                          19 个 .js，按职责分组（分组，非目录）
 │   ├── 入口                      index.js：apply(ctx, config)，注册 3 个工具与系统提示段
-│   ├── 图标                      icondb.js 加载与检索打分 · svg.js 序列化与 checkIcon · emit.js 4 种 target · icon-render.js 9 种 style 预设 · icon-grid.js 16 网格直线门禁（grid / linesOnly）· shadow.js box-shadow 图元
+│   ├── 图标                      icondb.js 加载与检索打分 · svg.js 序列化与 checkIcon · emit.js 4 种 target（raw / colibri / dsh-plugin / whale）· icon-render.js 9 种 style 预设 · icon-grid.js 16 网格直线门禁（grid / linesOnly）· shadow.js box-shadow 图元；gpui / nsh 两种 Rust 片段在 index.js 的出码层包装（按 `data/gpui-kit-icons.json` 判 `IconName`）
 │   ├── 形状校验                  morphcore.js 装载 morphicons IIFE，供 icon emit 验引擎级形状
 │   ├── 体检                      rules.js 规则表 · detect.js 判定 · taste.js 评分与返工指令 · taste-image.js 位图判据 · image-batch.js 截图批量（分布 / 离群 / 跨图一致性）· review.js 体检编排（工具与 CLI 共用同一份判据）
 │   ├── 渲染                      render.js resvg 渲染（SVG→PNG、多尺寸、ICO）· render-html.js HTML → PNG · contrast-render.js 渲染对比度
 │   └── 共用                      skip.js 跳过目录 · image-normalize.js JPEG / WebP → PNG
 ├── lib/layouts/                  12 个文件：index.js 三模式门面 · source.js / svg.js / image.js / rust.js 四条输入 · common.js 评分 · intent.js 豁免 · metrics-text.js 字宽 · png.js 解码 · rules-contrast.js / rules-punct.js / rules-structure.js 规则库
-├── data/                         lucide（2029 图标 · 289 别名 · 43 类目）· tabler 包（6302 图标）
+├── data/                         lucide（2029 图标 · 289 别名 · 43 类目）· tabler 包（6302 图标）· gpui-kit 图标名单（1830 枚名字，供 `icon target=gpui` 判 `IconName`）
 ├── vendor/                       morphicons（MIT）· resvg-js（MPL-2.0，win32-x64 绑定）；版本见 THIRD_PARTY.md
 ├── bin/                          dsh-visualkit.mjs：CLI 入口（review），退出码供 CI 当门禁
-├── tools/                        release-check.mjs · check-docs.mjs（文档门禁）· selfcheck.mjs · corpus.mjs（样本契约与 doctor）
+├── tools/                        release-check.mjs · check-docs.mjs（文档门禁）· selfcheck.mjs · corpus.mjs（样本契约与 doctor）· regen-gpui-kit-icons.mjs（从 cargo registry 重生成图标名单）
 ├── corpus/                       仓库内合成样本（manifest.json · ui/ · legacy/）；不进发布包，契约见 docs/corpus.md
 ├── locale/                       zh.json · en.json
 ├── test/                         21 个 .test.mjs + helpers.mjs + fixtures/
@@ -44,7 +44,7 @@ dsh-visualkit/
 |---|---|
 | 契约 | 3 工具注册/参数/必填/常驻 token 预算（不分档）、提示段、输出无损、错误消息可行动、确定性、相对路径按会话目录、零依赖与无外部程序守卫、包元数据完整性 |
 | 渲染 | 自解 PNG 看像素：透明底、缩放保比、中文真画得出、多尺寸与 ICO 帧宽；渲染对比度；HTML→PNG 尺寸；JPEG / WebP 尺寸解析 |
-| 图标/出码 | 2029 图标全量契约、9 种预设与正交维度、4 种出码约定、非法 size/strokeWidth、shadow/dash 图元 |
+| 图标/出码 | 2029 图标全量契约、9 种预设与正交维度、6 种出码 target（raw / gpui / nsh / colibri / dsh-plugin / whale）、非法 size/strokeWidth、shadow/dash 图元 |
 | 体检 | 21 条规则逐条命中与反例、三档 profile、声明豁免、位图判据、三套排版判据、字符宽度表与规则接线；样本类用例：仓库内样本缺失即失败；只有 optional 的位图语料未配置时 skip |
 | 发布边界 | tarball 必需文件/无泄漏/体积、拆包后只用包内 data+vendor 跑一次工具调用，并用拆包后的 `bin/` 跑一次体检、按退出码判定 |
 
@@ -79,6 +79,6 @@ dsh-visualkit/
 | 新图标集 | `data/packs/` 放 `<名>.icons.json`，并在配置 `iconPacks` 里加该名字 | 需 24×24；fill 集可形变 |
 | 新 AI 味规则 | `rules.js` 加条目 + `detect.js` 的 `DETECTORS` 加实现 | 必须给 `scope` / `ban` / `fix` |
 | 新排版规则 | `lib/layouts/` 对应模式加规则与阈值 | 先确认现有四条不变量没被破坏 |
-| 新出码 target | `emit.js` 的 `TARGETS` + emitter 函数 | 要过注入面白名单校验 |
+| 新出码 target | `emit.js` 的 `TARGETS` + emitter 函数；需要包成 Rust 片段的（如 gpui / nsh）加在 `index.js` 的 `emitGlyph` | 要过注入面白名单校验；Rust 片段还要判名字是否在目标框架的图标清单里 |
 
 新增第四个工具前先读 `docs/positioning.md` 的「工具面越窄，能套用的场景越宽」：同一件事已有工具在做一半的，先合并。

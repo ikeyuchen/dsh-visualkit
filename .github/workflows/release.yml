@@ -61,8 +61,15 @@ jobs:
       - name: Publish
         shell: bash
         run: |
+          VERSION=$(node -p "require('./package.json').version")
+          # 已发布过的版本直接跳过：历史 tag 批量推送会逐个触发本作业，
+          # 重复 publish 会被 registry 拒绝（EPUBLISHCONFLICT）——那不是失败，是幂等。
+          if npm view "dsh-visualkit@$VERSION" version >/dev/null 2>&1; then
+            echo "dsh-visualkit@$VERSION 已在 npm 上，跳过发布"
+            exit 0
+          fi
           TAG=latest
-          case "$(node -p "require('./package.json').version")" in
+          case "$VERSION" in
             *-*) TAG=beta ;;
           esac
           echo "publishing with --tag $TAG"

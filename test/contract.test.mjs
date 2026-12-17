@@ -201,7 +201,9 @@ test("数据：图标库 / tabler 包 / vendor 都在且自洽", async () => {
 test("包元数据：零运行时依赖 / peer 范围 / files 覆盖运行时文件", async () => {
 	const pkg = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
 	assert.deepEqual(pkg.dependencies ?? {}, {}, "不允许出现运行时依赖（resvg 必须 vendored）");
-	assert.ok(pkg.peerDependencies["@deepseek-ai/dsh-tools"].includes("0.2"), "dsh-tools peer 范围缺失");
+	assert.equal(pkg.engines.dsh, ">=0.2.0-rc.2 <0.4.0-0", "engines.dsh 变了：确认 DSH 0.3 的兼容性与升级指南");
+	assert.equal(pkg.peerDependencies["@deepseek-ai/dsh-tools"], pkg.engines.dsh, "dsh-tools peer 范围应与 engines.dsh 一致");
+	assert.equal(pkg.devDependencies["@deepseek-ai/dsh-tools"], "0.3.0-rc.4", "测试基线应与宿主 dsh-tools 对齐");
 	assert.equal(pkg.dsh?.manifestVersion, 1);
 	assert.deepEqual(pkg.os, ["win32"], "vendored 绑定只有 win32-x64，os 必须如实声明");
 	assert.deepEqual(pkg.cpu, ["x64"]);

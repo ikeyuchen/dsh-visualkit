@@ -2,6 +2,13 @@
 
 记录用户可见的变更；格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.4.3] - 2026-12-17
+
+### Changed
+
+- **兼容范围扩到 DSH 0.3 线**：`engines.dsh` 与 `peerDependencies` 的 `@deepseek-ai/dsh-tools` 上限从 `<0.3.0` 放宽到 `<0.4.0-0`（覆盖 0.3.x，不放行 0.4 的预发布）；已在 DSH 0.3.0-rc.4 上验证插件加载、提示段注入以及 `icon` / `render` / `review` 三个工具调用。此前声明只靠 prerelease 匹配让 rc.4 通过，正式 0.3.0 会被拒绝。
+- 测试基线从 DSH 0.2.2-rc.2 升到 0.3.0-rc.4：devDependency `@deepseek-ai/dsh-tools` 0.2.2-rc.2 → 0.3.0-rc.4、`@deepseek-ai/schemastery` ~3.19.0 → ~3.20.1。
+
 ## [0.4.2] - 2026-12-07
 
 ### Fixed

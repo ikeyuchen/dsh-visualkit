@@ -28,7 +28,7 @@
 - 一张失败不拖整批：其余照出，返回的 `failed` 列出坏的那几张；全部失败才抛错。
 - 返回值：单张与原字段一致（`path` / `bytes` / `pixelWidth` …，老调用方不受影响）；多张为 `{count, paths[], items[], failed?}`，`items` 每项带 `path` / `source` / `width` / `height` / `bytes` / `scale`。
 
-`fullPage` 量高不再依赖 `--dump-dom`：Edge 154（Chromium 154）起该标志不再输出 DOM，整页截图会全部失败。现在量高那一趟在 `</body>` 前插一个 1px 品红哨兵，按 1600 → 3200 → … 的高度截图，在像素里找到哨兵行就得到内容高，再用 `--window-size=W,内容高` 截第二趟。短页面不会被截成视口高，长页面随翻倍继续量；到 12000px 仍未找到才按上限处理。返回值带 `pixelWidth` / `pixelHeight`，直接从 PNG 的 IHDR 读实测像素；小于 1KB 的文件按字节数显示（`252 B`），不再四舍五入成 `0 KB`。
+`fullPage` 量高不再只依赖 `--dump-dom`：Chromium 正常从 DOM 的 `H/C/V` 与选择器测值里量；读不到（实测 Edge 154 不再输出 DOM）或 Firefox 无 DOM 可读时，在 `</body>` 前插一个 1px 品红哨兵，从 1600px 起按 1600 → 3200 → 6400 截图，在像素里找到哨兵行就得到内容高；三档都找不到才按 12000px 上限处理，再用 `--window-size=W,内容高` 截第二趟。短页面不会被截成视口高，长页面随翻倍继续量。返回值带 `pixelWidth` / `pixelHeight`，直接从 PNG 的 IHDR 读实测像素；小于 1KB 的文件按字节数显示（`252 B`），不再四舍五入成 `0 KB`。
 
 ### 两个引擎：Firefox 优先，Chromium 兜底
 
@@ -37,11 +37,11 @@
 | 能力 | Firefox（Gecko） | Chromium（Chrome / Edge） |
 |---|---|---|
 | 视口截图 | 支持 | 支持 |
-| 整页截图 | 支持（哨兵量高） | 支持（哨兵量高） |
-| `pageScale` | **不支持**：无头截图固定 1x，传了会切 Chromium | 支持 |
-| `selector` | 支持：不输出 DOM，改用**像素标记**量盒子 | 支持：走 `--dump-dom`；Edge 154 起该标志失效，需改用 `fullPage` |
+| 整页截图 | 支持（哨兵量高） | 支持（DOM 量高；读不到时回退哨兵量高） |
+| `pageScale` | **不支持**：无头截图固定 1x；自动探测会改选 Chromium，显式指定 Firefox 会报错 | 支持 |
+| `selector` | 支持：不输出 DOM，改用**像素标记**量盒子 | 支持：走 `--dump-dom`；读不到 title 时回退像素标记 |
 
-因此默认走 Firefox；只有 `pageScale ≠ 1` 时才自动换到 Chromium。两者渲染字体与布局细节可能差 1px，返回值里的 `engine` / `engineVersion` 说明这张图是谁出的，跨引擎比较分数时要注意口径。
+因此自动探测默认走 Firefox，只有 `pageScale ≠ 1` 时才改选 Chromium（显式指定 Firefox 加 `pageScale ≠ 1` 会报错）。两者渲染字体与布局细节可能差 1px，返回值里的 `engine` / `engineVersion` 说明这张图是谁出的（`engineVersion` 只对 Gecko 探版本，非 Gecko 为空串），跨引擎比较分数时要注意口径。
 
 ### 元素级：`selector`
 
@@ -49,7 +49,7 @@
 
 实现分两步，**不是**改 `--window-size`：
 
-1. 量出元素盒子的文档坐标与尺寸。Chromium 走注入脚本（`title` 里多一段 `E:命中数:x:y:w:h`）；Firefox 不输出 DOM，改用**像素标记**：副本里把内容设为 `visibility:hidden`，再给命中的元素描一圈 2px 品红边框，顶部用红点记录命中枚数，截图后按品红包围盒得到盒子。两条路的命中数为 0 都直接报 `没有匹配到元素`。
+1. 量出元素盒子的文档坐标与尺寸。Chromium 优先走注入脚本（`title` 里多一段 `E:命中数:x:y:w:h`），读不到时回退像素标记；Firefox 不输出 DOM，直接用**像素标记**：副本里把内容设为 `visibility:hidden`，再给命中的元素描一圈 2px 品红边框，顶部用红点记录命中枚数，截图后按品红包围盒得到盒子。两条路的命中数为 0 都直接报 `没有匹配到元素`。
 2. 截图仍按**原视口宽**截整页（元素可能比内容高，截高取两者较大值），再用 vendored resvg 把 PNG 嵌进 SVG 的 `viewBox` 按盒子 1:1 裁出来（`lib/render.js` 的 `cropPngFile`）。
 
 为什么不能只调 `--window-size`：窗口尺寸同时决定布局宽度，把窗口设成元素尺寸会让页面在窄视口下重排，截出来的图与真实页面在两个宽度下的样子都不一致。裁剪则完整保留原布局。
@@ -58,7 +58,7 @@
 
 盒子的取整方向是**起点向下、尺寸向上**：带小数的元素（如 `344×351.5`）用四舍五入会切掉最后一行边框。盒子贴到页面右下边缘时，裁剪区会夹回截图内，不报「超出范围」。
 
-`selector` 两条路都能量：Firefox 走像素标记（不依赖 DOM），Chromium 走 `--dump-dom` 注入脚本。Chromium 不再输出 DOM 时（实测 Edge 154）会明确报错并建议改用 `fullPage`，不会裁一张位置错误的图；Firefox 不受影响。
+`selector` 两条路都能量：Firefox 走像素标记（不依赖 DOM），Chromium 走 `--dump-dom` 注入脚本；Chromium 不再输出 DOM 时（实测 Edge 154）回退到像素标记，不会裁一张位置错误的图。
 
 `selector` 与 `fullPage` 同给时以 `selector` 为准（盒子自己定义尺寸），返回值 `clipped: true`。
 

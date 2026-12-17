@@ -7,7 +7,8 @@
 #
 # 独立性：核心能力（SVG 渲染 / 全部审查）完全自包含，
 # 零外部进程，resvg 以 vendored 形式置于 vendor/（不进 dependencies）。
-# 唯一可选外部依赖是本机 Chromium 系浏览器，仅用于 render action=html
+# 唯一可选外部依赖是本机 Firefox 或 Chromium 系浏览器（优先 Firefox）：用于
+# render action=html，以及 review 的 JPEG/WebP 转码
 # （自己写 HTML 布局引擎去“验证”布局等于用可能错的尺子量东西）；
 # 探测不到时明确报错并给方案，绝不静默回退。不需要 Python / Krita / Playwright。
 #

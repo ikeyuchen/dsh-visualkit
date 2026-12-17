@@ -9,8 +9,8 @@
 ## 它做什么
 
 - **看见**：`render` 把 SVG 或 HTML 出成 PNG（多尺寸、ICO、整页截图），AI 改完能自己看一眼
-- **判**：`review` 对源码、截图或 SVG 出 findings——每条带严重度、修法与「修完这条 X→Y」的分数预期；源码同时给可读性与审美两个 0–100 分
-- **改**：`review` 的 finding 带**那一行**与可执行补丁（`from → to`、`:root` 模板），照着改即可
+- **判**：`review` 对源码、截图或 SVG 出 findings。`source` 的可读性 findings 带严重度、修法与「修完这条 X→Y」的分数预期；源码同时给可读性与审美两个 0–100 分；审美 findings 带证据与修法，不按严重度扣分
+- **改**：可读性 findings 带**那一行源码**（`snippet`）与可执行补丁（`S1` 给 `:root` 模板，`S2` error / `S3` 给 `from → to`）；其余 finding 给定位与修法，照着改即可
 - **取真资产**：`icon` 检索 8331 个图标并按项目约定出码，让模型不必编造 path
 
 全部本地离线，不依赖 Python、Krita、Playwright 或外部工作区。
@@ -89,7 +89,7 @@ render action="svg" svg="icon.svg" out="icon.png" width=256
 review action="auto" root="src/"        → 可读性 + 审美两份 0–100 分，各带逐条 fix
 ```
 
-`auto` 按路径判介质：目录 / 源码 → `source`，`.png|.jpg|.webp` → `image`，`.svg` → `svg`。分数越低越好：先修 `error`，`clean` 区间停止优化。判据与阈值见[AI 味](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ai-look.md)、[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。完整改造案例见[工作流](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/workflow.md)。
+`auto`（省略 `action` 时的默认）按路径判介质：目录 / 源码 → `source`，`.png` / `.jpg` / `.jpeg` / `.webp` → `image`，`.svg` → `svg`。分数越低越好：先修 `error`，`clean` 区间停止优化。判据与阈值见[AI 味](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ai-look.md)、[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。完整改造案例见[工作流](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/workflow.md)。
 
 原生应用没有 HTML 源码时，把运行截图交给 `review action="image" root="shot.png"`，改完再截一张复验：构图、留白、卡片栅格它量得出来；字号与对比度仍看源码（`action=source`）或 SVG（`action=svg`）。
 
@@ -101,9 +101,9 @@ UI 写在 Rust 里（gpui-kit / NSH）时，`action=source` 仍可用：它认�
 |---|---|---|
 | `icon` | `find` / `emit` | 检索 lucide 2029（官方 tags + 43 类目）与 tabler 6302，支持中英同义词；按项目约定出码（`target` 6 种，含 gpui / nsh 的 Rust 片段；`style` 参数 9 种预设）；出码时顺带按声明语言体检（曲线 / 非 45° / 落点 / 贴边 / 居中），有越界才在报告里点名 |
 | `render` | `html` / `svg` | `svg`：SVG→PNG（透明底、多尺寸、ICO）；`html`：HTML→PNG（整页 / 视口 / **单个元素** / **同页多视口**、设备像素比），`html` 可给目录或数组一次出一整套；两条线都必须显式给 `out` |
-| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码）与审美（21 项 AI 味指标）两份分并列，每条 finding 带**那一行源码**与可执行补丁，`changed` 只审刚改过的文件，`allow` / `ignore` 认 S/G/P 码；gpui-kit / NSH 的 `.rs` 走源码事实通道（`RUST-*`，不打分）；`image`：截图构图 + AI 味两份分（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
+| `review` | `auto` / `source` / `image` / `svg` | `source`：可读性（字体系统、行高、行长、对齐；S 码按严重度扣分）与审美（21 项 AI 味指标，按权重归一）两份分并列；可读性 findings 带严重度、`文件:行`、`snippet` 与 `fix`（S1 给模板，S2 error / S3 给行级补丁），审美 findings 带 `evidence` 与 `fix`；`changed` 只过滤可读性侧（`ui` / Rust），`allow` / `ignore` 对 S/G/P 码与审美规则 id 分侧生效；gpui-kit / NSH 的 `.rs` 走源码事实通道（`RUST-*`，不打分）；`image`：截图构图 + AI 味两份分（传目录则批量：均分、离群、跨图栅格一致性）；`svg`：量成品文字几何 |
 
-`review action=source` 给三件能直接落地的东西：**那一行源码**、**可执行补丁**、**修完的分数预期**。`S2`（最小字号 error）与 `S3`（行高）只在那一行里能唯一命中时给 `from → to`，一行写两个同名声明或值走 `var()` 时不猜；`S1`（字号梯级）的模板与套用顺序见[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。
+`review action=source` 的可读性 findings 给三件能直接落地的东西：**那一行源码**（`snippet`）、**可执行补丁**、**修完的分数预期**。`S1` 给 `:root` 模板；`S2`（最小字号 error）与 `S3`（行高）只在那一行里能唯一命中时给 `from → to`，一行写两个同名声明或值走 `var()` 时不猜；模板与套用顺序见[排版规则](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/layout-rules.md)。审美 findings 另列：带证据与 `fix`，不按 severity 扣分。
 
 ```text
 [ERROR] S3 @page.html:3 — 正文行高过紧：line-height / font-size = 1.28（建议 1.5–1.8）
@@ -111,7 +111,7 @@ UI 写在 Rust 里（gpui-kit / NSH）时，`action=source` 仍可用：它认�
     改这一行 page.html:3：line-height:1.28 → line-height: 1.6
 ```
 
-**`changed` 只审刚改过的文件**：模型的工作单元是「我刚改的这几个文件」，不是整个仓库。`changed=true`（60 分钟）或给分钟数，按 mtime 过滤，报告里写明「最近 30 分钟内改过的 1/2 个源码文件」；窗口内没有改动时给 `S0` 说明是没扫到，不是「干净通过」。不走 git，所以非 git 目录也能用。
+**`changed` 只收窄可读性侧的范围**：模型的工作单元是「我刚改的这几个文件」，不是整个仓库。`changed=true`（60 分钟）或给分钟数，按 mtime 过滤 `source` 的 `ui` / Rust 可读性审查，报告里写明「最近 30 分钟内改过的 1/2 个源码文件」；审美分不传 `changed`，仍扫全量，`image` / `svg` 不使用它。窗口内没有改动时给 `S0` 说明是没扫到，不是「干净通过」。不走 git，所以非 git 目录也能用。
 
 `render` 的 `selector` 只截一个元素，`width` 给数组按多档视口各出一张，`html` 给目录或数组一次出整套（最多 24 张）；`review action=image` 收目录时先看分布与离群，再看单张。细节见[渲染与截图](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/rendering.md)与[AI 味](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ai-look.md)。
 
@@ -154,7 +154,7 @@ npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
 
 选项：`--json`、`--action auto\|source\|image\|svg`、`--changed [分钟]`、`--profile`、`--allow a,b`、`--ignore a,b`、`--render`、`--width` / `--height`、`--browser`、`--limit n`。
 
-`--changed` 与工具的 `changed` 同一口径（按 mtime 取窗口内的文件，`--changed` 默认 60 分钟、`--changed 30` / `--changed=30` 给分钟数）：本地「改完自检」和 CI 里都少扫一大半文件，输出第一行会写清扫了几个。
+`--changed` 与工具的 `changed` 同一口径（按 mtime 取窗口内的文件，`--changed` 默认 60 分钟、`--changed 30` / `--changed=30` 给分钟数）：本地「改完自检」和 CI 里都少扫一大半文件，文本报告的「范围」行会写明窗口内 kept/total 个源码文件。
 
 判据与 `review` 工具是同一份代码（`lib/review.js`），不会出现「工具说没问题、CI 说有问题」的两套口径；`--json` 就是工具返回的完整报告。
 
@@ -173,7 +173,7 @@ npx dsh-visualkit review src/ --ignore S2    # 先放行一条，剩下的照报
 ## 测试
 
 ```powershell
-npm test               # 全套功能测试（node:test），本机 windows 约 45 秒
+npm test               # 全套功能测试（node:test），本机 windows 约 1 分钟
 npm run test:spec      # 同上，spec 风格逐条列出
 npm run test:coverage  # 同上，量 lib/ 覆盖率并校验阈值（行 94 / 分支 86 / 函数 93，需全量用例）
 npm run test:pack      # 只跑发布边界（真 npm pack → 解包 → 用拆包副本跑一遍）
@@ -182,7 +182,7 @@ npm run selfcheck      # 拿样本跑一遍，只报「以前不报、现在报�
 npm run check:docs     # 文档门禁：登记/链接/命令/措辞/CHANGELOG 结构（约 0.1 秒）
 ```
 
-CI 在 windows 与 ubuntu 跑同一套用例，非 win32 平台的渲染与位图用例自动 skip（所以覆盖率门禁只在 windows 全量作业里跑）。文档门禁与静态发布检查在 ubuntu 作业里也跑一遍。测试分层与文件映射见[架构文档](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md)。
+CI 在 windows 与 ubuntu 上跑用例（ubuntu 另跑 Node 24；非 win32 平台的渲染与位图用例自动 skip），覆盖率门禁只在 windows 作业里跑。文档门禁、样本契约与静态发布检查也在 ubuntu 作业里跑。测试分层与文件映射见[架构文档](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/ARCHITECTURE.md)。
 
 **样本从哪来**：仓库内 `corpus/` 放合成、脱敏的单文件样本（历史形态与回归样本），本机真实项目只作为可选覆盖；样本缺失、内容被悄悄改、或文件没登记，都会让 `corpus:doctor` 与 `npm test` 直接失败，不会静默跳过。契约、字段与「怎么加一个样本」见[样本契约](https://github.com/ikeyuchen/dsh-visualkit/blob/main/docs/corpus.md)。
 

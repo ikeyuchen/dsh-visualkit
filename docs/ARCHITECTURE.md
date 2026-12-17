@@ -26,7 +26,7 @@ dsh-visualkit/
 │   ├── 渲染                      render.test.mjs · html-render.test.mjs · contrast-render.test.mjs · image-normalize.test.mjs
 ├── cordis.patch.yml              组合包补丁
 ├── icon.svg                      插件图标
-├── .nvmrc                        Node 版本（CI 与本地共用）
+├── .nvmrc                        Node 版本（发布作业读取；CI 测试用显式矩阵 22.x 与 ubuntu 24.x）
 ├── SECURITY.md                   漏洞报告渠道
 ├── CONTRIBUTING.md               贡献流程
 └── .github/                      workflows/（ci.yml · release.yml）· ISSUE_TEMPLATE/ · PULL_REQUEST_TEMPLATE.md · dependabot.yml
@@ -52,7 +52,7 @@ dsh-visualkit/
 
 ## 四条不变量
 
-**规则与检测同源**：`lib/rules.js` 一份定义供两处使用：约束文案取 `ban` 字段（提示段与文档转述），`review` 的审美检测器由 `detect.js` 按 `id` 查实现。新增规则必须同时提供 `scope` / `ban` / `fix`，并在 `detect.js` 的 `DETECTORS` 里实现，否则验收标准没有实现可依。
+**规则与检测同源**：`lib/rules.js` 的 `RULES` 一份定义提供规则 `id` / `scope` / `weight` / `ban` / `fix`；`review` 的审美检测器由 `lib/detect.js` 的 `DETECTORS` 按同一个 id 取实现并返回分数。系统提示段只保留固定概要，不逐条读 `ban`；新增规则必须同时提供 `scope` / `weight` / `ban` / `fix`，并在 `DETECTORS` 里实现，否则验收标准没有实现可依。
 
 **分层计分，不把审美当缺陷**：
 
@@ -62,9 +62,9 @@ dsh-visualkit/
 | `style` | 审美取向（紫渐变、大圆角、毛玻璃、渐变文字） | 0.4 | **0（降为 advisories）** |
 | `content` | 内容真实度（假大数、占位文案） | 0.8 | 0.5 |
 
-分数不可跨 profile 比较，分母不同。`clean` 区间输出 `stop optimizing here`，避免分数被当成 KPI 后把设计推向安全区（Goodhart）。
+分数不可跨 profile 比较，分母不同。`rules.js` 的 `gradeOf` 给审美分四档：`clean`（≤15）、`acceptable`（≤30）、`ai-tinged`（≤50）、`ai-default`（>50）。`clean` 只是分数档位，不是「继续优化到 0」的指令——避免分数被当成 KPI 后把设计推向安全区（Goodhart）。
 
-**可读性与审美分开报**：`review action=source` 一次给两份分，可读性来自 `layouts/` 的 S 码（客观、能被 CI 挡），审美来自 `rules.js` + `detect.js`（主观、只给参考）。字号塌缩只由 `S1` 判一次，审美侧不再重复，否则同一页面会出两条口径不同的建议。
+**可读性与审美分开报**：`review action=source` 一次给两份分，可读性来自 `layouts/` 的 S 码（按严重度扣分，可被 CI 挡），审美来自 `rules.js` + `detect.js`（按规则权重归一、只给参考）。审美侧也保留字号档位类规则 `type-flat`；两套分并列上报、不互相折算。
 
 **零外部进程**：`lib/` 下不得出现 `child_process` / `spawn` / `python` / `krita` / `playwright`，唯一例外是 `render-html.js` 调用本机浏览器；`dependencies` 必须为空；resvg 必须在 `vendor/`。由 `test/contract.test.mjs` 的独立性守卫断言。
 
@@ -77,7 +77,7 @@ dsh-visualkit/
 | 想加什么 | 改哪里 | 注意 |
 |---|---|---|
 | 新图标集 | `data/packs/` 放 `<名>.icons.json`，并在配置 `iconPacks` 里加该名字 | 需 24×24；fill 集可形变 |
-| 新 AI 味规则 | `rules.js` 加条目 + `detect.js` 的 `DETECTORS` 加实现 | 必须给 `scope` / `ban` / `fix` |
+| 新 AI 味规则 | `rules.js` 加条目 + `detect.js` 的 `DETECTORS` 加实现 | 必须给 `scope` / `weight` / `ban` / `fix` |
 | 新排版规则 | `lib/layouts/` 对应模式加规则与阈值 | 先确认现有四条不变量没被破坏 |
 | 新出码 target | `emit.js` 的 `TARGETS` + emitter 函数；需要包成 Rust 片段的（如 gpui / nsh）加在 `index.js` 的 `emitGlyph` | 要过注入面白名单校验；Rust 片段还要判名字是否在目标框架的图标清单里 |
 

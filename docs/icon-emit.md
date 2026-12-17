@@ -18,9 +18,9 @@
 
 同一 heart 在 96px 画布上与 `outline` 的像素差异（用 `render` 出图后逐像素比对）：`badge` 74% · `knockout` 61% · `solid`/`duotone` 43% · `hairline` 14% · `bold` 12% · `gradient` 6% · `sharp` 0%。`sharp` 只改线端与拐角，曲线封闭字形本就无可见端点，0% 是正确行为；直线型图标（menu/plus/x）有 7–11% 差异。
 
-其他能力：`strokeWidth` 1–64 任意字重；tabler 的 411 个 `brand-*` 品牌 logo（含微信、淘宝、github，商标仅供平台指示用途，可用 `icon find "微信"`）。多色与渐变字形本体不支持，渐变只作用于描边，需要时用浏览器截图合成。
+其他能力：`strokeWidth` 0–64 任意字重；tabler 的 411 个 `brand-*` 品牌 logo（含微信、淘宝、github，商标仅供平台指示用途，可用 `icon find "微信"`）。渐变可用于描边或填充，也可画在容器底与 `shapes` 各层上（见下文「文字、渐变与 `stops`」）；多色组合用 `shapes` 与各层的 `color` / `stops`。
 
-`badge`/`knockout` 用 `color` 作底色、`color2` 作字形色；`colibri` 项目约定表达不了容器与渐变，会明说退化而不是默默无效。`icon find` 会标注可选版本（如 `可选 filled/duotone 版`），做 hover/active 两态时直接取对应名字。尺寸 16–48px 都用同一套 24 网格数据矢量缩放。
+`badge`/`knockout` 用 `color` 作底色；无渐变时 `color2` 作字形色，带渐变时 `color2` 作渐变末色、字形默认白色。`colibri` 的 ICONS 字典只能表达单色 `currentColor` 的内层节点，表达不了容器与渐变。`icon find` 会标注可选版本（如 `可选 filled/duotone 版`），做 hover/active 两态时直接取对应名字。尺寸 16–48px 都用同一套 24 网格数据矢量缩放。
 
 ## 出码 target
 
@@ -31,7 +31,7 @@
 - `nsh`：出 `image("icons/<name>.svg")`，同样带 `svg` 字段。这是 NSH 的 Rust 元素写法；界面写在 TSX 里时图标直接用 SVG 或组件，这段只适用于 Rust 原生视图；
 - `colibri` / `dsh-plugin` / `whale`：特定项目的出码约定（组件写法、文件名、导出形式）。
 
-给 `outPath` 时，`raw` 把 SVG 写到该路径；`gpui` / `nsh` 也写 SVG（不是写片段），片段里的引用用你给的相对路径。批量出码不接受 `outPath`，每枚的 SVG 在 `items[].svg` 里。
+给 `outPath` 时，`raw` 把 SVG 写到该路径；`gpui` / `nsh` 也写 SVG（不是写片段），片段里的引用用你给的相对路径。批量出码不接受 `outPath`：`items[]` 固定有 `name` / `code`，只有 `gpui` / `nsh` 带 `svg` 与 `.svg` 文件名，`dsh-plugin` 带 `filename: "icon.svg"`；`raw` 等没有 `svg` 字段时 SVG 就在 `code` 里。
 
 ## 正交维度：风格由参数拼出
 
@@ -87,12 +87,12 @@ icon emit path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内�
 | `curve` | 用了 C / S / Q / T / A（曲线、圆弧） | `linesOnly` 时 error，否则不报 |
 | `diagonal` | 线段既非轴向也非 45° | 同上 |
 | `offgrid` | 坐标不在 0.5 网格（16 栅格手绘的要求） | `grid=16` 时 error，24 时不报 |
-| `bleed` | 墨迹贴边（留白 < 2） | warn |
-| `center` | 视觉中心偏离画布中心 > 1 | warn |
+| `bleed` | 墨迹贴边：24 栅格留白 < 2，16 栅格 < 1.5 | warn |
+| `center` | 视觉中心偏离画布中心：24 栅格 > 1，16 栅格 > 0.5 | warn |
 
-**为什么分档**：`offgrid` 是 16 网格的规矩，套到 24 栅格会把库自己判成大面积违规——实测 lucide 2029 枚里，16 口径严格合规只有 8.4%，只看拓扑是 20.8%。所以 24 栅格只查拓扑，16 才查落点；`linesOnly` 显式给值时优于档位默认（`grid=16` 默认 `linesOnly=true`）。
+**为什么分档**：`offgrid` 是 16 网格的规矩，套到 24 栅格会把库自己判成大面积违规——实测 lucide 2029 枚里，16 口径严格合规只有 8.4%，只看拓扑是 20.8%。所以 24 栅格只查拓扑，16 才查落点；`grid=16` 时审计默认按 `linesOnly=true` 判定，`linesOnly` 显式给值优先。注意**出码前的硬门禁只在显式传 `linesOnly=true` 时触发**：只给 `grid=16` 会先出码，再由返回的 `audit` 报 error。
 
-报告带 `文件:行` 与**该行原文**；越界时给出口：拓扑不合语言的字形改不动参数，只能 `path` 自绘或换一枚拓扑兼容的字形。它还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名（`mismatch`），并在能机械替换时给出**行级补丁**：
+报告带 `文件:行` 与**该行原文**；越界时给出口：拓扑不合语言的字形改不动参数，只能 `path` 自绘或换一枚拓扑兼容的字形。它还会读源码里声明的 `strokeWidth` / `strokeLinecap` / `strokeLinejoin`，与 `lang` 不一致时点名（`mismatch`），并在能机械替换时给出**行级补丁**（这组声明只在 `path` 直接指向源码模块时读取，目录批量不读）：
 
 ```text
 ! icons.tsx 里声明 stroke=1.5，与 lang.stroke=1.2 不一致
@@ -101,7 +101,7 @@ icon emit path="M4 4h16v16H4z" lang={grid:"16"}                   → 单条内�
 
 补丁只在「该行里这个值只出现一次」时给（`patches[].unique`）；出现多次时只报行号并说明「替换点不唯一」，不猜。体检只读源码；只有显式给 `outPath` 时才写你指定的文件。
 
-`path` 给**目录**时只扫两类来源：`.svg` 文件，以及文件名里带 `icon` 的模块（`icons.tsx`、`kind-icons.ts`）；跳过 `node_modules` / `dist` / `out` / `build` / `*.test.*` / `__tests__` / `fixtures`，报告首行写清扫了几个文件。为什么收得这么紧：实测扫真实仓库的 `src/` 会把图表路径（`path: 'M 10 80 C …'`）和测试夹具里的大矩形当成图标——45 枚「图标」全是普通代码字符串。项目若用常量拼字形（`const FILE_PAGE = 'M…'`）而不是字典，直接把那个文件指给 `path`。
+`path` 给**目录**时只扫两类来源：`.svg` 文件，以及文件名里带 `icon` 的模块（`icons.tsx`、`kind-icons.ts`）；跳过 `node_modules` / `dist` / `out` / `build` / `*.test.*` / `__tests__` / `fixtures`，扫描文件数在返回值的 `audit.scanned.files`（文本报告不打印这个计数）。为什么收得这么紧：实测扫真实仓库的 `src/` 会把图表路径（`path: 'M 10 80 C …'`）和测试夹具里的大矩形当成图标——45 枚「图标」全是普通代码字符串。项目若用常量拼字形（`const FILE_PAGE = 'M…'`）而不是字典，直接把那个文件指给 `path`。
 
 图标模块的三种写法都认：
 
@@ -137,9 +137,9 @@ icon emit path="packages/design-system/src/icons-tui.tsx" lang={grid:"16"} allow
 
 ## 文字、渐变与 `stops`
 
-`text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；内容 1–4 字符，给了就可以不给 `name`。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区。自动字号按「可用宽度 ÷ 字数 ÷ 0.62」估算，所以 `K` 会比 `PDF` 大：14.13 / 11.61 / 9.29。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`，一眼能看出这是文字而不是画出来的圆。
+`text` 给了就取代字形：用文字当图形，`7z` 的方块、字母徽章 `K`、字母组合 `AI / PDF` 都是这一类；给了就可以不给 `name`。`text` 会截到前 4 个字符（超过不报错）。`textSize` 是 24 网格单位字号，不给则按字数自动适配安全区：`min(可用宽度 ÷ 字数 ÷ 0.62, 可用宽度 × 0.92)`，并封顶 24；无容器时可用宽度为 20，所以 `K` / `AI` / `PDF` 得到 18.4 / 16.13 / 10.75。居中用 `dominant-baseline="central"`：resvg 下 cy 落在 11.93（目标 12），`middle` 会偏到 11.13。文字可与阴影、渐变、中孔（`shapes`）叠加；内容做 XML 转义，不破坏 SVG 结构。报告标题写 `text "AI"`，一眼能看出这是文字而不是画出来的圆。
 
-用 `gradient` 出码时，根壳带 `<linearGradient>`（id 形如 `ak-g-*`），字形走 `stroke=url(#…)` / `fill=url(#…)`；报告末尾的提示会明说这一点，并提醒嵌入页面时同 id 不能重复出现（多个图标同页要各自改 id）。非渐变的填充字形仍提示 `fill=none + currentColor`。
+用 `gradient` 出码时，根壳带 `<linearGradient>` 或 `<radialGradient>`（id 形如 `ak-g-*`，由 stops、kind 与 angle 哈希得到，不同配置不会串色），字形走 `stroke=url(#…)` / `fill=url(#…)`；有容器时渐变画在容器底上、字形默认白色。返回的 `notes` 对渐变仍统一写成 `<linearGradient>`（radial 时文案没有区分），以实际 SVG 标签为准；同 id 仍不能在同一页重复定义。非渐变的普通描边字形提示 `fill=none + currentColor`；内部自带 fill 的字形提示根壳用 `color` 承接颜色。
 
 `stops` 数组每项为 `color` 或 `color@offset`（0–1，对齐 SVG 的 `offset`）：
 
@@ -198,7 +198,7 @@ _2nd: tui('M3 8h10M8 3v10'),
 
 `ts` 的值是项目里「一段 `d` 出一枚图标」的包装函数名（只能字母/数字/下划线）；名字不是合法标识符时换成下划线、数字开头补 `_`。库图标没有原始 `d`，从生成的 SVG 里取回再包。
 
-批量时 `outPath` 会被拒绝——逐枚写盘会互相覆盖；不带 `ts` 时 `code` 里是拼好的多段 SVG，自行按 `items[].filename` 落盘。
+批量时 `outPath` 会被拒绝——逐枚写盘会互相覆盖；不带 `ts` 时 `code` 里是拼好的多段 SVG。`items[]` 里 `raw` 只有 `name` / `code`，要自己起名落盘；`gpui` / `nsh` 另有 `svg` 与 `.svg` 文件名，`dsh-plugin` 带 `icon.svg` 文件名。
 
 `find set=` 返回的项目图标带 `pack: "set"` 与 `hasPath: true`，报告里写「先查项目图标集 xxx」——模型会优先用项目自带的字形，而不是从 8331 个通用图标里挑一个近似的。
 
@@ -216,21 +216,22 @@ shapes: [
 
 自绘路径会被包成与库图标同构的节点，容器、渐变、阴影、遮罩减法、旋转、逐层线宽全部照旧生效。一条路径画环或镂空：`d` 里写多个子路径，加 `fillRule: "evenodd"` 即为外套内挖，例如环 `path="M12 2 a10 10 0 1 0 .01 0 Z M12 7 a5 5 0 1 0 .01 0 Z" fillRule=evenodd`（三孔板、花窗同法）。resvg 下外圆加内圆同向时 `nonzero` 中心 α=255（实心）、`evenodd` 中心 α=0（挖空），已写成像素级测试。
 
-**安全**：path 数据直接进 `d="..."`，引号或尖括号能破出属性注入标签，因此走白名单校验（只允许 `MmLlHhVvCcSsQqTtAa` + 数字 + `. , - + e E` + 空白），必须以 `M`/`m` 开头，上限 4000 字符。非法整条丢弃，不静默截断。
+**安全**：path 数据直接进 `d="..."`，引号或尖括号能破出属性注入标签，因此走白名单校验（只允许 `MmLlHhVvCcSsQqTtAaZz` + 数字 + `. , - + e E` + 空白），必须以 `M`/`m` 开头，上限 4000 字符。非法整条丢弃，不静默截断。
 
 `shapes` 是对象数组，每个元素是一个独立图层：
 
 | 字段 | 取值 | 作用 |
 |---|---|---|
-| `name` | 库内图标名（必填） | — |
+| `name` / `path` | 库内图标名 / 自绘 path（至少给一个） | — |
 | `scale` | 0.02–4，相对 24 网格中心 | 整体缩放 |
 | `dx` / `dy` | 偏移（网格单位，y 向上为负） | 中孔靠它避开中心字形 |
 | `rotate` | 绕自身中心旋转的度数 | 场景组合；菱形孔靠旋转方孔 45° 做出来 |
 | `color` | 该层独立颜色（`rgba()` / 命名色均可） | 异色角标不必绕成「容器当底」 |
 | `stops` | 该层独立渐变 | 品牌美术每层可各自带渐变 |
 | `gradient` | `linear`（默认）/ `radial` | 径向做球体、光晕；线性做金属、渐变条 |
-| `angle` | 该层渐变角度 0–360 | 渐变方向 |
+| `angle` | 该层渐变角度 −360–360（默认 45） | 渐变方向 |
 | `weight` | 该层独立线宽 0.1–12 | 插画靠粗轮廓加细细节拉层次 |
+| `fillRule` | `nonzero`（默认）/ `evenodd`（多子路径挖孔） | 自绘层的填充规则 |
 | `subtract` | `true` = 从整个合成里挖掉（`<mask>`） | 环、吊牌孔、斜切角、镂空 |
 
 未写的字段走默认值；写了但越界（如 `scale: 99`）整条丢弃，不静默夹到边界。`subtract` 不作用于文字，文字画在 mask 之外。每层渐变用 `objectBoundingBox` 坐标，自动适配该层包围盒。
@@ -244,4 +245,4 @@ shapes: [
 
 双光源微拟物写 `4px 4px 8px #A3B1C6, -4px -4px 8px #FFFFFF`，内阴影写 `inset 0 3px 6px rgba(0,0,0,.4)`，高程体系写 `0 1px 2px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.2)`，技术图虚线写 `dash: [4, 2]`。
 
-resvg 约束：`feDropShadow` 无效，外阴影改用模糊的偏移副本；`feMorphology`（spread）无效，`shadow` 的第 4 个数值忽略；
+resvg 约束：`feDropShadow` 无效，外阴影改用模糊的偏移副本；`feMorphology`（spread）无效，`shadow` 的第 4 个数值忽略，并在 notes 里说明。

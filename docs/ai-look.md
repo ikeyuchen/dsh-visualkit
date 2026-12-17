@@ -6,22 +6,22 @@
 
 | 规则 | 判据 |
 |---|---|
-| `nest-boxes` 框里再套框 | 三层以上圆角容器链（两层是正常的卡片 + 内部区块） |
+| `nest-boxes` 框里再套框 | ≥3 条三层以上圆角容器链（单条不算；两层是正常的卡片 + 内部区块） |
 | `divider-sprawl` 分割线泛滥 | ≥8 处 1px border-top/bottom 或 `<hr>` |
 | `big-black-tight` 又大又黑又挤 | 同一条规则里 ≥30px + 字重 ≥700 + 行高 ≤1.25 |
 | `dead-button` 按钮没结果 | ≥2 个 `<button>` 无 submit / 点击绑定 / data-action |
-| `icon-tile-uniform` 图标色块一律 | ≥3 个同类图标块，且 CSS 里宽高 32–64px、圆角 ≥12px、背景是渐变（三项取交集） |
+| `icon-tile-uniform` 图标色块一律 | ≥3 个同族图标块，CSS 里宽高 32–64px（宽高差 ≤2）、圆角 ≥12px；渐变背景记 .8，纯色尺寸块记 .35 |
 | `eyebrow-spam` 小标签逐段开场 | ≥4 个 eyebrow/kicker 类小标签；0–1 个是正常编辑手法，不报 |
 
 判断原则：单个词、视觉元素或交互问题不能证明作者；看它是否与其他默认选择成组出现。单看每条都不致命，命中三项以上，用户就会认为这是 AI 做的。
 
-两条按真实项目校准过的口径：`spacing-offgrid` 只判 px 值，`em`/`rem` 等比间距随字号缩放、不落在 4px 网格上是设计决定，报告里只计数说明、不算违规；`ai-copy` 的箭头 CTA 只认 `→`/`➜`/`↦`，`›` 是面包屑分隔符，不报。
+两条按真实项目校准过的口径：`spacing-offgrid` 对 `px` 与 `rem`（按 16px 折算）判 4px 网格，只有 `em` 等比间距跳过并在 note 里计数（2px 视为合法半格）；`ai-copy` 的箭头 CTA 只认 `→`/`➜`/`↦`，`›` 是面包屑分隔符，不报。
 
 ## 分数口径
 
 21 项指标分 `quality` / `style` / `content` 三层，三档 `profile`（`balanced` / `strict` / `structure`）用不同权重计分，分母不同，**分数不可跨 profile 比较**。
 
-只在 `ai-tinged`（有 AI 味）与 `ai-default`（模板感明显）提示返工；`clean` 区间输出「stop optimizing here」——继续压分只会把设计推向安全区（Goodhart）。规则与检测同源：`lib/rules.js` 一份定义同时供约束文案与 `review` 的检测器，避免约束改了检测没改。
+审美分按 `gradeOf` 分四档：`clean`（≤15）、`acceptable`（≤30）、`ai-tinged`（≤50）、`ai-default`（>50）。档位只是报告标签，不代表要继续压到 0；继续压分只会把设计推向安全区（Goodhart）。规则与检测同源：`lib/rules.js` 的 `RULES` 同时供规则文案与 `review` 的检测器使用。
 
 ## 位图层：手里只有一张图时也能判
 
@@ -34,7 +34,7 @@
 
 另有一项只量不判（进 `raw.cardGrid`，不计分）：`count` / `maxPerRow` / `equalWidth`。26 张 AI 制作的 UI 截图里只有 1 张是模板长相（紫蓝渐变营销页，52 分），其余 25 张得 0——0 不代表没问题，像素层看不见字号、间距、图标成套性、文案套路与交互态。
 
-两条像素判据只给事实、不判分：同构三卡片（25 张合格界面里有 6 张满足，计分就是 6/25 误报）；中轴对称（三种量法都不成立）。合格产出上像素层分不出 AI 与人，所以结果固定带 `scope:` 与 `blind spots:` 两行：0 分不等于这张没问题，更不等于这不是 AI 做的。本节数字来自不入库的本机语料，无法由仓库复现。
+`img-indigo-hue`（权重 12）与 `img-ramp`（权重 8）是两条计分判据；`raw.cardGrid` 只量不判（`count` / `maxPerRow` / `equalWidth`）；中轴对称的三种量法实测后已删除。结果 JSON 带 `scopeNote` 与 `blindSpots`，文本输出使用 `scopeNote`：0 分不等于这张没问题，更不等于这不是 AI 做的。本节数字来自不入库的本机语料，无法由仓库复现。
 
 ## 三条纪律
 

@@ -6,7 +6,7 @@
 
 ```powershell
 npm test              # 全套功能测试（node:test，含独立性守卫与发布边界），改完必跑
-npm run test:coverage # 同一套用例，量 lib/ 覆盖率并校验阈值（CI 的 windows 全量作业跑这条）
+npm run test:coverage # 同一套用例，量 lib/ 覆盖率并校验阈值（CI 的 windows 作业跑这条）
 npm run selfcheck     # 拿本机真实项目与仓库内样本跑一遍，盯误报回归（目标缺失或一个都没跑成则非零退出）
 npm run release:check # 发布前静态检查（版本三处一致/beta 阶梯/预算/依赖/必需文件/文档），发版前必跑
 npm run check:docs    # 只跑文档门禁（登记/坏链/命令/措辞/CHANGELOG 结构），改完文档必跑
@@ -14,11 +14,11 @@ npm run test:pack     # 只跑发布边界（真 npm pack → 解包 → 拆包�
 npm pack --dry-run    # 看打包清单
 ```
 
-Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐。
+Node 版本以 `.nvmrc` 为准（22），本地请对齐；发布作业从该文件读取，CI 测试显式跑 22.x（ubuntu 另加 24.x）。
 
 `test/` 按领域分文件（清单与归属见 `docs/ARCHITECTURE.md` 的测试树），新增能力扩对应文件，不要加第二个测试入口。
 
-`selfcheck` 单独存在的原因：单测用合成夹具，长不出「注释里的 emoji」「Vue 插值留下的空格」「`getElementById` 绑定的按钮」这类真项目形态。它拿本机配置的真实项目（`.selfcheck.local.json`，未配置时只剩本插件）和 `.selfcheck-baseline.json` 比，只在「以前不报、现在报」时非零退出（分数变化只报告）。改判据后确认无新噪声，用 `npm run selfcheck -- --update` 刷新基线。
+`selfcheck` 单独存在的原因：单测用合成夹具，长不出「注释里的 emoji」「Vue 插值留下的空格」「`getElementById` 绑定的按钮」这类真项目形态。它拿仓库内 `corpus/` 样本加本机配置的真实项目（`.selfcheck.local.json` / 环境变量），与 `.selfcheck-baseline.json` 比：出现新的 error/warn 命中会非零退出（分数变化只报告），样本缺失、配置了却不存在或一个目标都没跑成也会非零。改判据后确认无新噪声，用 `npm run selfcheck -- --update` 刷新基线。
 
 ## 硬约束（违反会坏包或坏合规）
 
@@ -26,7 +26,7 @@ Node 版本以 `.nvmrc` 为准（22），CI 从该文件读取，本地请对齐
 - **不要给 `package.json` 加 `dependencies`**：官方 `install_bundle` 的 pnpm 会接管并可能删掉主包。需要第三方能力就 vendored 到 `vendor/` 并写进 `THIRD_PARTY.md`。
 - **不要对 `link:` 安装直接跑 `dsh plugin add/remove`**：pnpm 会替换 junction，实测顺着链接删掉仓库文件（`.git` 元数据被删，靠远端 clone 恢复）。切换安装方式先手工删 junction 或先在插件页卸载，再按包名重装。
 - **新增数据文件必须同时更新三处**：`package.json` 的 `files`、`test/pack.test.mjs` 的 `REQUIRED`、`THIRD_PARTY.md` 的来源表。漏掉任一项，发布出去的包会在用户机器上缺能力。
-- **改 `rules.js` 必须同步 `detect.js`**：规则表与检测器是同一份定义的两面，只改一边会让提示段的约束与 `review` 的验收标准打架。
+- **改 `rules.js` 必须同步 `detect.js`**：规则表与检测器是同一份定义的两面，只改一边会让规则文案与 `review` 的验收标准打架。
 - **CC-BY / CC-BY-SA 素材**：新增此类素材时同步 `THIRD_PARTY.md` 的署名表，否则构成许可违约。
 - **测试版走 beta 通道**：版本号带 `-beta.N`（或 `-rc.N`）、npm tag 用 `beta`（CI 按版本号自动选），不覆盖 `latest`；晋级与作废见 `docs/RELEASING.md`。
 

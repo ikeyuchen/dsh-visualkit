@@ -41,11 +41,13 @@
 | 字段 | 含义 |
 |---|---|
 | `id` | 唯一键，也是 `.selfcheck-baseline.json` 的键（不要改） |
+| `label` | 给人看的显示名 |
 | `kind` | `source`（要 taste + layout 两个根）/ `html`（单文件 + `expect`）/ `image-dir`（位图目录） |
 | `taste` / `layout` | `kind=source` 的仓库相对路径（可以是同一目录） |
 | `file` / `expect` | `kind=html` 的样本文件与期望值（`taste` / `layout` / `fontSizes` / `body`） |
 | `provenance` | 这份样本哪来的（合成时写清复刻的是哪次真实形态与日期），`corpus:doctor` 会打出来 |
 | `env` | 本机覆盖用的环境变量名（优先于配置文件的 `overrides`） |
+| `localKey` | `.selfcheck.local.json` 的旧格式键（兼容用；新格式用 `overrides[id]`） |
 | `optional` | 允许「未配置」而不报错（位图语料就是这种） |
 
 清单里不出现任何本机绝对路径——发布包与仓库都不能带。
@@ -72,7 +74,7 @@
 
 `<…>` 换成该项目的真实绝对路径（这个文件不入库，写本机路径是正常的）。
 
-旧格式（`corpus.<id>.tasteRoot` / `legacyBaseline` / `imageCorpus`）仍能读，但会逐条提示迁移；`legacyBaseline` 已废弃（历史样本改为仓库内合成，仍可用 `corpus/legacy/` 作参照）。配置里出现 manifest 没有的 id 会提示「已忽略」，不会静默丢。
+旧格式（`corpus.<id>.tasteRoot` / `legacyBaseline` / `imageCorpus`）仍能读，但会逐条提示迁移；`legacyBaseline.dir` 只会被读取并告警，当前没有消费方，不生效（历史样本改为仓库内合成，仍可用 `corpus/legacy/` 作参照）。配置里出现 manifest 没有的 id 会提示「已忽略」，不会静默丢。
 
 ## 命令
 
@@ -85,7 +87,7 @@
 | `npm run selfcheck -- --update` | 有意改判据后刷新基线；manifest 里已不存在的键会被显式移除并打印 |
 | `npm run selfcheck -- --verbose` | 打印每个目标的全部命中 |
 
-`release-check` 只校验**仓库内**样本齐备（`--allow-missing-local` 语义），发版不依赖任何本机项目；CI 在 ubuntu 作业里跑 `corpus:doctor`，windows 作业跑全量用例（含历史样本与位图语料）。
+`release-check` 只校验**仓库内**样本齐备（`--allow-missing-local` 语义），发版不依赖任何本机项目；CI 在 ubuntu 作业里跑 `corpus:doctor -- --allow-missing-local`，windows 作业跑 `test:coverage`。CI 没有本机覆盖，旧版 `legacy-*` 合成样本仍会跑，可选的位图语料则会 skip（`.selfcheck.local.json` 不入库）。
 
 `selfcheck` 每个目标跑三项：AI 味、排版、**图标体检**（`icon action=emit` 打目标目录，取返回值里的 `audit`；项目里有 `.icon-language.json` 就用它声明的语言）。扫不到图标记 0 枚，不算错——多数样本是单文件 HTML，本来没有图标模块。基线里每目标多一个 `icons` 键（`glyphs` / `failing` / `codes`），新出现的 finding 类别或越界枚数变多都算噪声回归。
 

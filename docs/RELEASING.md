@@ -40,11 +40,11 @@
 `release:check` 不覆盖的两项单独跑：
 
 ```powershell
-npm run selfcheck   # 本机真实项目的误报回归，只在「以前不报、现在报」时失败
+npm run selfcheck   # 仓库内样本 + 本机真实项目的误报回归；新增噪声、样本缺失或无目标可跑都会失败
 npm run test:pack   # 真 npm pack → 解包 → 拆包副本跑一次
 ```
 
-覆盖率门禁（`npm run test:coverage`）只在 CI 的 windows 全量作业执行——ubuntu 作业跳过渲染与位图用例，覆盖率不代表全量，只跑 `npm test` 与 `release:check`；门禁不进入 `prepublishOnly`，发布作业本身在 windows 上跑 `release:check && npm test`，渲染用例不会跳过。
+覆盖率门禁（`npm run test:coverage`）只在 CI 的 windows 作业执行——ubuntu 作业跳过渲染与位图相关用例，覆盖率不可比，只跑 `npm test`、`corpus:doctor`、`check:docs` 与 `release:check`；门禁不进入 `prepublishOnly`，发布作业本身在 windows 上跑 `release:check && npm test`，渲染用例不会跳过。CI 没有配置可选的位图语料时，windows 里那批位图语料用例也会 skip。
 
 人工项：新工具与新参数在 `README.md` 里有位置；有意变更的判据在 `docs/` 里记了原因；按 `README.md` 任一方式装一遍并重启 DSH 冒烟。用命令行安装时 `--profile` 必填，缺了直接报错。
 
@@ -57,10 +57,10 @@ git reset --soft origin/main
 git add -A && git commit -m "chore(release): vX.Y.Z"   # beta 写 vX.Y.Z-beta.N
 # 3) 打 tag 推送，CI 校验 tag 与 package.json 版本一致
 git tag vX.Y.Z                                          # beta 用 vX.Y.Z-beta.N
-git push origin main --tags
+git push origin main vX.Y.Z   # 只推当前 tag，不要 --tags（会重推历史 tag 并触发旧发布）
 ```
 
-`release.yml` 在 tag 推送后执行：`npm ci` → 校验 tag 与 `package.json` 版本一致 → `npm publish --access public --provenance --tag latest|beta`（版本号带 `-` 时自动选 `beta`）。测试与静态检查由 `prepublishOnly`（`release:check && npm test`）在发布时执行一次，不重复跑。作业跑在 windows-latest 上：ubuntu 会跳过渲染用例，而发布前必须真跑。手动触发（`workflow_dispatch`）只接受 tag，从分支发起会直接失败。
+`release.yml` 在 tag 推送后执行：`npm ci` → 校验 tag 与 `package.json` 版本一致 → 已存在的版本直接跳过，否则 `npm publish --access public --provenance --tag latest|beta`（版本号带 `-` 时自动选 `beta`）。测试与静态检查由 `prepublishOnly`（`release:check && npm test`）在发布时执行一次，不重复跑。作业跑在 windows-latest 上：ubuntu 会跳过渲染用例，而发布前必须真跑。手动触发（`workflow_dispatch`）只接受 tag，从分支发起会直接失败。
 
 一次性配置：仓库 Settings → Secrets and variables → Actions 添加 `NPM_TOKEN`（npm 网站 → Access Tokens → Granular，权限 `read-write`，仅限本包）。`--provenance` 要求 workflow 有 `id-token: write` 权限，`release.yml` 已声明。
 

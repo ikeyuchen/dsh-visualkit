@@ -22,7 +22,7 @@
 |---|---|---|
 | SVG → PNG | 真渲染（vendored resvg，非近似），多档宽度一次出；`sizes` + `ico` 出多尺寸与 ICO | `svg`、`out`、`width`、`sizes`、`ico` |
 | HTML → PNG | 调本机浏览器（默认 Firefox，Chromium 兜底）真渲染；支持整页、元素裁切、多视口 | `html`、`out`、`width`（可数组）、`height`、`fullPage`、`selector`、`pageScale` |
-| 批量 | `svg` / `html` 给目录 → 一次出整套，文件名按输入名回填 | 目录即批量入口 |
+| 批量 | `html` 给目录或数组 → 一次出整套，文件名按输入名回填；`svg` 单次只收一枚（多尺寸用 `sizes` / `ico`） | 目录即 `html` 的批量入口 |
 | 元素级截图 | `selector` 命中元素后只截那一块（量盒子后裁切，不是估算） | 与 `fullPage` 同给时以 `selector` 为准 |
 
 边界：HTML 渲染需要本机装有 Firefox / Chrome / Edge 之一（优先 Firefox），找不到会报错并给下一步，不静默假渲染；只有 `pageScale ≠ 1` 才必须用 Chromium 系。细节见 [渲染与截图](rendering.md)。
@@ -31,10 +31,10 @@
 
 | 能力 | 看什么 | 输出 |
 |---|---|---|
-| `review action=source` | 源码里的排版与「AI 味」：字号档位、行高、行宽、间距网格、对比度、圆角/阴影/渐变/emoji/文案句式等；Rust 界面源码（gpui-kit / NSH）另有一条「源码事实」通道（见下） | 可读性分 + 审美分两份，findings 带 `文件:行`、代码片段与行级补丁，可直接落地 |
+| `review action=source` | 源码里的排版与「AI 味」：字号档位、行高、行宽、间距网格、对比度、圆角/阴影/渐变/emoji/文案句式等；Rust 界面源码（gpui-kit / NSH）另有一条「源码事实」通道（见下） | 可读性分 + 审美分两份；可读性 findings 带严重度、`文件:行`、`snippet` 与 `fix`（S1 给 `:root` 模板，S2 error / S3 给行级补丁）；审美 findings 带 `evidence` 与 `fix`，不按 severity 扣分 |
 | `review action=image` | 位图界面：贴边、留白、墨迹覆盖率、对齐等版面判据 | 同样两份分 + findings |
 | `review action=svg` | SVG 画布内的文字与版面（`<g transform>` 内的文字计入 `unmeasured` 并提示） | 排版分 + findings（不含审美分） |
-| `changed` | 只审最近 N 分钟改过的文件，报告写明「最近的 k/n」 | 长会话里避免全量重扫 |
+| `changed` | 只过滤可读性侧（`ui` 与 Rust）：最近 N 分钟改过的源码；审美仍扫全量；报告写明 kept/total | 长会话里避免全量重扫可读性 |
 | `profile` / `allow` / `ignore` | 严格度档位、按规则 id 放行或跳过 | 与项目既有技术债共存 |
 | `render` | 源码审查时按真实渲染量对比度（渐变/图片底才准） | 关闭时用估算口径 |
 
@@ -50,7 +50,7 @@ UI 写在 Rust 里时，`action=source` 认 `gpui_kit` / `gpui` / `nsh_core` / `
 | `RUST-FONT-HALF` | 字号出现半档值（11.5 / 13.5），说明在按像素手调而不是走档位 | warn |
 | `RUST-FONT-SCALE` | 字号档位不在常用档（12/14/16/18/20 一类） | info |
 | `RUST-FONT-THEME` | 字号不在项目主题声明的档位（主题里 ≥3 档时才判） | warn |
-| `RUST-SPACE-OFF` | 间距有 ≥25% 落在 4 点档位之外：分母含 `.p_6()` / `.gap_2()` / `.p_1p5()` 这类步长方法（N×4px）与 `px()` 字面量；宽高/定位尺寸单独统计，不按网格判 | info |
+| `RUST-SPACE-OFF` | 间距总数 ≥20 且其中 ≥25% 落在 4 点档位之外：分母含 `.p_6()` / `.gap_2()` / `.p_1p5()` 这类步长方法（N×4px）与 `px()` 字面量；宽高/定位尺寸单独统计，不按网格判 | info |
 | `RUST-SPACE-THEME` | 间距不在项目主题声明的档位（主题里 ≥3 档时才判） | info |
 | `RUST-GLYPH` | 用文字字符（`✓` / `▾` / emoji）当图标 | warn |
 | `RUST-ICON-FONT` | 图标字体码位（`\u{e921}` 这类），跨平台可能变方块 | info |
